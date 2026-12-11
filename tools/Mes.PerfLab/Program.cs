@@ -27,7 +27,12 @@ switch (cmd)
         foreach (var l in await TraceBenchmark.RunAsync(tcs, int.Parse(Opt("--days", "90")), int.Parse(Opt("--runs", "15")), work))
             Console.WriteLine(l);
         break;
+    case "parallel-run":
+        var pcs = Environment.GetEnvironmentVariable("MES_MSSQL_CONNECTION") ?? throw new InvalidOperationException("MES_MSSQL_CONNECTION 필요(MSSQL 전용)");
+        foreach (var l in await ParallelRunCommand.RunAsync(pcs, int.Parse(Opt("--trays", "313")), int.Parse(Opt("--seed", "25"))))
+            Console.WriteLine(l);
+        break;
     default:
-        Console.WriteLine("commands: ingest [--provider sqlite|mssql] [--trays N] [--batch N] | trace [--days N] [--runs N]");
+        Console.WriteLine("commands: ingest [--provider sqlite|mssql] [--trays N] [--batch N] | trace [--days N] [--runs N] | parallel-run [--trays N] [--seed N]");
         break;
 }

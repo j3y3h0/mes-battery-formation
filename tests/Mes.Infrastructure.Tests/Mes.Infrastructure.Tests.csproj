@@ -13,8 +13,11 @@
   <ItemGroup>
     <Using Include="Xunit" />
     <ProjectReference Include="../../src/backend/Mes.Infrastructure/Mes.Infrastructure.csproj" />
+    <!-- 25단계 Parallel Run 입력 생성(셀 분포·측정 분해능). 테스트 전용 참조 -->
+    <ProjectReference Include="../../src/backend/Mes.Equipment.Simulator/Mes.Equipment.Simulator.csproj" />
     <Compile Include="../Mes.Application.Tests/MesFixture.cs" Link="Shared/MesFixture.cs" />
     <Compile Include="../Mes.Application.Tests/TrayFlow.cs" Link="Shared/TrayFlow.cs" />
     <None Include="../../db/sql/*.sql" Link="sql/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../db/legacy/*.sql" Link="sql/legacy/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

@@ -4,7 +4,7 @@
 > 환경 준비: `scripts/dev-env.sh` (dotnet 8 SDK 경로, MSSQL 컨테이너) 참고.
 
 ## 다음에 할 것
-- 25단계: 레거시 마이그레이션 — 업무 규칙이 흩어진 SP 모듈(일부러 작성) → 도메인 + 테스트로 이전 → Parallel Run 테스트, docs/MIGRATION.md. Q4 의 날짜 문자열 비교 패턴도 레거시 SP 에 넣어 정리 대상으로.
+- 26단계: Mes.Erp.Mock — 작업지시 발행, 실적·재고 수신 API, docs/ERP_INTERFACE.md
 
 ## 끝난 것
 | 단계 | 내용 | 해결한 AS-IS 문제 | 커밋 |
@@ -32,6 +32,7 @@
 | 22 | 대용량 측정: 충방전기 결과 파일(셀별 원시 곡선, 시드 재현) → 수집기 CurveFileIngestor(스트리밍 파싱, 배치 5,000, BatchId 멱등, processed/failed) → MES MeasurementIngestService(슬롯→셀 매핑, 셀 요약, IMeasurementWriter: EF / SqlBulkCopy) + 보관 정책(일·설비별 gzip CSV → DB 삭제, 요약 유지). tools/Mes.PerfLab 실측: 파싱 ~79만 pts/s, 저장 SQLite EF 2.7만 / MSSQL EF 1.1만 / MSSQL 벌크 9.0만 pts/s, 행당 181B. docs/perf/MEASUREMENT_INGEST.md | AS-06(품질 사후 대응): 불량 셀 곡선을 셀 ID 로 바로 조회 가능 | |
 | 23 | MSSQL: EF 마이그레이션(InitialCreate, AddDailySummaryProcedure), DesignTimeFactory(연결 문자열은 환경변수), 일별 요약(LINQ 기준 구현 + SP, DI 로 제공자별 선택), MeasurementPoint 월 파티션 스크립트(정렬 PK, PAGE 압축, SPLIT/SWITCH OUT/MERGE SP), tests/Mes.Infrastructure.Tests(MsSql 7개: 마이그레이션, RowVersion 동시성, SP≡LINQ, SqlBulkCopy, 72h TimeSpan 회귀, 종단 흐름, 파티션 SWITCH + 엔진 없이 3개: 마이그레이션 누락 감지, 요약 경계 사례, 생산일). docs/db/PARTITIONING.md | AS-09(SP 에만 있는 규칙·테스트 불가): 집계 규칙은 C# 이 기준, SP 는 동등성 테스트로 묶음. AS-01(일보 수작업): 일별 요약 자동 | |
 | 24 | 역추적·대량 이력 실측(MSSQL, 이력 346만 행): S0 인덱스 없음 → S1 초기 인덱스 → S1+ INCLUDE·쿼리 개선 → S2 셀 추적 요약 테이블(CellTraceSummary, SaveChanges 시점 투영 + 백필 SP). 역추적 213ms→0.8ms, 30일 등급 분포 187ms→33ms(읽기 59,713→961p). 마이그레이션 3개(AddCellTraceSummary, CoverCellHistoryIndexes, TuneTraceIndexes). 정방향 추적 SQL ≡ 도메인 규칙(시드 무작위 200조건), 요약 ≡ 원본 재계산, 백필 SP ≡ C# 투영(MsSql). 리워크 재고 결함 수정. docs/perf/TRACE_QUERY.md | **AS-10 대량 이력 조회 느림**(→ AS-04): 셀 역추적 213ms→0.8ms, 리콜 목록 102ms→7ms(실측, 합성 346만 행) | |
+| 25 | 레거시 마이그레이션: 일부러 만든 레거시 등급 모듈(db/legacy, SP·함수·실적 SP·일보 SP에 규칙 분산) → 규칙 목록 R1~R8 → GradingEmulator(차이별 on/off) 특성화(레거시 SP ≡ 모든 차이 켠 에뮬레이터, MsSql) → Parallel Run(1만 셀: 일치 98.79%, 불일치 121건 전부 설명, 미해명 0) → 결정 표. LegacyGradingRunner(그림자 모드 어댑터), PerfLab parallel-run. docs/MIGRATION.md | **AS-09 SP 에 흩어진 규칙·테스트 불가**: 규칙 8개가 도메인+테스트로, 레거시 결함 5개(OCV 상한 누락으로 프로브 불량 셀 A 출하 등) 문서화 | |
 | 5 | ROI.md + Mes.BusinessCase(계산 코드·테스트 11개). 문서 표 = 코드 출력 강제 테스트, 민감도 표 | (효과 정의) | |
 
 ## 판단 기록
@@ -107,3 +108,8 @@
 - [24] 요약 테이블 테스트를 쓰다 실제 결함 발견: 리워크 후 재화성 시 재고를 '다시 투입'(입고→WIP)하려다 재고 부족 예외 → 처음 투입되는 셀만 재고 이동. 도메인 단위 테스트로는 안 보이고 서비스 흐름 테스트로만 보이는 종류.
 - [24] 레거시식 날짜 비교는 `CONVERT(date, At)` 가 아니라 문자열 변환을 측정에 사용. date 캐스트는 SQL Server 가 범위 탐색으로 바꿔 줘서 차이가 작음을 예비 측정에서 확인 — 과장 없이 둘 다 문서에 기록.
 - [24] BenchmarkDotNet 대신 측정 코드(Stopwatch + STATISTICS IO). 이유: DB 쿼리는 마이크로벤치 도구의 장점(JIT·GC 통제)보다 '논리 읽기'가 더 재현성 있는 지표이고, 단계 사이에 스키마를 바꾸는 시나리오를 BenchmarkDotNet 에 넣기 어려움.
+- [25] 레거시를 '옮기기 전에 고정'하는 방법으로, 레거시 규칙을 차이(quirk)별 on/off 가능한 에뮬레이터로 만들고 '모두 켜면 레거시 SP 와 같다'를 실제 MSSQL 에서 검증(특성화). 이게 성립해야 Parallel Run 의 '설명됨' 판정을 믿을 수 있다.
+- [25] 불일치 설명은 차이 조합(2^4)을 작은 것부터 시도해 '최소 조합'을 붙임. 어떤 조합으로도 재현 안 되면 전환 차단. 결과: R5(K 반올림)는 단독으로는 0건이고 R3(정수 일수)과 함께만 나타남 — 규칙 간 상호작용을 데이터로 확인.
+- [25] 결정 기준: 물리적으로 맞는 쪽(R3 실제 시간), 문서화된 기준서 정의(R2 이하), 품질 유출 위험(R4 최우선). R6(C 등급 실적)은 업무 판단이 필요해 '가정 + 업무 확인 필요'로 표시 — 개발자가 혼자 정할 수 없는 것을 구분.
+- [25] 전환 기간 전용 코드(Mes.Application.Migration, Mes.Infrastructure.Legacy)는 이름공간을 분리하고 MIGRATION.md 에 삭제 시점을 명시. 운영 코드 경로(ClassifyNew)는 도메인을 그대로 호출해 비교 도구가 운영 로직을 복제하지 않게 함.
+- [25] Parallel Run 입력은 시뮬레이터 표본(분해능 반올림 → 경계값과 정확히 같은 측정값이 자연스럽게 생김, 프로브 불량 0.3% 가정). 실제 데이터가 아님을 문서 첫 줄과 결과 표에 표시.
