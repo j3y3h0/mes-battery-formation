@@ -62,6 +62,7 @@ builder.Services.AddHealthChecks().AddDbContextCheck<MesDbContext>("db", tags: [
 builder.Services.AddSingleton(cfg.GetSection("Mes:Ops:Thresholds").Get<OpsThresholds>() ?? OpsThresholds.Default);
 builder.Services.AddSingleton(cfg.GetSection("Mes:Insights").Get<Mes.Application.Insights.InsightOptions>() ?? new Mes.Application.Insights.InsightOptions());
 builder.Services.AddSingleton<RequestMetrics>();
+builder.Services.AddSingleton(cfg.GetSection("Mes:Demo").Get<DemoModeOptions>() ?? new DemoModeOptions());
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen(o =>
 {
@@ -112,6 +113,7 @@ app.UseCors();
 app.UseSwagger();
 app.UseSwaggerUI();
 app.UseAuthentication();
+app.UseMiddleware<DemoReadOnlyMiddleware>(); // 공개 데모(Mes:Demo:ReadOnly): 인증 뒤·권한 검사 앞
 app.UseAuthorization();
 app.UseMiddleware<RequestMetricsMiddleware>();
 app.MapGet("/", () => Results.Redirect("/swagger")).AllowAnonymous().ExcludeFromDescription();
@@ -123,6 +125,7 @@ app.MapEquipmentIngress();
 app.MapShopfloor();
 app.MapOps();
 app.MapInsights();
+app.MapDemo();
 app.MapHub<ShopfloorHub>(ShopfloorHub.Path);
 
 app.Run();

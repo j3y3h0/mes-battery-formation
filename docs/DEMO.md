@@ -95,6 +95,34 @@ scripts/demo-video.sh   # 웹 빌드 → 녹화 → docs/screenshots/demo.webm +
 
 녹화 중에 역추적 측정값이 `55.700999958278146Ah`처럼 부동소수 그대로 표시되는 결함을 발견해 고쳤습니다(`measure()`, 웹 단위 테스트).
 
+## 공개 데모(읽기 전용)와 배포 준비물
+clone 없이 보여 주기 위한 설정입니다. **실제 배포는 계정이 필요해 사용자가 합니다**([report.md](../report.md) §6).
+
+- 읽기 전용: `Mes__Demo__ReadOnly=true`로 켭니다.
+  - 사람의 쓰기 요청은 모두 403 `demo_read_only`입니다. 로그인, 조회, SignalR, 가상 라인(수집기)은 그대로 동작합니다.
+  - 로그인 화면에 **게스트로 둘러보기** 버튼이 나옵니다(`GET /api/v1/demo/mode`, 계정은 `Mes__Demo__GuestUserId`, 기본 `sv.choi`).
+  - 쓰기를 시도하면 화면에 "공개 데모에서는 조회만 할 수 있습니다"가 표시됩니다.
+- 데이터 초기화: DB는 컨테이너 안 `.demo/`에 있고 볼륨을 쓰지 않습니다. `docker compose up -d --force-recreate mes`로 새 컨테이너를 만들면 시드 이력이 처음 상태로 돌아갑니다. 주기 초기화는 호스트 cron 등으로 이 명령을 하루 한 번 실행합니다(예: `0 4 * * * cd /srv/mes && docker compose up -d --force-recreate mes`).
+- 확인한 것(2026-12-11, 이 저장소의 리눅스 컨테이너, 이미지는 프록시 CA 를 넣은 검증용 사본 Dockerfile 로 빌드):
+  - `Mes__Demo__ReadOnly=true`로 `mes` 컨테이너를 띄웠습니다. `/api/v1/demo/mode`가 `readOnly:true`를 돌려줍니다.
+  - 관리자 토큰으로 보낸 POST는 403이었습니다. 수집기의 설비 이벤트 POST는 200으로 들어가 가상 라인이 계속 돌았습니다.
+  - `web` 서비스(node 이미지)는 이 환경에서 다시 확인하지 않았습니다. 34단계에서도 Docker Hub 429로 확인하지 못했습니다.
+
+| 환경변수(compose) | 컨테이너 설정 | 설명 |
+|---|---|---|
+| `READ_ONLY` | `Mes__Demo__ReadOnly` | 공개 데모는 `true` |
+| `WEB_ORIGIN` | `Mes__Cors__Origins__0` | 웹이 열리는 주소(CORS). 예: `https://mes-demo.example` |
+| `PUBLIC_API_URL` | `NEXT_PUBLIC_MES_API` | 브라우저가 부를 API 주소. **웹 빌드 때 들어가므로** 바꾸면 웹을 다시 빌드 |
+| `SEED`, `SPEED` | `--seed`, `--speed` | 데모 이력 시드, 가상 설비 배속 |
+| (없음) | `Mes__Auth__SigningKey` | `demo.sh`가 실행마다 임시 키를 만듭니다. 컨테이너를 다시 만들면 로그인이 풀리는데, 데모에는 문제없습니다 |
+
+| 호스팅 후보 | 방식 | 맞는 점 | 주의 |
+|---|---|---|---|
+| 소형 VM 1대 | `docker compose up -d --build` 그대로 | 저장소 구성 그대로, cron 초기화 쉬움 | HTTPS 는 앞단 리버스 프록시(예: Caddy)로. 메모리·CPU 요구량 **미측정** |
+| 컨테이너 PaaS(예: Render, Fly.io, Railway) | 서비스 2개(`Dockerfile.demo`, 웹) | HTTPS·도메인 자동 | 무료 등급의 휴면·디스크 휘발 조건은 사업자마다 다르고 바뀜 → 사용 전에 확인. 휘발 디스크면 재시작 = 초기화 |
+
+요금·무료 한도는 이 문서에 적지 않습니다. 확인하지 않은 숫자를 쓰지 않기 위해서입니다.
+
 ## 한계(알고 보기)
 
 1. **배속과 MES 시각**

@@ -75,7 +75,7 @@ AS-IS 의 기록률·미분류는 AS_IS.md 기준값(55 %/45 %)에 맞춰 보정
 
 ## 3. 테스트·커버리지·성능
 
-### 테스트(41단계 뒤 다듬기·A-1 반영해 2026-12-11 재실행, 전부 통과, 빌드 경고 0)
+### 테스트(41단계 뒤 다듬기·A-1·A-2 반영해 2026-12-11 재실행, 전부 통과, 빌드 경고 0)
 | 프로젝트 | 테스트 |
 |---|---:|
 | Mes.Domain.Tests | 239 |
@@ -87,9 +87,9 @@ AS-IS 의 기록률·미분류는 AS_IS.md 기준값(55 %/45 %)에 맞춰 보정
 | Mes.Erp.Tests | 21 |
 | Mes.Architecture.Tests | 20 |
 | Mes.Infrastructure.Tests(MSSQL 11 포함) | 17 |
-| Mes.Api.Tests | 16 |
-| **.NET 합계** | **539** |
-| 웹 Vitest / Playwright E2E | 20 / 13 |
+| Mes.Api.Tests | 19 |
+| **.NET 합계** | **542** |
+| 웹 Vitest / Playwright E2E | 21 / 13 |
 
 ### 커버리지(coverlet, 테스트 프로젝트 간 라인 합집합, Release, MSSQL 포함, EF 마이그레이션 제외, 2026-12-11 재측정)
 | 어셈블리 | 라인 | 분기 |
@@ -146,6 +146,7 @@ AS-IS 의 기록률·미분류는 AS_IS.md 기준값(55 %/45 %)에 맞춰 보정
 10. 인사이트 웹 카드, 원인 후보 다변량 분석(표본이 충분해지면).
 
 ## 6. 사용자가 할 일
+- [ ] **공개 데모 배포(선택)**: [docs/DEMO.md](docs/DEMO.md#공개-데모읽기-전용와-배포-준비물) 표대로 호스팅을 고르고 `READ_ONLY=true`, `WEB_ORIGIN`, `PUBLIC_API_URL`을 넣어 `docker compose up -d --build` → 하루 한 번 `--force-recreate mes` 예약 → README 에 주소 추가. 계정·결제가 필요해 에이전트가 하지 않음.
 - [ ] **시연 영상(3분) 녹화·업로드**: [docs/career/DEMO_SCRIPT.md](docs/career/DEMO_SCRIPT.md) 대본대로 `scripts/demo.sh --seed 34` 화면을 녹화 → 본인 계정에 업로드 → README 에 링크(업로드는 계정이 필요해 에이전트가 하지 않음).
 - [ ] **DevExpress 키**: 확보 시 [DEVEXPRESS_PLAN.md](docs/DEVEXPRESS_PLAN.md) 순서로 전환(키는 CI 시크릿으로만, 커밋 금지).
 - [ ] **DevExpress 런타임 라이선스 계약** 확인(배포 단말 수 기준).

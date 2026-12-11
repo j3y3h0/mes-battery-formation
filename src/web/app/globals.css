@@ -145,6 +145,8 @@ label { display: inline-flex; flex-direction: column; gap: 2px; font-size: 13px;
 .tooltip { position: absolute; pointer-events: none; background: var(--surface); border: 1px solid var(--border); box-shadow: 0 4px 16px rgba(0,0,0,0.12); border-radius: 6px; padding: 6px 10px; font-size: 12px; white-space: nowrap; transform: translate(-50%, calc(-100% - 10px)); z-index: 5; }
 
 .login { max-width: 560px; margin: 8vh auto; padding: 0 16px; }
+.login .guest { margin: 16px 0; padding: 14px 16px; border: 1px solid var(--line, #d0d7de); border-radius: 8px; background: #f6f8fa; }
+.login .guest button { width: 100%; padding: 12px; font-size: 16px; }
 .user-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 10px; }
 .user-list button { text-align: left; padding: 12px 14px; display: flex; flex-direction: column; gap: 2px; min-height: 64px; }
 .disclaimer { text-align: center; color: var(--ink-2); font-size: 12px; padding: 12px; }

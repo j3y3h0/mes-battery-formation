@@ -11,7 +11,7 @@
 - 측정값 적재(MSSQL) EF **11,445 pts/s → SqlBulkCopy 89,581 pts/s**(실측) — [perf/MEASUREMENT_INGEST](docs/perf/MEASUREMENT_INGEST.md)
 - 통신·MES 장애 중에도 설비 데이터 유실 **0**(장애 재현 테스트: 디스크 버퍼·ACK·멱등 키) — [ARCHITECTURE](docs/ARCHITECTURE.md) · [RUNBOOK](docs/ops/RUNBOOK.md)
 - 레거시 등급 판정 Parallel Run **10,016셀**: 불일치 121건을 모두 설명했고, 설명 안 된 불일치 **0**(시뮬레이션) — [MIGRATION](docs/MIGRATION.md)
-- .NET 테스트 **539개** 통과, 커버리지 Domain **90.5 %**·Application **97.4 %**(실측) — [report](report.md)
+- .NET 테스트 **542개** 통과, 커버리지 Domain **90.5 %**·Application **97.4 %**(실측) — [report](report.md)
 
 ## 실행
 ```bash

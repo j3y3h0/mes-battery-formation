@@ -41,8 +41,8 @@
 
 ### A-2. 데모를 clone 없이 보게 하기
 - [x] **데모 GIF/영상 스크립트**: Playwright 로 로그인 → 현황판 실시간 갱신 → 역추적 → 레시피 승인(4-eyes) → OEE/SPC 순서로 녹화(`recordVideo`), `docs/screenshots/demo.webm` + GIF 변환본(10 MB 이하). 재현 명령을 `docs/DEMO.md` 에 적는다. 시드 고정.
-- [ ] **읽기 전용 데모 모드**: API 옵션(예: `Mes:Demo:ReadOnly`)으로 쓰기 엔드포인트를 403 처리, 데모 계정 비밀번호 대신 "게스트로 둘러보기" 버튼, 일정 주기 데이터 초기화. 테스트: 읽기 전용에서 모든 POST/PUT/DELETE 가 거절됨.
-- [ ] **배포 준비물**: `Dockerfile.demo`·`docker-compose.yml` 로 단일 호스트 배포가 되는지 확인, 무료/저가 호스팅 후보와 필요한 환경변수를 `docs/DEMO.md` 에 표로. 실제 배포는 사용자 할 일로 남긴다.
+- [x] **읽기 전용 데모 모드**: API 옵션(예: `Mes:Demo:ReadOnly`)으로 쓰기 엔드포인트를 403 처리, 데모 계정 비밀번호 대신 "게스트로 둘러보기" 버튼, 일정 주기 데이터 초기화. 테스트: 읽기 전용에서 모든 POST/PUT/DELETE 가 거절됨.
+- [x] **배포 준비물**: `Dockerfile.demo`·`docker-compose.yml` 로 단일 호스트 배포가 되는지 확인, 무료/저가 호스팅 후보와 필요한 환경변수를 `docs/DEMO.md` 에 표로. 실제 배포는 사용자 할 일로 남긴다.
 - [x] 시연 영상(3분) 대본 `docs/career/DEMO_SCRIPT.md`: 장면별 화면·말할 문장·보여줄 숫자.
 
 **완료 조건**: README 에서 GIF 가 재생되고, 읽기 전용 모드 테스트가 CI 에서 돈다.
