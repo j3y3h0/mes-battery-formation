@@ -236,6 +236,25 @@ namespace Mes.Infrastructure.Persistence.Migrations
                     b.ToTable("HoldRecommendation", (string)null);
                 });
 
+            modelBuilder.Entity("Mes.Application.Persistence.IntegrationState", b =>
+                {
+                    b.Property<string>("Key")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("Value")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.HasKey("Key");
+
+                    b.ToTable("IntegrationState", (string)null);
+                });
+
             modelBuilder.Entity("Mes.Application.Persistence.MeasurementPoint", b =>
                 {
                     b.Property<long>("Id")

@@ -15,3 +15,6 @@ public sealed record ErpInventoryMovementDto(string MessageId, string MovementTy
 public sealed record ErpStockDto(string ItemCode, string Location, int Quantity);
 
 public sealed record ErpAck(string MessageId, string Status, string? ErrorCode = null, string? ErrorMessage = null);
+
+/// <summary>IF-01 응답: 커서 이후 바뀐 오더 + 다음 커서.</summary>
+public sealed record ErpWorkOrderPage(IReadOnlyList<ErpWorkOrderDto> Orders, long NextCursor);

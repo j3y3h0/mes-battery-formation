@@ -187,3 +187,11 @@ public sealed class CellTraceSummary
     public DateTimeOffset? GradedAt { get; set; }
     public int HistoryCount { get; set; }
 }
+
+/// <summary>외부 연동 상태(커서 등) 키-값. 예: erp.work-orders.cursor.</summary>
+public sealed class IntegrationState
+{
+    public string Key { get; set; } = "";
+    public string Value { get; set; } = "";
+    public DateTimeOffset UpdatedAt { get; set; }
+}

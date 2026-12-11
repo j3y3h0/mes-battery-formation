@@ -15,7 +15,7 @@ namespace Mes.Application.Abstractions;
 /// 애플리케이션이 보는 영속화 경계. Repository 계층을 따로 두지 않고 DbSet 을 직접 쓴다(ADR-008).
 /// 구현: Mes.Infrastructure.MesDbContext (MSSQL 운영 / SQLite 테스트).
 /// </summary>
-public interface IMesDbContext
+public interface IMesDbContext : IAsyncDisposable
 {
     DbSet<Item> Items { get; }
     DbSet<Routing> Routings { get; }
@@ -42,6 +42,7 @@ public interface IMesDbContext
     DbSet<MeasurementPoint> MeasurementPoints { get; }
     DbSet<DailyProductionSummary> DailyProductionSummaries { get; }
     DbSet<CellTraceSummary> CellTraceSummaries { get; }
+    DbSet<IntegrationState> IntegrationStates { get; }
     DbSet<SpcCharacteristic> SpcCharacteristics { get; }
     DbSet<SpcSample> SpcSamples { get; }
     DbSet<HoldRecommendation> HoldRecommendations { get; }

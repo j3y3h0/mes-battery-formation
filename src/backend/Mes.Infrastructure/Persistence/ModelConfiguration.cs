@@ -241,6 +241,12 @@ internal static class ModelConfiguration
             e.HasIndex(x => x.WorkOrderNo).IncludeProperties(x => new { x.Grade, x.Status });
         });
 
+        m.Entity<IntegrationState>(e =>
+        {
+            e.ToTable("IntegrationState");
+            e.HasKey(x => x.Key);
+        });
+
         m.Entity<DailyProductionSummary>(e =>
         {
             e.ToTable("DailyProductionSummary");
