@@ -25,6 +25,9 @@ test.describe("화면", () => {
     await expect(page.getByTestId("oee-panel").locator("path.bar").first()).toBeVisible();
     await expect(page.getByTestId("spc-panel").locator("circle.dot").first()).toBeVisible();
     await expect(page.getByTestId("hold-recs")).toBeVisible();
+    await expect(page.getByTestId("cpk")).toContainText(/\d\.\d\d/);
+    await expect(page.getByTestId("capability").locator("path.bar").first()).toBeVisible();
+    await expect(page.getByTestId("capability")).toContainText("GC-P55-v1");
     await expect(page.getByTestId("pareto-panel")).toContainText("프로브");
     await capture(page, info, "03-performance");
   });

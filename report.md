@@ -67,7 +67,7 @@
 AS-IS 의 기록률·미분류는 AS_IS.md 기준값(55 %/45 %)에 맞춰 보정한 **입력**이다. 금액 효과는 [docs/business/ROI.md](docs/business/ROI.md)(가정 기반, 민감도 포함).
 
 시뮬레이션 밖에서 해결을 보인 것:
-- **AS-09**(테스트 불가): 테스트 544개(.NET), Domain·Application 라인 커버리지 90.5 %·97.4 %, 레거시 SP 특성화.
+- **AS-09**(테스트 불가): 테스트 557개(.NET), Domain·Application 라인 커버리지 90.3 %·97.4 %, 레거시 SP 특성화.
 - **AS-08**(단말 배포): 최소 버전 강제·단계 배포·회수(테스트), windows CI 에서 단말 빌드·화면 캡처 산출물.
 - **AS-11**(권한·감사): 역할-권한 표 단일 원천, 기준정보 변경 감사(누가/언제/전·후).
 - **AS-12**(장애 대응): 런북 5개 상황, 구성요소 헬스, 수집기 운영 명령. MTTR 은 **미측정**.
@@ -75,29 +75,29 @@ AS-IS 의 기록률·미분류는 AS_IS.md 기준값(55 %/45 %)에 맞춰 보정
 
 ## 3. 테스트·커버리지·성능
 
-### 테스트(41단계 뒤 다듬기·A-1~A-4 반영해 2026-12-11 재실행, 전부 통과, 빌드 경고 0)
+### 테스트(41단계 뒤 다듬기·A-1~A-4·B-1 반영해 2026-12-11 재실행, 전부 통과, 빌드 경고 0)
 | 프로젝트 | 테스트 |
 |---|---:|
-| Mes.Domain.Tests | 239 |
-| Mes.Application.Tests | 68 |
+| Mes.Domain.Tests | 247 |
+| Mes.Application.Tests | 69 |
 | Mes.Terminal.Tests | 68 |
 | Mes.Collector.Tests | 38 |
 | Mes.Simulator.Tests | 30 |
-| Mes.BusinessCase.Tests | 22 |
+| Mes.BusinessCase.Tests | 26 |
 | Mes.Erp.Tests | 21 |
 | Mes.Architecture.Tests | 22 |
 | Mes.Infrastructure.Tests(MSSQL 11 포함) | 17 |
 | Mes.Api.Tests | 19 |
-| **.NET 합계** | **544** |
-| 웹 Vitest / Playwright E2E | 21 / 13 |
+| **.NET 합계** | **557** |
+| 웹 Vitest / Playwright E2E | 23 / 13 |
 
 ### 커버리지(coverlet, 테스트 프로젝트 간 라인 합집합, Release, MSSQL 포함, EF 마이그레이션 제외, 2026-12-11 재측정)
 | 어셈블리 | 라인 | 분기 |
 |---|---:|---:|
-| **Mes.Domain** | **90.5 %** | 81.8 % |
-| **Mes.Application** | **97.4 %** | 84.3 % |
+| **Mes.Domain** | **90.3 %** | 81.8 % |
+| **Mes.Application** | **97.4 %** | 84.5 % |
 | Mes.Infrastructure | 98.0 % | 90.7 % |
-| Mes.Api | 88.4 % | 66.1 % |
+| Mes.Api | 88.9 % | 68.3 % |
 | Mes.Collector | 81.8 % | 71.6 % |
 | Mes.Terminal.Presentation | 93.7 % | 86.6 % |
 
@@ -135,7 +135,7 @@ AS-IS 의 기록률·미분류는 AS_IS.md 기준값(55 %/45 %)에 맞춰 보정
 
 ## 5. 범위 밖 제안(구현하지 않음)
 1. 사유 요청 에스컬레이션(30분 초과 시 반장 호출) — 미분류 10.5 % → 목표 5 %.
-2. SPC 규칙 선택·subgroup 조정 실험 — 오경보와 발견 시간의 교환 곡선.
+2. ~~SPC 규칙 선택·subgroup 조정 실험~~ → TODO B-1 에서 실험(`spc-arl`, [QUALITY_SPC §5](docs/QUALITY_SPC.md#5-규칙-선택부분군-크기-실험-spc-arl)). 남은 제안: 부분군 크기 5 → 8(측정 추가 비용 없음, 0.5σ 이동 발견 7.9 → 5.6 부분군, 시뮬레이션) — 같은 트레이 셀끼리의 상관(합리적 부분군)을 실제 데이터로 확인한 뒤 관리한계 재확정과 함께. 산포 증가 ARL(범위 규칙의 실제 이득)은 미측정.
 3. OPC UA 구독·A&C 이벤트 기반 수집(현재는 Modbus 동등 비교를 위해 폴링).
 4. 수집기 하트비트·버퍼 지표를 MES 지표로 노출.
 5. 디스패처 행 점유(UPDLOCK/READPAST)로 다중 인스턴스.

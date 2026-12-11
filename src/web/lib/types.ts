@@ -37,6 +37,14 @@ export type SpcChart = {
   code: string; measure: string; equipmentId: string; subgroupSize: number; centerX: number | null; uclX: number | null; lclX: number | null;
   centerR: number | null; uclR: number | null; points: SpcPoint[];
 };
+/** 공정능력(B-1). cp·cpk = 군내 σ(R̄/d2), pp·ppk = 전체 σ. 부분군이 모자라면 지수는 null. */
+export type Capability = {
+  code: string; measure: string; subgroups: number; n: number; lsl: number | null; usl: number | null; specBasis: string;
+  mean: number | null; sigmaWithin: number | null; sigmaOverall: number | null;
+  cp: number | null; cpk: number | null; pp: number | null; ppk: number | null;
+  a2Adjusted: number | null; normalityRejected: boolean; warnings: string[];
+  bins: { lower: number; upper: number; count: number }[];
+};
 export type HoldRecommendation = {
   id: string; characteristicCode: string; source: string | null; rule: string; description: string; firstAt: string; at: string;
   status: string; affectedCells: number; decidedBy: string | null;

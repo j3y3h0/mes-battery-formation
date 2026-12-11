@@ -136,6 +136,8 @@ public static class ShopfloorEndpoints
         var spc = v.MapGroup("/spc").WithTags("SPC").RequirePermission(Permission.ViewDashboard);
         spc.MapGet("/characteristics", (SpcService s, CancellationToken ct) => s.GetCharacteristicsAsync(ct));
         spc.MapGet("/charts/{code}", (string code, SpcService s, int? last, CancellationToken ct) => s.GetChartAsync(code, last ?? 100, ct));
+        spc.MapGet("/charts/{code}/capability", (string code, SpcService s, int? last, double? lsl, double? usl, CancellationToken ct) =>
+            s.GetCapabilityAsync(code, last ?? 50, lsl, usl, ct));
         spc.MapPost("/charts/{code}/samples", (string code, SpcSampleRequest r, SpcService s, CancellationToken ct) => s.AddSampleAsync(code, r.Values, r.Source, ct))
             .RequirePermission(Permission.HoldRelease);
         spc.MapPost("/charts/{code}/limits", (string code, SpcService s, CancellationToken ct) => s.EstablishLimitsAsync(code, ct)).RequirePermission(Permission.ManageGradingCriteria);

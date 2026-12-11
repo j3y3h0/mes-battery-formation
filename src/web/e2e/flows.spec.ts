@@ -51,7 +51,9 @@ test.describe("업무 흐름", () => {
     await page.goto("/work-orders");
     const row = page.locator("tr", { hasText: "WO-PO-DEMO-0001" });
     await row.getByRole("button", { name: "완료" }).click();
-    await expect(page.locator("tr", { hasText: "WO-PO-DEMO-0001" })).toContainText("완료");
+    // 행 전체에 "완료"를 찾으면 버튼 글자에 먼저 걸려 요청이 끝나기 전에 통과한다(간헐 실패) → 상태 칸과 버튼 사라짐을 본다
+    await expect(row.getByRole("button", { name: "완료" })).toHaveCount(0);
+    await expect(row.locator("td").nth(3)).toHaveText("완료");
     await login(page, "admin.it");
     await page.goto("/erp");
     await expect(page.getByTestId("outbox")).toContainText("생산 실적");

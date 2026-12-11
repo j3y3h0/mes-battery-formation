@@ -15,6 +15,11 @@ public sealed record SpcPointDto(DateTimeOffset At, double Mean, double Range, s
 public sealed record SpcChartDto(string Code, string Measure, string EquipmentId, int SubgroupSize, double? CenterX, double? UclX, double? LclX,
     double? CenterR, double? UclR, IReadOnlyList<SpcPointDto> Points);
 
+/// <summary>공정능력 조회 결과(B-1). Cp·Cpk = 군내 σ(R̄/d2), Pp·Ppk = 전체 σ. 부분군이 모자라면 지수는 null 이고 Warnings 에 사유.</summary>
+public sealed record CapabilityDto(string Code, string Measure, int Subgroups, int N, double? Lsl, double? Usl, string SpecBasis,
+    double? Mean, double? SigmaWithin, double? SigmaOverall, double? Cp, double? Cpk, double? Pp, double? Ppk,
+    double? A2Adjusted, bool NormalityRejected, IReadOnlyList<string> Warnings, IReadOnlyList<HistogramBin> Bins);
+
 public sealed record HoldRecommendationDto(Guid Id, string CharacteristicCode, string? Source, string Rule, string Description,
     DateTimeOffset FirstAt, DateTimeOffset At, string Status, int AffectedCells, string? DecidedBy);
 
@@ -105,6 +110,41 @@ public sealed class SpcService : AppServiceBase
         var pts = await Db.SpcSamples.AsNoTracking().Where(s => s.CharacteristicCode == code).OrderByDescending(s => s.Id).Take(last).ToListAsync(ct);
         return new SpcChartDto(ch.Code, ch.Measure, ch.EquipmentId, ch.SubgroupSize, ch.CenterX, ch.UclX, ch.LclX, ch.CenterR, ch.UclR,
             pts.OrderBy(p => p.Id).Select(p => new SpcPointDto(p.At, p.Mean, p.Range, p.Signals)).ToList());
+    }
+
+    /// <summary>
+    /// 최근 부분군 last 개로 공정능력 연구. 규격을 주지 않으면 지금 유효한 그레이딩 기준의 합격 경계를 쓴다(AS-13 과 같은 기준).
+    /// </summary>
+    public async Task<CapabilityDto> GetCapabilityAsync(string code, int last = 50, double? lsl = null, double? usl = null, CancellationToken ct = default)
+    {
+        var ch = await Db.SpcCharacteristics.AsNoTracking().SingleOrDefaultAsync(c => c.Code == code, ct) ?? throw new NotFoundException("SPC 특성", code);
+        SpecLimits spec;
+        if (lsl is not null || usl is not null)
+        {
+            spec = new SpecLimits(lsl, usl, "요청 값");
+        }
+        else
+        {
+            var criteria = (await Db.GradingCriteria.AsNoTracking().ToListAsync(ct))
+                .Where(g => g.EffectiveFrom <= Now).OrderByDescending(g => g.EffectiveFrom).FirstOrDefault()
+                ?? throw new DomainException("capability_no_spec", "유효한 그레이딩 기준이 없어 규격을 정할 수 없습니다.");
+            spec = CapabilitySpec.FromGrading(criteria, ch.Measure);
+        }
+        if (spec.Lsl is { } l && spec.Usl is { } u && l >= u)
+            throw new DomainException("capability_spec", $"하한 규격({l})이 상한 규격({u})보다 작아야 합니다.");
+
+        var rows = await Db.SpcSamples.AsNoTracking().Where(s => s.CharacteristicCode == code).OrderByDescending(s => s.Id).Take(Math.Clamp(last, 2, 500)).ToListAsync(ct);
+        var groups = rows.OrderBy(s => s.Id).Select(s => new Subgroup(s.At, ParseCsv(s.ValuesCsv), s.Source)).ToList();
+        var values = groups.SelectMany(g => g.Values).ToList();
+        var bins = Histogram.Build(values, Histogram.SturgesBins(values.Count));
+        if (groups.Count < 2 || values.Count < AndersonDarling.MinSample)
+        {
+            return new CapabilityDto(ch.Code, ch.Measure, groups.Count, values.Count, spec.Lsl, spec.Usl, spec.Basis, null, null, null, null, null, null, null,
+                null, false, [$"부분군이 모자랍니다({groups.Count}개). 공정능력은 부분군 2개·값 {AndersonDarling.MinSample}개 이상부터, 해석은 {ProcessCapability.MinSubgroups}개 이상에서."], bins);
+        }
+        var st = ProcessCapability.Study(groups, spec.Lsl, spec.Usl);
+        return new CapabilityDto(ch.Code, ch.Measure, st.Subgroups, st.N, spec.Lsl, spec.Usl, spec.Basis, st.Mean, st.SigmaWithin, st.SigmaOverall,
+            st.Within.Cp, st.Within.Cpk, st.Overall.Cp, st.Overall.Cpk, st.Normality.A2Adjusted, st.Normality.RejectNormal, st.Warnings, bins);
     }
 
     public async Task<IReadOnlyList<string>> GetCharacteristicsAsync(CancellationToken ct = default) =>

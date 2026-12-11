@@ -49,9 +49,14 @@
 - Prometheus 텍스트 노출 형식 포매터(32단계): `src/backend/Mes.Api/Observability/PrometheusText.cs`
 - Modbus TCP 프레임·서버·클라이언트(FC03/06/16): `src/backend/Mes.Equipment.Protocols/Modbus`
 - SPC 관리도 상수·Western Electric 규칙, OEE 계산, 시드 난수(Box–Muller): `src/backend/Mes.Domain`
+- 공정능력 지수·Anderson-Darling 정규성·정규 CDF(erfc Chebyshev 근사)·히스토그램(TODO B-1): `src/backend/Mes.Domain/Quality/Capability.cs`. ARL 몬테카를로 실험: `src/backend/Mes.BusinessCase/Simulation/SpcArlExperiment.cs`
 
 ## 참고 자료(코드 복사 없음)
 - Modbus Application Protocol Specification V1.1b3 (Modbus Organization) — 프레임 구조
 - OPC UA 명세 개요(OPC Foundation) — 노드·세션 개념
 - ISA-95, ISA-18.2, MESA-11 — 용어·구조 참고(문서 요약은 직접 작성)
 - 관리도 상수(A2·D3·D4)는 통계 교재에 널리 실린 표준 값
+- NIST/SEMATECH e-Handbook of Statistical Methods 6.1.6(공정능력 예제)·1.3.5.14(Anderson-Darling 식·임계값) — 식과 테스트 기대값(미국 정부 저작물)
+- SciPy `scipy.stats.anderson`(BSD-3-Clause) — 저장소 밖에서 한 번 실행해 A² 기대값을 얻는 데만 사용, 저장소에 포함·참조 안 함
+- Numerical Recipes 의 erfc Chebyshev 근사 계수(공개 문헌의 수치 상수, 코드 복사 아님)
+- Champ & Woodall(1987), Western Electric 규칙 1~4 ARL0 91.75 — ARL 실험 검증 기대값

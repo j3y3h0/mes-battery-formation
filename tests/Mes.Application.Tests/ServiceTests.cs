@@ -312,6 +312,39 @@ public class SpcServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task 공정능력은_최근_부분군과_그레이딩_기준_규격으로_낸다()
+    {
+        var empty = await _f.Spc().GetCapabilityAsync("IR@OCV-01");
+        Assert.Null(empty.Cpk);
+        Assert.Contains(empty.Warnings, w => w.Contains("부분군", StringComparison.Ordinal));
+
+        var r = new SeededRandom(11);
+        for (var i = 0; i < 30; i++)
+        {
+            await _f.Spc().AddSampleAsync("IR@OCV-01", Enumerable.Range(0, 5).Select(_ => 0.9 + (0.05 * r.NextGaussian())).ToArray(), "OCV-01");
+            _f.Clock.Advance(TimeSpan.FromMinutes(3));
+        }
+        var c = await _f.Spc().GetCapabilityAsync("IR@OCV-01", last: 25);
+        Assert.Equal(25, c.Subgroups);
+        Assert.Equal(125, c.N);
+        Assert.Null(c.Lsl);
+        Assert.Equal(1.50, c.Usl); // GC-P55-v1 C 등급 IR 상한
+        Assert.Contains("GC-P55-v1", c.SpecBasis, StringComparison.Ordinal);
+        Assert.Null(c.Cp); // 단측 규격
+        Assert.InRange(c.Cpk!.Value, 3.0, 5.0); // (1.50 − 0.9) / (3 × 0.05) = 4 근처
+        Assert.NotNull(c.Ppk);
+        Assert.False(c.NormalityRejected);
+        Assert.Equal(125, c.Bins.Sum(b => b.Count));
+        Assert.Equal(Mes.Domain.Quality.Histogram.SturgesBins(125), c.Bins.Count);
+
+        var manual = await _f.Spc().GetCapabilityAsync("IR@OCV-01", lsl: 0.8, usl: 1.0);
+        Assert.Equal("요청 값", manual.SpecBasis);
+        Assert.NotNull(manual.Cp);
+        Assert.Equal("capability_spec", (await Assert.ThrowsAsync<DomainException>(() => _f.Spc().GetCapabilityAsync("IR@OCV-01", lsl: 2, usl: 1))).Code);
+        await Assert.ThrowsAsync<NotFoundException>(() => _f.Spc().GetCapabilityAsync("NOPE"));
+    }
+
+    [Fact]
     public async Task 관리한계_전에는_샘플만_쌓이고_기각도_가능()
     {
         Assert.Empty(await _f.Spc().AddSampleAsync("CAP@OCV-01", new[] { 55.0, 55.1, 55.2, 55.0, 54.9 }, null));

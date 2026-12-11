@@ -1,13 +1,13 @@
 "use client";
 import { useState } from "react";
 import { api, post } from "@/lib/api";
-import { paretoRows } from "@/lib/chart";
+import { capabilityTone, paretoRows } from "@/lib/chart";
 import { kst, minutesLabel, pct } from "@/lib/format";
 import { can } from "@/lib/menu";
-import type { HoldRecommendation, Oee, ParetoItem, SpcChart } from "@/lib/types";
-import { OeeBars, ParetoBars, XbarChart } from "@/components/charts";
+import type { Capability, HoldRecommendation, Oee, ParetoItem, SpcChart } from "@/lib/types";
+import { CapabilityHistogram, OeeBars, ParetoBars, XbarChart } from "@/components/charts";
 import { useSession } from "@/components/session";
-import { Empty, ErrorBox, Loading, Panel, StatusBadge, useAction, useLoad } from "@/components/ui";
+import { Empty, ErrorBox, Loading, Panel, StatTile, StatusBadge, useAction, useLoad } from "@/components/ui";
 
 const DAY = 86_400_000;
 
@@ -18,6 +18,7 @@ export default function PerformancePage() {
   const chars = useLoad(() => api<string[]>("/api/v1/spc/characteristics"), []);
   const [code, setCode] = useState("IR@OCV-01");
   const spc = useLoad(() => api<SpcChart>(`/api/v1/spc/charts/${encodeURIComponent(code)}?last=60`), [code]);
+  const cap = useLoad(() => api<Capability>(`/api/v1/spc/charts/${encodeURIComponent(code)}/capability?last=50`), [code]);
   const recs = useLoad(() => api<HoldRecommendation[]>("/api/v1/spc/recommendations?openOnly=true"), []);
   const pareto = useLoad(() => {
     const to = new Date(), from = new Date(to.getTime() - 7 * DAY);
@@ -30,7 +31,7 @@ export default function PerformancePage() {
   return (
     <>
       <h1>OEE · SPC · 파레토</h1>
-      <ErrorBox error={oee.error ?? spc.error ?? pareto.error ?? act.error} />
+      <ErrorBox error={oee.error ?? spc.error ?? cap.error ?? pareto.error ?? act.error} />
       <div className="grid-2">
         <Panel title="충방전기 OEE — 현재 교대" testId="oee-panel">
           {!oee.data ? <Loading /> : oee.data.length === 0 ? <Empty>이번 교대 데이터가 없습니다.</Empty> : (
@@ -73,6 +74,8 @@ export default function PerformancePage() {
               {spc.data.uclX === null && " 관리한계 미설정(기준 구간 20개 이상 필요)."}</p>
           </>
         )}
+        <h3>공정능력 (최근 부분군 50개)</h3>
+        {!cap.data ? <Loading /> : <CapabilityView cap={cap.data} />}
         <h3>홀드 권고 (사람이 결정 — 자동 홀드 안 함)</h3>
         {!recs.data ? <Loading /> : recs.data.length === 0 ? <Empty>열린 권고가 없습니다.</Empty> : (
           <table data-testid="hold-recs">
@@ -97,5 +100,29 @@ export default function PerformancePage() {
         )}
       </Panel>
     </>
+  );
+}
+
+const specLabel = (c: Capability) =>
+  c.lsl !== null && c.usl !== null ? `${c.lsl} ~ ${c.usl}` : c.usl !== null ? `≤ ${c.usl}` : c.lsl !== null ? `≥ ${c.lsl}` : "없음";
+const idx = (v: number | null) => (v === null ? "-" : v.toFixed(2));
+
+/** Cpk 카드 + 히스토그램. 관리 상태(위 관리도)와 별개로 "규격을 얼마나 여유 있게 만족하나". 해석 주의는 문구로 붙인다. */
+function CapabilityView({ cap }: { cap: Capability }) {
+  return (
+    <div data-testid="capability">
+      <div className="stats">
+        <StatTile label="Cpk (군내 σ)" value={idx(cap.cpk)} tone={capabilityTone(cap.cpk)} testId="cpk"
+          note={cap.cpk === null ? "부분군 부족" : cap.cpk >= 1.33 ? "✓ 양호(≥ 1.33)" : cap.cpk >= 1 ? "△ 주의(1.00~1.33)" : "✕ 부족(< 1.00)"} />
+        <StatTile label="Ppk (전체 σ)" value={idx(cap.ppk)} note="부분군 사이 변동 포함" />
+        <StatTile label="Cp · Pp" value={cap.cp === null && cap.pp === null ? "해당 없음" : `${idx(cap.cp)} · ${idx(cap.pp)}`} note={cap.lsl === null || cap.usl === null ? "단측 규격 — 산포 지수 없음" : "양측 규격"} />
+        <StatTile label="정규성 (Anderson-Darling)" value={cap.a2Adjusted === null ? "-" : cap.a2Adjusted.toFixed(3)}
+          note={cap.a2Adjusted === null ? "-" : cap.normalityRejected ? "✕ 비정규(A²* > 0.752)" : "✓ 기각 안 됨(A²* ≤ 0.752)"} tone={cap.normalityRejected ? "warning" : undefined} />
+      </div>
+      {cap.bins.length > 0 && <CapabilityHistogram cap={cap} />}
+      <p className="muted small">규격 {specLabel(cap)} ({cap.specBasis}) · 부분군 {cap.subgroups}개 · 값 {cap.n}개
+        {cap.sigmaWithin !== null && cap.sigmaOverall !== null && ` · σ 군내 ${cap.sigmaWithin.toPrecision(3)} / 전체 ${cap.sigmaOverall.toPrecision(3)}`}</p>
+      {cap.warnings.length > 0 && <ul className="small" data-testid="capability-warnings">{cap.warnings.map((w) => <li key={w}>⚠ {w}</li>)}</ul>}
+    </div>
   );
 }
