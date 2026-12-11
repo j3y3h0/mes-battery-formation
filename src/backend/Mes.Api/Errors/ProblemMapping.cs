@@ -50,7 +50,7 @@ public sealed class ProblemMapping : IExceptionHandler
             Instance = http.Request.Path,
         };
         pd.Extensions["code"] = code;
-        pd.Extensions["traceId"] = http.TraceIdentifier;
+        pd.Extensions["traceId"] = System.Diagnostics.Activity.Current?.Id ?? http.TraceIdentifier; // 요청 로그의 TraceId 와 같은 값(32단계)
         return await _problems.TryWriteAsync(new ProblemDetailsContext { HttpContext = http, ProblemDetails = pd, Exception = e });
     }
 }

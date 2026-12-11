@@ -94,7 +94,7 @@ public class ApiTests : IDisposable
         Assert.Equal(HttpStatusCode.NotFound, r404.StatusCode);
         var p404 = await Problem(r404);
         Assert.Equal("not_found", p404.GetProperty("code").GetString());
-        Assert.True(p404.TryGetProperty("traceId", out _));
+        Assert.StartsWith("00-", p404.GetProperty("traceId").GetString(), StringComparison.Ordinal); // W3C 추적 ID = 요청 로그 TraceId
 
         var wo = await NewErpWorkOrderAsync();
         var sv = await _f.ClientAs("sv.choi");

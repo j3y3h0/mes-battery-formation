@@ -1,10 +1,12 @@
 using Mes.Api.Endpoints;
 using Mes.Api.Errors;
 using Mes.Api.Hosting;
+using Mes.Api.Observability;
 using Mes.Api.Realtime;
 using Mes.Api.Security;
 using Mes.Application.Abstractions;
 using Mes.Application.Integration;
+using Mes.Application.Monitoring;
 using Mes.Domain.Common;
 using Mes.Infrastructure;
 using Mes.Infrastructure.Integration;
@@ -16,6 +18,7 @@ using Microsoft.OpenApi.Models;
 // MES API(28단계). 설정: appsettings.json + 환경변수(MES__DATABASE__PROVIDER 등, 비밀은 환경변수로만).
 var builder = WebApplication.CreateBuilder(args);
 var cfg = builder.Configuration;
+builder.AddMesLogging();
 
 var provider = Enum.Parse<DatabaseProvider>(cfg["Mes:Database:Provider"] ?? nameof(DatabaseProvider.Sqlite), ignoreCase: true);
 var connection = cfg["Mes:Database:ConnectionString"] ?? Environment.GetEnvironmentVariable("MES_DB_CONNECTION")
@@ -54,7 +57,10 @@ else
 
 builder.Services.AddProblemDetails();
 builder.Services.AddExceptionHandler<ProblemMapping>();
+// 헬스체크: ready 는 DB 만(ERP 장애로 재시작되지 않게). 업무 구성요소 상태는 /api/v1/ops/health(인증)
 builder.Services.AddHealthChecks().AddDbContextCheck<MesDbContext>("db", tags: ["ready"]);
+builder.Services.AddSingleton(cfg.GetSection("Mes:Ops:Thresholds").Get<OpsThresholds>() ?? OpsThresholds.Default);
+builder.Services.AddSingleton<RequestMetrics>();
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen(o =>
 {
@@ -90,6 +96,7 @@ if (cfg.GetValue("Mes:Database:InitializeOnStartup", true))
     }
 }
 
+app.UseMesRequestLogging();
 app.UseExceptionHandler();
 app.UseStatusCodePages();
 app.UseCors();
@@ -98,6 +105,7 @@ app.UseSwagger();
 app.UseSwaggerUI();
 app.UseAuthentication();
 app.UseAuthorization();
+app.UseMiddleware<RequestMetricsMiddleware>();
 app.MapGet("/", () => Results.Redirect("/swagger")).AllowAnonymous().ExcludeFromDescription();
 app.MapHealthChecks("/health/live", new() { Predicate = _ => false }).AllowAnonymous();
 app.MapHealthChecks("/health/ready", new() { Predicate = h => h.Tags.Contains("ready") }).AllowAnonymous();
@@ -105,6 +113,7 @@ app.MapHealthChecks("/health/ready", new() { Predicate = h => h.Tags.Contains("r
 app.MapAuth();
 app.MapEquipmentIngress();
 app.MapShopfloor();
+app.MapOps();
 app.MapHub<ShopfloorHub>(ShopfloorHub.Path);
 
 app.Run();

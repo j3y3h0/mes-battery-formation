@@ -64,9 +64,14 @@ public sealed class TerminalService : AppServiceBase
         return new TerminalCheckInResponse(ToDto(decision), ToConfig(p));
     }
 
-    public async Task<IReadOnlyList<TerminalStatusDto>> ListAsync(CancellationToken ct = default)
+    public Task<IReadOnlyList<TerminalStatusDto>> ListAsync(CancellationToken ct = default)
     {
         User.Ensure(Permission.ManageTerminals);
+        return BuildListAsync(ct);
+    }
+
+    private async Task<IReadOnlyList<TerminalStatusDto>> BuildListAsync(CancellationToken ct)
+    {
         var releases = await Releases(ct);
         var latest = releases.Single(r => r.IsLatest).Parsed;
         var profiles = await Db.TerminalProfiles.AsNoTracking().ToListAsync(ct);
@@ -81,9 +86,16 @@ public sealed class TerminalService : AppServiceBase
         }).ToList();
     }
 
-    public async Task<TerminalFleetStatsDto> StatsAsync(CancellationToken ct = default)
+    public Task<TerminalFleetStatsDto> StatsAsync(CancellationToken ct = default)
     {
-        var list = await ListAsync(ct);
+        User.Ensure(Permission.ManageTerminals);
+        return FleetStatsAsync(ct);
+    }
+
+    /// <summary>권한 검사 없는 집계(운영 지표·헬스체크용, 32단계). 개별 단말 정보는 내보내지 않는다.</summary>
+    internal async Task<TerminalFleetStatsDto> FleetStatsAsync(CancellationToken ct = default)
+    {
+        var list = await BuildListAsync(ct);
         var releases = await Releases(ct);
         var latest = releases.Single(r => r.IsLatest);
         var active = list.Where(t => t.IsActive).ToList();
