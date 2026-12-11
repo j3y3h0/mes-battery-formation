@@ -152,7 +152,7 @@ AS-IS 의 기록률·미분류는 AS_IS.md 기준값(55 %/45 %)에 맞춰 보정
 - [ ] **DevExpress 런타임 라이선스 계약** 확인(배포 단말 수 기준).
 - [ ] **윈도우 실행 확인**: `Mes.WinForms.exe --demo`(서버 없이), `--api http://localhost:5000 --equipment CHG-03`(데모 API 와 함께). 터치·스캐너·글자 잘림.
 - [ ] **CI 결과 확인**: GitHub Actions 의 CI 워크플로(백엔드·MSSQL·웹·windows), windows 잡 산출물 `winforms-capture` 의 PNG 2장.
-- [ ] **블로그 게시 여부**: [docs/blog](docs/blog/README.md) 초안 8편 — 게시하지 않았다.
+- [ ] **블로그 게시 여부**: [docs/blog](docs/blog/README.md) 초안 9편 — 게시하지 않았다. 게시 순서·주기 제안과 글마다 게시 전 체크리스트는 블로그 README 에 있다.
 - [ ] **OPC UA 스택 GPL-2.0 배포 검토**: `Mes.Equipment.OpcUa` 를 배포물에 넣을 때(OPC Foundation 회원 여부·RCL).
 - [ ] `docker compose up --build` 의 web 서비스 확인(여기서는 Docker Hub 제한으로 미확인).
 - [ ] [docs/career/TRANSITION_STORY.md](docs/career/TRANSITION_STORY.md) 의 `[ ]` 빈칸을 본인 경력으로 채우기.

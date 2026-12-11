@@ -96,8 +96,54 @@ public class DocumentReferenceTests
             var sources = string.Concat(links.Select(l => File.ReadAllText(Path.Combine(Root, l))));
             var claim = Regex.Replace(item, @"\[[^\]]*\]\([^)]*\)", ""); // 링크 글자(§3 등)는 숫자 주장이 아님
             foreach (var n in Regex.Matches(claim, @"\d+(?:[.,]\d+)*").Select(m => m.Value).Distinct())
-                if (!sources.Contains(n, StringComparison.Ordinal)) problems.Add($"'{n}' 이 {string.Join(", ", links)} 에 없음: {item}");
+                if (!HasNumber(sources, n)) problems.Add($"'{n}' 이 {string.Join(", ", links)} 에 없음: {item}");
         }
         Assert.True(problems.Count == 0, string.Join("\n", problems));
     }
+
+    /// <summary>
+    /// TODO A-3: 블로그 초안은 머리에 '가상 공장·시뮬레이션' 고지, 끝에 출처 링크·저장소·관련 커밋이 있고,
+    /// 본문(제목 포함)의 모든 숫자가 출처로 링크한 문서에 글자 그대로 있어야 한다(게시 전 숫자 대조를 사람 기억에 맡기지 않게).
+    /// </summary>
+    [Fact]
+    public void 블로그_초안의_숫자는_출처로_링크한_문서에_있고_고지와_출처가_있다()
+    {
+        var posts = Directory.GetFiles(Path.Combine(Root, "docs", "blog"), "*.md")
+            .Where(f => Regex.IsMatch(Path.GetFileName(f), @"^\d{2}-")).Order(StringComparer.Ordinal).ToList();
+        Assert.True(posts.Count >= 9, $"블로그 글 수: {posts.Count}");
+        var problems = new List<string>();
+        foreach (var post in posts)
+        {
+            var name = Path.GetFileName(post);
+            var text = File.ReadAllText(post).ReplaceLineEndings("\n");
+            var notice = text.Split('\n').FirstOrDefault(l => l.StartsWith('>')) ?? "";
+            if (!notice.Contains("가상 공장", StringComparison.Ordinal) || !notice.Contains("시뮬레이션", StringComparison.Ordinal))
+                problems.Add($"{name}: 머리 고지에 '가상 공장'·'시뮬레이션' 없음");
+            var cut = text.LastIndexOf("\n---\n", StringComparison.Ordinal);
+            if (cut < 0)
+            {
+                problems.Add($"{name}: 끝에 '---' 아래 출처 블록 없음");
+                continue;
+            }
+            var (body, footer) = (text[..cut], text[cut..]);
+            var sourceLine = footer.Split('\n').FirstOrDefault(l => l.StartsWith("출처:", StringComparison.Ordinal)) ?? "";
+            var links = Regex.Matches(sourceLine, @"\]\(([^)#\s]+)(?:#[^)]*)?\)").Select(m => m.Groups[1].Value).ToList();
+            if (links.Count == 0) problems.Add($"{name}: '출처:' 줄에 링크 없음");
+            if (!footer.Contains("https://github.com/j3y3h0/mes-battery-formation", StringComparison.Ordinal)) problems.Add($"{name}: 저장소 링크 없음");
+            if (!Regex.IsMatch(footer, @"관련 커밋:.*`[0-9a-f]{7}`")) problems.Add($"{name}: '관련 커밋:' 에 커밋 해시 없음");
+            var sources = string.Concat(links.Select(l => Path.GetFullPath(Path.Combine(Path.GetDirectoryName(post)!, l)))
+                .Where(File.Exists).Select(File.ReadAllText));
+            var claims = Regex.Replace(body, "```.*?```", "", RegexOptions.Singleline);
+            claims = Regex.Replace(claims, "`[^`]*`", "");                          // 코드·테스트 이름
+            claims = Regex.Replace(claims, @"\]\([^)]*\)", "]");                  // 링크 주소
+            claims = Regex.Replace(claims, @"^#+\s*\d+\.\s", "## ", RegexOptions.Multiline); // 소제목 번호
+            foreach (var n in Regex.Matches(claims, @"\d+(?:[.,]\d+)*").Select(m => m.Value).Distinct())
+                if (!HasNumber(sources, n)) problems.Add($"{name}: '{n}' 이 출처 문서에 없음");
+        }
+        Assert.True(problems.Count == 0, string.Join("\n", problems));
+    }
+
+    /// <summary>숫자가 '숫자로서' 있는지: 0.6 이 0.63 안에, 345 가 345,760 안에 있는 것은 인정하지 않는다.</summary>
+    private static bool HasNumber(string text, string number) =>
+        Regex.IsMatch(text, $@"(?<![\d.,]){Regex.Escape(number)}(?![\d]|[.,]\d)");
 }

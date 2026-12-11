@@ -54,7 +54,7 @@ public static class ImpactReport
             sb.Append(CultureInfo.InvariantCulture, $"| {row.Kpi} | {row.Unit} | {asIs} | {toBe} | {Range(r => r.AsIs)} | {Range(r => r.ToBe)} | {row.Target} | {row.Basis} |\n");
         }
         var w = head.World;
-        sb.Append(CultureInfo.InvariantCulture, $"\n시드 {headlineSeed}의 '실제로 일어난 일': 정지 {w.Stops}건(+순간정지 {w.MicroStops}), PLC 알람 {w.RawAlarms:#,0}건, 레시피 오설정 {w.RecipeIncidents}건, IR 드리프트 {w.DriftEpisodes}건, ERP 장애 {w.ErpOutages}회 {w.ErpOutageHours}h, 클레임 {w.Claims}건.\n");
+        sb.Append(CultureInfo.InvariantCulture, $"\n시드 {headlineSeed}의 '실제로 일어난 일': 정지 {w.Stops}건(+순간정지 {w.MicroStops:#,0}), PLC 알람 {w.RawAlarms:#,0}건, 레시피 오설정 {w.RecipeIncidents}건, IR 드리프트 {w.DriftEpisodes}건, ERP 장애 {w.ErpOutages}회 {w.ErpOutageHours}h, 클레임 {w.Claims}건.\n");
         return sb.ToString();
     }
 
