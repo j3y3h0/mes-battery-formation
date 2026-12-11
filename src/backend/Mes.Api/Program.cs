@@ -1,2 +1,105 @@
-// 단계별로 구현 예정 (progress.md 참고)
-Console.WriteLine("Mes.Api placeholder");
+using Mes.Api.Endpoints;
+using Mes.Api.Errors;
+using Mes.Api.Hosting;
+using Mes.Api.Realtime;
+using Mes.Api.Security;
+using Mes.Application.Abstractions;
+using Mes.Application.Integration;
+using Mes.Domain.Common;
+using Mes.Infrastructure;
+using Mes.Infrastructure.Integration;
+using Mes.Infrastructure.Persistence;
+using Mes.Infrastructure.Seed;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.OpenApi.Models;
+
+// MES API(28단계). 설정: appsettings.json + 환경변수(MES__DATABASE__PROVIDER 등, 비밀은 환경변수로만).
+var builder = WebApplication.CreateBuilder(args);
+var cfg = builder.Configuration;
+
+var provider = Enum.Parse<DatabaseProvider>(cfg["Mes:Database:Provider"] ?? nameof(DatabaseProvider.Sqlite), ignoreCase: true);
+var connection = cfg["Mes:Database:ConnectionString"] ?? Environment.GetEnvironmentVariable("MES_DB_CONNECTION")
+    ?? (provider == DatabaseProvider.Sqlite ? "Data Source=mes-demo.db" : throw new InvalidOperationException("MSSQL 연결 문자열은 환경변수 MES_DB_CONNECTION 으로 주세요."));
+
+builder.Services.AddSingleton<IClock>(SystemClock.Instance);
+builder.Services.AddMesCore(provider, connection);
+builder.Services.AddSingleton<IRealtimeNotifier, SignalRNotifier>();
+builder.Services.AddSignalR();
+builder.AddMesAuth();
+
+// ERP 연동: 주소가 있으면 HTTP 클라이언트 + 주기 작업, 없으면 '미설정' 클라이언트(호출 시 503)
+var erp = cfg.GetSection("Mes:Erp").Get<ErpOptions>() ?? new ErpOptions();
+builder.Services.AddSingleton(erp);
+builder.Services.AddSingleton(new OutboxDispatchOptions());
+builder.Services.AddScoped(sp => new OutboxDispatcher(sp.GetRequiredService<IErpClient>(), sp.GetRequiredService<Func<IMesDbContext>>(),
+    sp.GetRequiredService<IClock>(), sp.GetRequiredService<OutboxDispatchOptions>()));
+if (!string.IsNullOrWhiteSpace(erp.BaseUrl))
+{
+    builder.Services.AddHttpClient<IErpClient, HttpErpClient>(c =>
+    {
+        c.BaseAddress = new Uri(erp.BaseUrl);
+        c.Timeout = TimeSpan.FromSeconds(erp.TimeoutSeconds);
+    });
+    if (cfg.GetValue("Mes:Workers:Enabled", true))
+    {
+        builder.Services.AddHostedService<ErpWorkOrderSyncWorker>();
+        builder.Services.AddHostedService<OutboxDispatchWorker>();
+        builder.Services.AddHostedService<StockReconciliationWorker>();
+    }
+}
+else
+{
+    builder.Services.AddSingleton<IErpClient, UnconfiguredErpClient>();
+}
+
+builder.Services.AddProblemDetails();
+builder.Services.AddExceptionHandler<ProblemMapping>();
+builder.Services.AddHealthChecks().AddDbContextCheck<MesDbContext>("db", tags: ["ready"]);
+builder.Services.AddEndpointsApiExplorer();
+builder.Services.AddSwaggerGen(o =>
+{
+    o.SwaggerDoc("v1", new OpenApiInfo { Title = "가상 2차전지 화성 MES API", Version = "v1", Description = "개인 프로젝트 / 가상 공장" });
+    o.CustomSchemaIds(t => t.FullName!.Replace('+', '.'));
+    var bearer = new OpenApiSecurityScheme
+    {
+        Type = SecuritySchemeType.Http, Scheme = "bearer", BearerFormat = "JWT", In = ParameterLocation.Header, Name = "Authorization",
+        Reference = new OpenApiReference { Type = ReferenceType.SecurityScheme, Id = "Bearer" },
+    };
+    o.AddSecurityDefinition("Bearer", bearer);
+    o.AddSecurityRequirement(new OpenApiSecurityRequirement { [bearer] = [] });
+});
+var cors = cfg.GetSection("Mes:Cors:Origins").Get<string[]>() ?? ["http://localhost:3000"];
+builder.Services.AddCors(o => o.AddDefaultPolicy(p => p.WithOrigins(cors).AllowAnyHeader().AllowAnyMethod().AllowCredentials()));
+
+var app = builder.Build();
+
+// DB 준비: SQLite 는 스키마 생성, MSSQL 은 마이그레이션(운영 배포는 스크립트로 분리 가능 — RUNBOOK). 기준정보 시드는 비어 있을 때만.
+if (cfg.GetValue("Mes:Database:InitializeOnStartup", true))
+{
+    await using var scope = app.Services.CreateAsyncScope();
+    var db = scope.ServiceProvider.GetRequiredService<MesDbContext>();
+    if (provider == DatabaseProvider.SqlServer) await db.Database.MigrateAsync();
+    else await db.Database.EnsureCreatedAsync();
+    await FactorySeed.EnsureSeededAsync(db, app.Services.GetRequiredService<IClock>().UtcNow);
+}
+
+app.UseExceptionHandler();
+app.UseStatusCodePages();
+app.UseCors();
+// OpenAPI 문서는 인증 전에(기본 정책 = 인증 필수가 미들웨어 요청에도 걸리므로). 호출은 Authorize 버튼으로 토큰을 넣어 시험
+app.UseSwagger();
+app.UseSwaggerUI();
+app.UseAuthentication();
+app.UseAuthorization();
+app.MapGet("/", () => Results.Redirect("/swagger")).AllowAnonymous().ExcludeFromDescription();
+app.MapHealthChecks("/health/live", new() { Predicate = _ => false }).AllowAnonymous();
+app.MapHealthChecks("/health/ready", new() { Predicate = h => h.Tags.Contains("ready") }).AllowAnonymous();
+
+app.MapAuth();
+app.MapEquipmentIngress();
+app.MapShopfloor();
+app.MapHub<ShopfloorHub>(ShopfloorHub.Path);
+
+app.Run();
+
+public partial class Program;

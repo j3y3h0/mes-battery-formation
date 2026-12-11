@@ -45,8 +45,10 @@ public static class DependencyInjection
     /// <summary>MES 애플리케이션 서비스 + DbContext 등록. 연결 문자열은 설정/환경변수에서만 받는다(커밋 금지).</summary>
     public static IServiceCollection AddMesCore(this IServiceCollection s, DatabaseProvider provider, string connectionString)
     {
-        s.AddDbContext<MesDbContext>(o => ConfigureDb(o, provider, connectionString));
+        // 옵션은 싱글턴: 백그라운드 작업(아웃박스 디스패처 등)이 요청 범위 밖에서 '작업 단위마다 새 DbContext' 를 만들 수 있게
+        s.AddDbContext<MesDbContext>(o => ConfigureDb(o, provider, connectionString), optionsLifetime: ServiceLifetime.Singleton);
         s.AddScoped<IMesDbContext>(sp => sp.GetRequiredService<MesDbContext>());
+        s.AddSingleton<Func<IMesDbContext>>(sp => () => new MesDbContext(sp.GetRequiredService<DbContextOptions<MesDbContext>>()));
         s.AddSingleton<IIdGenerator, GuidIdGenerator>();
         s.AddScoped<MasterDataService>();
         s.AddScoped<WorkOrderService>();
@@ -58,6 +60,9 @@ public static class DependencyInjection
         s.AddScoped<AlarmService>();
         s.AddScoped<OeeService>();
         s.AddScoped<AuditQueryService>();
+        s.AddScoped<Mes.Application.Integration.OutboxAdminService>();
+        s.AddScoped<Mes.Application.Integration.StockReconciliationService>();
+        s.AddScoped<Mes.Application.Shopfloor.DashboardService>();
         if (provider == DatabaseProvider.SqlServer)
         {
             // MSSQL: 집합 집계는 SP, 측정 원본은 SqlBulkCopy(22·23단계 실측 근거, ADR).

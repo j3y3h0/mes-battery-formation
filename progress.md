@@ -4,7 +4,7 @@
 > 환경 준비: `scripts/dev-env.sh` (dotnet 8 SDK 경로, MSSQL 컨테이너) 참고.
 
 ## 다음에 할 것
-- 28단계: ASP.NET Core API(JWT+역할 정책, ProblemDetails, OpenAPI, SignalR, WebApplicationFactory 테스트). 수집기 경로(Mes.Contracts EquipmentRoutes) 404/422/409 = 거부. 호스트 서비스: ErpWorkOrderSync, OutboxDispatcher, 일일 StockReconciliation. 실패 큐 API(OutboxAdminService)
+- 29단계: Next.js 화면(현황판·설비·작업지시·역추적·OEE/SPC/파레토·알람·비가동·레시피 승인·감사·ERP 모니터), API 는 docs/API.md. Vitest + Playwright + 데스크톱·태블릿 캡처
 
 ## 끝난 것
 | 단계 | 내용 | 해결한 AS-IS 문제 | 커밋 |
@@ -35,6 +35,7 @@
 | 25 | 레거시 마이그레이션: 일부러 만든 레거시 등급 모듈(db/legacy, SP·함수·실적 SP·일보 SP에 규칙 분산) → 규칙 목록 R1~R8 → GradingEmulator(차이별 on/off) 특성화(레거시 SP ≡ 모든 차이 켠 에뮬레이터, MsSql) → Parallel Run(1만 셀: 일치 98.79%, 불일치 121건 전부 설명, 미해명 0) → 결정 표. LegacyGradingRunner(그림자 모드 어댑터), PerfLab parallel-run. docs/MIGRATION.md | **AS-09 SP 에 흩어진 규칙·테스트 불가**: 규칙 8개가 도메인+테스트로, 레거시 결함 5개(OCV 상한 누락으로 프로브 불량 셀 A 출하 등) 문서화 | |
 | 26 | 가상 ERP(Mes.Erp.Mock): IF-01 생산오더(커서 pull, 취소), IF-02 실적(누적 스냅샷, MessageId 멱등, STALE), IF-03 재고 이동(저장위치 매핑, 음수 재고 거절), IF-04 재고 조회, 관리 API(오더 발행·장애 주입·수동 조정·수신 로그). MES: IErpClient/HttpErpClient(일시 장애 vs 업무 거절 구분), ErpWorkOrderSync(커서 DB 저장, 실패 감사 기록 후 진행). docs/ERP_INTERFACE.md. 테스트 5개(TestServer) | **AS-07 ERP 정합**의 기반: 오더·실적·재고 계약과 책임 경계 명시 | |
 | 27 | ERP 연동 신뢰성: OutboxDispatcher(Seq 순서, 품목별 순서 그룹 head-of-line, 지수 백오프+결정적 지터, 재시도 한도 → 실패 큐, 업무 거절·계약 위반 4xx → 실패 큐, ERP 장애 시 회차 중단, 메시지별 저장, 실적 반영 후 작업지시 자동 마감), OutboxAdminService(목록·BlockedBy·Requeue·Resolve·상태 통계, 사유+감사), StockReconciliationService(MES vs ERP, 전송 중 반영, OK/IN_FLIGHT/MISMATCH, 결과 테이블+마크다운). 마이그레이션 OutboxOrderingAndReconciliation. 결함 2개 수정(가상 ERP 가 거절을 기억해 재처리가 DUPLICATE 로 끝나던 문제, 재개 후 같은 수량 재완료 시 실적 키 충돌). 테스트 15개 | **AS-07 ERP 수기 정합**: ERP 장애·거절에도 메시지 유실 0, 차이는 매일 자동으로 '전송 중/설명 안 됨'으로 분류(테스트로 확인) | |
+| 28 | Mes.Api: JWT(HMAC, 키는 환경변수·없으면 임시 키) + 데모 개인 계정 로그인(끄기 가능), 역할-권한 표에서 생성한 권한 정책 + 서비스 내 2차 검사, 수집기 서비스 계정(scope=equipment) 경로 분리, ProblemDetails(403/404/409/422/503/500, code·traceId), OpenAPI(Bearer), SignalR 허브(4개 이벤트, 쿼리 토큰은 허브만), 현황판 집계(DashboardService), 헬스(live/ready), ERP 주기 작업(오더 동기화·아웃박스·일일 대사 KST 07:30, 놓친 날 보충), DbContext 옵션 싱글턴화(작업 단위 컨텍스트). docs/API.md. 테스트 14개(실제 HttpMesGateway 호환, SignalR 포함) | AS-02(현황 파악 지연)의 기반: 설비 상태가 실시간 푸시. AS-11(공용 계정): 개인 토큰만, 감사에 개인 ID | |
 | 5 | ROI.md + Mes.BusinessCase(계산 코드·테스트 11개). 문서 표 = 코드 출력 강제 테스트, 민감도 표 | (효과 정의) | |
 
 ## 판단 기록
@@ -128,3 +129,11 @@
 - [27] 결함 ②: 실적 키가 PRD:{WO}:{양품}:{불량} 이라 재개 → 같은 수량 재완료 시 유니크 충돌. 완료 시각(ticks)을 키에 포함. 마감은 '보고 시점 수량 = 현재 수량 + 상태 Completed' 일 때만(재개된 WO 를 잘못 닫지 않게).
 - [27] 대사에서 '전송 중'을 따로 계산: 단순 MES≠ERP 비교는 ERP 장애·실패 큐가 있을 때마다 가짜 불일치를 만들어 결국 아무도 리포트를 안 보게 됨. 설명 안 되는 차이만 MISMATCH.
 - [27] 디스패처 다중 인스턴스(행 점유)는 하지 않음 — 가상 공장 규모(분당 수십 건)에 불필요. 전제를 문서에 적고 report 후속 과제로.
+- [28] 권한 검사를 두 겹으로: API 정책(빨리 거름, OpenAPI 에 드러남) + 서비스 User.Ensure(최종). 정책은 손으로 쓰지 않고 RolePermissions 표에서 생성 — 표 하나만 고치면 API·도메인·웹 메뉴(/auth/me 권한 목록)가 같이 바뀐다.
+- [28] 데모 로그인은 비밀번호 없이 '개인 계정 선택'. 시크릿 없이 실행 요구 + 공용 계정 금지(AS-11) 둘 다 지키는 절충. 운영은 DemoLogin=false + 사내 IdP(OIDC) 전제로 문서화(ADR 후보). 서명 키가 없으면 임시 키 — 재시작 시 로그아웃되는 불편을 데모에선 감수.
+- [28] 수집기는 사람 계정과 다른 scope 클레임의 서비스 계정. 사람 토큰으로 설비 이벤트를 위조하거나, 수집기 토큰 유출 시 화면 API 를 쓰는 것을 둘 다 막음(테스트로 확인).
+- [28] 토큰 만료 검사를 IClock 로: 테스트 고정 시계에서 실제 시계와 어긋나 401 이 나는 것을 테스트가 먼저 잡음. 운영은 SystemClock 이라 동작 차이 없음.
+- [28] 수집기 호환성은 계약 테스트 대신 '수집기의 실제 HttpMesGateway 를 TestServer 에 물려' 확인 — 404→시작 거부 변환, 재전송 멱등까지 실제 코드 경로.
+- [28] 컨트롤러 대신 최소 API: 엔드포인트가 서비스 호출 한 줄이라 컨트롤러 계층이 이득 없음. 묶음(MapGroup)별 태그·정책으로 정리.
+- [28] JSON 열거형은 숫자 그대로(문자열 변환기 미적용): 수집기가 기본 직렬화로 EquipmentEventResult.Outcome 을 읽으므로 바꾸면 호환이 깨진다. 화면용 DTO 는 이미 문자열 필드.
+- [28] 일일 대사 스케줄러는 cron 라이브러리 대신 '매분 확인 + 마지막 실행일 DB 저장'. 재시작·놓친 날 보충이 자연스럽고 의존성 0.
