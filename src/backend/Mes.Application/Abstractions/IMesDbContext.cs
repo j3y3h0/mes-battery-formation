@@ -48,6 +48,8 @@ public interface IMesDbContext : IAsyncDisposable
     DbSet<SpcSample> SpcSamples { get; }
     DbSet<HoldRecommendation> HoldRecommendations { get; }
     DbSet<TerminalRelease> TerminalReleases { get; }
+    DbSet<TerminalProfile> TerminalProfiles { get; }
+    DbSet<TerminalCheckIn> TerminalCheckIns { get; }
 
     Task<int> SaveChangesAsync(CancellationToken ct = default);
 }

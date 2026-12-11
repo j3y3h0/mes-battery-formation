@@ -283,6 +283,27 @@ internal static class ModelConfiguration
         {
             e.ToTable("TerminalRelease");
             e.HasKey(x => x.Version);
+            e.Property(x => x.Sha256).HasMaxLength(64);
+            // 기존 행(마이그레이션)만 DB 기본값 100. 새 행은 0%도 그대로 저장되게 sentinel 을 -1 로(0 이 CLR 기본값이라 DB 기본값으로 바뀌는 EF 함정 방지)
+            e.Property(x => x.RolloutPercent).HasDefaultValue(100).HasSentinel(-1);
+        });
+        m.Entity<TerminalProfile>(e =>
+        {
+            e.ToTable("TerminalProfile");
+            e.HasKey(x => x.TerminalId);
+            e.Property(x => x.TerminalId).HasMaxLength(64);
+            e.Property(x => x.LineCode).HasMaxLength(16);
+            e.Property(x => x.EquipmentId).HasMaxLength(32);
+            e.Property(x => x.UpdatedBy).HasMaxLength(64);
+        });
+        m.Entity<TerminalCheckIn>(e =>
+        {
+            e.ToTable("TerminalCheckIn");
+            e.HasKey(x => x.TerminalId);
+            e.Property(x => x.TerminalId).HasMaxLength(64);
+            e.Property(x => x.Version).HasMaxLength(32);
+            e.Property(x => x.Decision).HasMaxLength(16);
+            e.HasIndex(x => x.LastSeenAt);
         });
     }
 

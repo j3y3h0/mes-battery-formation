@@ -19,6 +19,10 @@ internal sealed class FakeView : IStationView
     public void SetMode(ScanMode mode) => Mode = mode;
     public void SetBusy(bool busy) => Busy.Add(busy);
     public void SetConnection(bool online) => Connection.Add(online);
+    public List<(string? Text, Tone Tone)> Notices { get; } = new();
+    public List<int> RefreshSeconds { get; } = new();
+    public void ShowNotice(string? text, Tone tone) => Notices.Add((text, tone));
+    public void SetRefreshSeconds(int seconds) => RefreshSeconds.Add(seconds);
 }
 
 internal sealed class FakeLoginView : ILoginView
@@ -37,6 +41,21 @@ internal sealed class FakeApi : ITerminalApi
     public Queue<Func<object>> Next { get; } = new();
     public StationDto Station { get; set; } = Samples.Station();
     public TaskCompletionSource? Gate { get; set; }
+
+    public TerminalConfigDto Config { get; set; } = new("TERM-1", "F1", "CHG-03", 15, false, 50, 1);
+    public string Decision { get; set; } = TerminalDecisions.UpToDate;
+
+    public Task<TerminalVersionCheckDto> CheckVersionAsync(string terminalId, string currentVersion, CancellationToken ct = default)
+    {
+        Calls.Add($"version:{terminalId}:{currentVersion}");
+        return Task.FromResult(Dequeue<TerminalVersionCheckDto>() ?? Samples.Version(Decision, currentVersion));
+    }
+
+    public Task<TerminalCheckInResponse> CheckInAsync(string terminalId, TerminalCheckInRequest request, CancellationToken ct = default)
+    {
+        Calls.Add($"checkin:{terminalId}:{request.Version}:{request.EquipmentId}");
+        return Task.FromResult(Dequeue<TerminalCheckInResponse>() ?? new TerminalCheckInResponse(Samples.Version(Decision, request.Version), Config));
+    }
 
     public Task<TerminalSession> LoginAsync(string userId, CancellationToken ct = default)
     {
@@ -107,6 +126,9 @@ internal static class Samples
         },
         new[] { new StationReasonDto("DT-EQ-02", "DT-EQ", "챔버 온도 이상"), new StationReasonDto("DT-MT-01", "DT-MT", "자재(트레이) 대기") },
         Now);
+
+    public static TerminalVersionCheckDto Version(string decision, string current) =>
+        new(decision, current, "1.2.0", "1.0.0", "/downloads/terminal-1.2.0.zip", null, "사유 큰 버튼", decision == TerminalDecisions.Required ? "최소 버전 1.0.0 미만" : "최신");
 
     public static TerminalApiException Network() => new(0, TerminalApiException.NetworkCode, "서버에 연결할 수 없습니다.");
     public static TerminalApiException Rule(string code, string msg = "업무 규칙") => new(422, code, msg);

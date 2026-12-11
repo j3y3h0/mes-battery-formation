@@ -24,6 +24,12 @@ public sealed class HttpTerminalApi : ITerminalApi
         return Session;
     }
 
+    public Task<TerminalVersionCheckDto> CheckVersionAsync(string terminalId, string currentVersion, CancellationToken ct = default) =>
+        Send<TerminalVersionCheckDto>(HttpMethod.Get, $"api/v1/terminals/version?terminalId={Uri.EscapeDataString(terminalId)}&current={Uri.EscapeDataString(currentVersion)}", null, ct);
+
+    public Task<TerminalCheckInResponse> CheckInAsync(string terminalId, TerminalCheckInRequest request, CancellationToken ct = default) =>
+        Send<TerminalCheckInResponse>(HttpMethod.Post, $"api/v1/terminals/{Uri.EscapeDataString(terminalId)}/check-in", request, ct);
+
     public Task<StationDto> GetStationAsync(string equipmentId, CancellationToken ct = default) =>
         Send<StationDto>(HttpMethod.Get, $"api/v1/stations/{Uri.EscapeDataString(equipmentId)}", null, ct);
 

@@ -11,4 +11,9 @@ public interface IStationView
     void SetMode(ScanMode mode);
     void SetBusy(bool busy);
     void SetConnection(bool online);
+
+    /// <summary>상단 고정 안내(업데이트 필요 등). null 이면 숨김.</summary>
+    void ShowNotice(string? text, Tone tone);
+
+    void SetRefreshSeconds(int seconds);
 }

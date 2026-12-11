@@ -65,6 +65,7 @@ public static class DependencyInjection
         s.AddScoped<Mes.Application.Integration.StockReconciliationService>();
         s.AddScoped<Mes.Application.Shopfloor.DashboardService>();
         s.AddScoped<Mes.Application.Shopfloor.StationService>();
+        s.AddScoped<Mes.Application.Terminals.TerminalService>();
         if (provider == DatabaseProvider.SqlServer)
         {
             // MSSQL: 집합 집계는 SP, 측정 원본은 SqlBulkCopy(22·23단계 실측 근거, ADR).

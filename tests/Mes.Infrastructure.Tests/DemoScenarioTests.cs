@@ -30,6 +30,8 @@ public class DemoScenarioTests : IDisposable
         var recipe = await db.Recipes.Include(x => x.Versions).SingleAsync(x => x.Code == FactorySeed.FormationRecipe);
         Assert.Contains(recipe.Versions, v => v.Status == Mes.Domain.MasterData.RecipeStatus.PendingApproval);
         Assert.True(await db.ProcessedEquipmentEvents.MaxAsync(e => e.OccurredAt) <= End);
+        Assert.Equal(7, await db.TerminalCheckIns.CountAsync());                                // 31단계: 단말 체크인
+        Assert.Equal(2, await db.TerminalCheckIns.CountAsync(t => t.Version != "1.2.0"));      // 구버전 2대
 
         Assert.Null(await DemoScenario.RunIfEmptyAsync(_f.NewDb, End)); // 이미 데이터가 있으면 아무것도 안 함
     }

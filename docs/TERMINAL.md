@@ -61,6 +61,9 @@ USB 스캐너는 키보드처럼 글자를 빠르게 치고 끝에 Enter를 보�
 - 처리 중에 들어온 스캔은 버린다(대기열 없음). 같은 트레이를 같은 모드로 3초 안에 다시 읽으면 무시한다(스캐너 이중 읽기).
 - 화면은 15초마다 새로고침한다. 처리 중에는 건너뛴다. 실시간 푸시(SignalR)는 단말에 붙이지 않았다. 단말이 30대이고 변화가 분 단위라 주기 조회로 충분하다고 봤다. report 후속 과제다.
 
+## 버전·원격 설정 (31단계)
+시작 순서: 버전 확인(익명) → 필수면 차단 화면(`BlockedForm`) → 사원증 로그인 → 체크인(원격 설정 적용) → 작업. 작업 중에는 10분마다 체크인한다. 자세한 내용은 docs/TERMINAL_DEPLOYMENT.md에 있다. 차단 화면은 `--demo --as-version 0.9.0`으로 띄워 볼 수 있다.
+
 ## 실행
 ```bash
 Mes.WinForms.exe --demo
@@ -80,7 +83,7 @@ Mes.WinForms.exe --api http://localhost:5000 --equipment CHG-03
 ## 테스트
 | 위치 | 개수 | 다루는 것 |
 |---|---|---|
-| `tests/Mes.Terminal.Tests` | 59 | 웨지 판정(속도 경계 50ms, 끊김, 길이, 제어 문자), 바코드 분류, Presenter(투입·배출·모드 바코드·이중 읽기 창·처리 중 스캔 폐기·통신 실패 후 같은 ScanId 재전송·업무 거절 문구·사유 기본 선택·알람 확인·오프라인 표시), 화면 모델 문구·색, 오류 코드별 작업자 문구, 사원증 로그인, `HttpTerminalApi`의 ProblemDetails 해석·network 분류·Bearer, 데모 API 전체 흐름 |
+| `tests/Mes.Terminal.Tests` | 65 (31단계 업데이트 게이트·원격 설정·패키지 검증 6 포함) | 웨지 판정(속도 경계 50ms, 끊김, 길이, 제어 문자), 바코드 분류, Presenter(투입·배출·모드 바코드·이중 읽기 창·처리 중 스캔 폐기·통신 실패 후 같은 ScanId 재전송·업무 거절 문구·사유 기본 선택·알람 확인·오프라인 표시), 화면 모델 문구·색, 오류 코드별 작업자 문구, 사원증 로그인, `HttpTerminalApi`의 ProblemDetails 해석·network 분류·Bearer, 데모 API 전체 흐름 |
 | `tests/Mes.Application.Tests/StationServiceTests` | 6 | 유형별 투입·배출 규칙, 보류·공정 불일치·권한 거절, 같은 ScanId 재시도 |
 | `tests/Mes.Api.Tests/TerminalClientTests` | 1 | 실제 `HttpTerminalApi` + Presenter ↔ API 왕복(로그인 → 스냅샷 → 투입 → 알람 확인 → 사유 입력 → 422 → 403) |
 

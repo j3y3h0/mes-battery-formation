@@ -69,3 +69,15 @@ export type OutboxStats = { pending: number; failed: number; deadLetter: number;
 export type ReconciliationLine = { itemCode: string; location: string; mesQty: number; erpQty: number; inFlightQty: number; unexplainedQty: number; status: string };
 export type Reconciliation = { runAt: string; ok: number; inFlight: number; mismatch: number; lines: ReconciliationLine[] };
 export type DemoUser = { userId: string; name: string; roles: string[] };
+export type TerminalStatus = {
+  terminalId: string; lineCode: string; equipmentId: string | null; description: string; configVersion: number; version: string | null;
+  lastSeenAt: string | null; userId: string | null; decision: string | null; isOnLatest: boolean; isActive: boolean; configPending: boolean;
+};
+export type TerminalFleetStats = {
+  registered: number; active: number; onLatest: number; outdated: number; requiredUpdate: number; outdatedRatio: number | null;
+  latestVersion: string; latestRolloutPercent: number; minimumVersion: string; configPending: number;
+};
+export type TerminalRelease = {
+  version: string; isLatest: boolean; isMinimum: boolean; isWithdrawn: boolean; rolloutPercent: number; downloadUrl: string; sha256: string | null;
+  releaseNotes: string; releasedAt: string; installed: number;
+};

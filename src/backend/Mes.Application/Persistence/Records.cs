@@ -164,6 +164,45 @@ public sealed class TerminalRelease
     public string DownloadUrl { get; set; } = "";
     public string ReleaseNotes { get; set; } = "";
     public DateTimeOffset ReleasedAt { get; set; }
+
+    /// <summary>회수(결함 배포): 이 버전 단말은 필수 업데이트 대상.</summary>
+    public bool IsWithdrawn { get; set; }
+
+    /// <summary>최신 버전의 단계 배포 비율(1~100). RolloutRing 으로 단말별 포함 여부 결정.</summary>
+    public int RolloutPercent { get; set; } = 100;
+
+    /// <summary>배포 패키지 SHA-256(hex). 단말 업데이트 도구가 내려받은 파일을 검증.</summary>
+    public string? Sha256 { get; set; }
+
+    public Mes.Domain.Terminals.ReleaseInfo ToInfo() => new(Version, IsMinimum, IsLatest, IsWithdrawn, RolloutPercent, DownloadUrl, Sha256, ReleaseNotes);
+}
+
+/// <summary>등록된 단말과 원격 설정(31단계). 설정을 바꾸면 ConfigVersion 이 오르고 단말은 다음 체크인 때 받는다.</summary>
+public sealed class TerminalProfile
+{
+    public string TerminalId { get; set; } = "";
+    public string LineCode { get; set; } = "";
+    public string? EquipmentId { get; set; }
+    public string Description { get; set; } = "";
+    public int RefreshSeconds { get; set; } = 15;
+    public bool AllowManualEntry { get; set; }
+    public int MaxInterKeyMs { get; set; } = 50;
+    public int ConfigVersion { get; set; } = 1;
+    public bool IsActive { get; set; } = true;
+    public DateTimeOffset UpdatedAt { get; set; }
+    public string UpdatedBy { get; set; } = "";
+}
+
+/// <summary>단말 최근 체크인(단말당 1행). 구버전 단말 비율(AS-08 지표)의 근거.</summary>
+public sealed class TerminalCheckIn
+{
+    public string TerminalId { get; set; } = "";
+    public string Version { get; set; } = "";
+    public string? UserId { get; set; }
+    public string? EquipmentId { get; set; }
+    public DateTimeOffset LastSeenAt { get; set; }
+    public string Decision { get; set; } = "";
+    public int ConfigVersion { get; set; }
 }
 
 /// <summary>

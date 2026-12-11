@@ -26,6 +26,8 @@ public class TerminalClientTests : IDisposable
         public void SetMode(ScanMode mode) { }
         public void SetBusy(bool busy) { }
         public void SetConnection(bool online) { }
+        public void ShowNotice(string? text, Tone tone) { }
+        public void SetRefreshSeconds(int seconds) { }
     }
 
     private async Task ReceiveTray(string tray)
@@ -52,7 +54,12 @@ public class TerminalClientTests : IDisposable
         await collector.SendEventAsync(new EquipmentEventDto("CHG-02:s:2", "CHG-02", EquipmentEventType.StateChanged, _f.Clock.UtcNow, State: 3, Sequence: 2), default);
 
         var api = new HttpTerminalApi(_f.CreateClient());
+        // 31단계: 로그인 전 익명 버전 확인 → 로그인 → 체크인(원격 설정)
+        Assert.Equal(TerminalDecisions.Required, (await api.CheckVersionAsync("TERM-F1-CHG02", "0.9.0")).Decision);
         Assert.Contains("ScanTray", (await api.LoginAsync("op.park")).Permissions);
+        var checkIn = await api.CheckInAsync("TERM-F1-CHG02", new TerminalCheckInRequest("1.2.0", null));
+        Assert.Equal((TerminalDecisions.UpToDate, "CHG-02"), (checkIn.Version.Decision, checkIn.Config.EquipmentId));
+        Assert.Equal("not_found", (await Assert.ThrowsAsync<TerminalApiException>(() => api.CheckInAsync("ROGUE", new TerminalCheckInRequest("1.2.0", null)))).Code);
 
         var view = new View();
         var n = 0;
@@ -81,5 +88,11 @@ public class TerminalClientTests : IDisposable
         Assert.DoesNotContain("ScanTray", (await qa.LoginAsync("qa.lee")).Permissions);
         var e = await Assert.ThrowsAsync<TerminalApiException>(() => qa.TrackInAsync("CHG-01", new StationScanRequest("TT001", "Q1")));
         Assert.Equal((403, "forbidden"), (e.Status, e.Code));
+
+        // 배포 관리 API 는 관리자만
+        var admin = await _f.ClientAs("admin.it");
+        var stats = await admin.GetFromJsonAsync<System.Text.Json.JsonElement>("/api/v1/terminals/stats");
+        Assert.Equal(1, stats.GetProperty("active").GetInt32());
+        Assert.Equal(System.Net.HttpStatusCode.Forbidden, (await (await _f.ClientAs("sv.choi")).GetAsync("/api/v1/terminals/stats")).StatusCode);
     }
 }

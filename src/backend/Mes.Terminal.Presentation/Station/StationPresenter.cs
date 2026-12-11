@@ -24,8 +24,9 @@ public sealed class StationPresenter
     private readonly ITerminalApi _api;
     private readonly IClock _clock;
     private readonly Func<string> _newScanId;
-    private readonly StationOptions _o;
-    private readonly KeyboardWedgeDecoder _decoder;
+    private StationOptions _o;
+    private KeyboardWedgeDecoder _decoder;
+    private int _configVersion;
     private (string Tray, ScanMode Mode, DateTimeOffset At)? _lastSuccess;
     private (string Tray, ScanMode Mode, string ScanId)? _pendingRetry;
     private Guid? _selectedDowntime;
@@ -45,6 +46,41 @@ public sealed class StationPresenter
     public bool IsBusy { get; private set; }
     public bool IsOnline { get; private set; } = true;
     public Guid? SelectedDowntime => Station is null ? null : StationViewModelBuilder.DefaultSelection(Station, _selectedDowntime);
+
+    public StationOptions Options => _o;
+
+    /// <summary>
+    /// 주기 체크인(31단계): 버전 판정은 안내만(작업 중 강제 종료 없음), 설정이 바뀌었으면 스캐너 판정 기준·새로고침 주기를 즉시 반영.
+    /// 담당 설비가 바뀌면 화면 대상이 달라지므로 재시작 안내만 한다.
+    /// </summary>
+    public async Task CheckInAsync(string terminalId, string version)
+    {
+        try
+        {
+            var r = await _api.CheckInAsync(terminalId, new TerminalCheckInRequest(version, _o.EquipmentId));
+            var gate = Startup.UpdateGate.WhileRunning(r.Version);
+            if (r.Config.ConfigVersion != _configVersion)
+            {
+                var next = Startup.TerminalConfigMapper.ToOptions(r.Config, _o.EquipmentId);
+                var equipmentChanged = _configVersion != 0 && next.EquipmentId != _o.EquipmentId;
+                _configVersion = r.Config.ConfigVersion;
+                if (equipmentChanged)
+                {
+                    _view.ShowNotice($"담당 설비가 {next.EquipmentId} 로 바뀌었습니다. 작업을 마친 뒤 단말을 재시작하세요.", Tone.Warning);
+                    return;
+                }
+                _o = next with { EquipmentId = _o.EquipmentId };
+                _decoder = new KeyboardWedgeDecoder(_o.Wedge);
+                _view.SetRefreshSeconds(Startup.TerminalConfigMapper.RefreshSeconds(r.Config));
+            }
+            _view.ShowNotice(gate.Action == Startup.GateAction.Pass ? null : $"{gate.Title} — {gate.Detail}",
+                r.Version.Decision == TerminalDecisions.Required ? Tone.Serious : Tone.Neutral);
+        }
+        catch (TerminalApiException e)
+        {
+            if (e.IsTransient) SetOnline(false); // 체크인 실패는 작업을 막지 않는다
+        }
+    }
 
     public async Task StartAsync()
     {

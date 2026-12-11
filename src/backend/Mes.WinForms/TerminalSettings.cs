@@ -4,10 +4,10 @@ namespace Mes.WinForms;
 
 /// <summary>
 /// 단말 설정. 우선순위: 명령줄 인자 > terminal.json(실행 폴더) > 기본값.
-/// 31단계에서 서버 원격 설정(TerminalConfigDto)이 이 값을 덮어쓴다.
+/// 체크인 응답의 원격 설정(TerminalConfigDto, 31단계)이 담당 설비·스캐너 기준·새로고침 주기를 덮어쓴다.
 /// 비밀 값(토큰·비밀번호)은 저장하지 않는다 — 로그인은 사원증 스캔.
 /// </summary>
-internal sealed record TerminalSettings(string ApiBaseUrl, string EquipmentId, string TerminalId, bool Demo, string? User, string? CapturePath, int RefreshSeconds)
+internal sealed record TerminalSettings(string ApiBaseUrl, string EquipmentId, string TerminalId, bool Demo, string? User, string? CapturePath, int RefreshSeconds, string? AsVersion = null)
 {
     public static TerminalSettings Load(string[] args)
     {
@@ -35,6 +35,8 @@ internal sealed record TerminalSettings(string ApiBaseUrl, string EquipmentId, s
                 "--equipment" => s with { EquipmentId = Next() },
                 "--user" => s with { User = Next() },
                 "--capture" => s with { CapturePath = Next() },
+                "--as-version" => s with { AsVersion = Next() }, // 시연·캡처용: 이 버전인 척 버전 확인(차단 화면 확인)
+                "--terminal" => s with { TerminalId = Next() },
                 _ => throw new ArgumentException($"알 수 없는 인자: {args[i]}"),
             };
         }

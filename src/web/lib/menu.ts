@@ -12,6 +12,7 @@ export const MENU: MenuItem[] = [
   { href: "/recipes", label: "레시피 승인", permission: "ViewDashboard" },
   { href: "/audit", label: "감사", permission: "ViewAudit" },
   { href: "/erp", label: "ERP 모니터", permission: "ManageIntegration" },
+  { href: "/terminals", label: "단말 배포", permission: "ManageTerminals" },
 ];
 
 export const visibleMenu = (permissions: readonly string[]) => MENU.filter((m) => permissions.includes(m.permission));

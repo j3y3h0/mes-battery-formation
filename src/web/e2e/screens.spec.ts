@@ -61,5 +61,9 @@ test.describe("화면", () => {
     await page.goto("/erp");
     await expect(page.getByTestId("outbox")).toContainText("재고 이동");
     await capture(page, info, "10-erp");
+    await page.goto("/terminals");
+    await expect(page.getByTestId("kpi-outdated")).toContainText("28.6%"); // 데모: 7대 중 2대 구버전
+    await expect(page.getByTestId("terminals")).toContainText("TERM-F1-GRD01");
+    await capture(page, info, "11-terminals");
   });
 });

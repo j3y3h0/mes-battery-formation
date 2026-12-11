@@ -10,6 +10,7 @@ using Mes.Application.Persistence;
 using Mes.Application.Quality;
 using Mes.Application.Reporting;
 using Mes.Application.Shopfloor;
+using Mes.Application.Terminals;
 using Mes.Application.Tracking;
 using Mes.Application.WorkOrders;
 using Mes.Domain.MasterData;
@@ -100,6 +101,22 @@ public static class ShopfloorEndpoints
             .RequirePermission(Permission.ScanTray);
         st.MapPost("/{equipmentId}/track-out", (string equipmentId, StationScanRequest r, StationService s, CancellationToken ct) => s.TrackOutAsync(equipmentId, r, ct))
             .RequirePermission(Permission.ScanTray);
+
+        // ---- 단말 배포·버전·원격 설정(31단계) ----
+        var term = v.MapGroup("/terminals").WithTags("단말 배포");
+        term.MapGet("/version", (string terminalId, string? current, TerminalService s, CancellationToken ct) => s.CheckVersionAsync(terminalId, current, ct))
+            .AllowAnonymous(); // 로그인 전 확인(읽기 전용, 기록 없음)
+        term.MapPost("/{terminalId}/check-in", (string terminalId, TerminalCheckInRequest r, TerminalService s, CancellationToken ct) => s.CheckInAsync(terminalId, r, ct))
+            .RequirePermission(Permission.ViewDashboard);
+        var termAdmin = term.MapGroup("").RequirePermission(Permission.ManageTerminals);
+        termAdmin.MapGet("/", (TerminalService s, CancellationToken ct) => s.ListAsync(ct));
+        termAdmin.MapGet("/stats", (TerminalService s, CancellationToken ct) => s.StatsAsync(ct));
+        termAdmin.MapPut("/{terminalId}/config", (string terminalId, UpdateTerminalConfigRequest r, TerminalService s, CancellationToken ct) => s.UpdateConfigAsync(terminalId, r, ct));
+        termAdmin.MapGet("/releases", (TerminalService s, CancellationToken ct) => s.ListReleasesAsync(ct));
+        termAdmin.MapPost("/releases", (PublishReleaseRequest r, TerminalService s, CancellationToken ct) => s.PublishAsync(r, ct));
+        termAdmin.MapPost("/releases/{version}/promote", (string version, PromoteReleaseRequest r, TerminalService s, CancellationToken ct) => s.PromoteAsync(version, r, ct));
+        termAdmin.MapPost("/releases/{version}/minimum", (string version, ReasonRequest r, TerminalService s, CancellationToken ct) => s.SetMinimumAsync(version, r.Reason, ct));
+        termAdmin.MapPost("/releases/{version}/withdraw", (string version, ReasonRequest r, TerminalService s, CancellationToken ct) => s.WithdrawAsync(version, r.Reason, ct));
 
         var dt = v.MapGroup("/downtime").WithTags("비가동").RequirePermission(Permission.ViewDashboard);
         dt.MapGet("/pending", (DowntimeService s, string? equipmentId, CancellationToken ct) => s.GetPendingAsync(equipmentId, ct));

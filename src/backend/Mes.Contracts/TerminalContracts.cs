@@ -1,9 +1,25 @@
 namespace Mes.Contracts;
 
-/// <summary>단말 버전 확인(31단계). 최소 버전 미만이면 강제 업데이트.</summary>
-public sealed record TerminalVersionInfo(string LatestVersion, string MinimumVersion, string DownloadUrl, string ReleaseNotes);
+// ---- 단말 배포·버전·원격 설정(31단계) ----
 
-public sealed record TerminalConfigDto(string TerminalId, string LineCode, string? EquipmentId, int ScanTimeoutMs, string Language, IReadOnlyDictionary<string, string> Extra);
+/// <summary>Decision: UpToDate / Optional / Required. Required 면 단말은 실행을 막고 업데이트를 안내한다.</summary>
+public sealed record TerminalVersionCheckDto(string Decision, string Current, string LatestVersion, string MinimumVersion,
+    string DownloadUrl, string? Sha256, string ReleaseNotes, string Reason);
+
+/// <summary>원격 설정. ConfigVersion 이 바뀌면 단말이 다음 체크인 때 적용한다.</summary>
+public sealed record TerminalConfigDto(string TerminalId, string LineCode, string? EquipmentId, int RefreshSeconds,
+    bool AllowManualEntry, int MaxInterKeyMs, int ConfigVersion);
+
+public sealed record TerminalCheckInRequest(string Version, string? EquipmentId);
+
+public sealed record TerminalCheckInResponse(TerminalVersionCheckDto Version, TerminalConfigDto Config);
+
+public static class TerminalDecisions
+{
+    public const string UpToDate = "UpToDate";
+    public const string Optional = "Optional";
+    public const string Required = "Required";
+}
 
 // ---- 현장 단말 스테이션(30단계). 단말은 이 계약만 안다(Application·EF 비참조). ----
 

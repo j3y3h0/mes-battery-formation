@@ -577,6 +577,91 @@ namespace Mes.Infrastructure.Persistence.Migrations
                     b.ToTable("StockReconciliationLine", (string)null);
                 });
 
+            modelBuilder.Entity("Mes.Application.Persistence.TerminalCheckIn", b =>
+                {
+                    b.Property<string>("TerminalId")
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<int>("ConfigVersion")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Decision")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("nvarchar(16)");
+
+                    b.Property<string>("EquipmentId")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<DateTimeOffset>("LastSeenAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("UserId")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("Version")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)");
+
+                    b.HasKey("TerminalId");
+
+                    b.HasIndex("LastSeenAt");
+
+                    b.ToTable("TerminalCheckIn", (string)null);
+                });
+
+            modelBuilder.Entity("Mes.Application.Persistence.TerminalProfile", b =>
+                {
+                    b.Property<string>("TerminalId")
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<bool>("AllowManualEntry")
+                        .HasColumnType("bit");
+
+                    b.Property<int>("ConfigVersion")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("EquipmentId")
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("LineCode")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("nvarchar(16)");
+
+                    b.Property<int>("MaxInterKeyMs")
+                        .HasColumnType("int");
+
+                    b.Property<int>("RefreshSeconds")
+                        .HasColumnType("int");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("UpdatedBy")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.HasKey("TerminalId");
+
+                    b.ToTable("TerminalProfile", (string)null);
+                });
+
             modelBuilder.Entity("Mes.Application.Persistence.TerminalRelease", b =>
                 {
                     b.Property<string>("Version")
@@ -594,6 +679,9 @@ namespace Mes.Infrastructure.Persistence.Migrations
                     b.Property<bool>("IsMinimum")
                         .HasColumnType("bit");
 
+                    b.Property<bool>("IsWithdrawn")
+                        .HasColumnType("bit");
+
                     b.Property<string>("ReleaseNotes")
                         .IsRequired()
                         .HasMaxLength(200)
@@ -601,6 +689,15 @@ namespace Mes.Infrastructure.Persistence.Migrations
 
                     b.Property<DateTimeOffset>("ReleasedAt")
                         .HasColumnType("datetimeoffset");
+
+                    b.Property<int>("RolloutPercent")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasDefaultValue(100);
+
+                    b.Property<string>("Sha256")
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
 
                     b.HasKey("Version");
 

@@ -1,5 +1,6 @@
 using Mes.Contracts;
 using Mes.Domain.Common;
+using Mes.Domain.Terminals;
 using Mes.Terminal.Presentation.Api;
 
 namespace Mes.Terminal.Presentation.Demo;
@@ -36,6 +37,25 @@ public sealed class DemoTerminalApi : ITerminalApi
         var now = clock.UtcNow;
         _alarms = new() { new(Guid.Parse("00000000-0000-0000-0000-0000000000a1"), "CHG_OVERTEMP", "Critical", "충방전기 챔버 과온", "Active", now.AddMinutes(-35), 3, false) };
         _downtime = new() { new(Guid.Parse("00000000-0000-0000-0000-0000000000d1"), "Alarm", now.AddMinutes(-35), null, 35, now.AddMinutes(-5), true) };
+    }
+
+    /// <summary>데모 서버가 가정하는 배포 상태(시드와 같은 값): 최소 1.0.0, 최신 1.2.0.</summary>
+    public Task<TerminalVersionCheckDto> CheckVersionAsync(string terminalId, string currentVersion, CancellationToken ct = default) =>
+        Task.FromResult(Check(terminalId, currentVersion));
+
+    public Task<TerminalCheckInResponse> CheckInAsync(string terminalId, TerminalCheckInRequest request, CancellationToken ct = default) =>
+        Task.FromResult(new TerminalCheckInResponse(Check(terminalId, request.Version),
+            new TerminalConfigDto(terminalId, "F1", request.EquipmentId ?? "CHG-03", 15, false, 50, 1)));
+
+    private static TerminalVersionCheckDto Check(string terminalId, string current)
+    {
+        var releases = new[]
+        {
+            new ReleaseInfo("1.0.0", true, false, false, 100, "/downloads/terminal-1.0.0.zip", null, "최초 배포"),
+            new ReleaseInfo("1.2.0", false, true, false, 100, "/downloads/terminal-1.2.0.zip", null, "비가동 사유 큰 버튼, 스캔 타임아웃 설정"),
+        };
+        var r = TerminalUpdatePolicy.Decide(current, terminalId, releases);
+        return new(r.Decision.ToString(), r.Current, r.Latest.Version, r.Minimum.Version, r.Latest.DownloadUrl, r.Latest.Sha256, r.Latest.ReleaseNotes, r.Reason);
     }
 
     public Task<TerminalSession> LoginAsync(string userId, CancellationToken ct = default) =>

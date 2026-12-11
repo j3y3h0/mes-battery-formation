@@ -4,6 +4,7 @@ using Mes.Application.MasterData;
 using Mes.Application.Monitoring;
 using Mes.Application.Quality;
 using Mes.Application.Shopfloor;
+using Mes.Application.Terminals;
 using Mes.Application.Tracking;
 using Mes.Application.WorkOrders;
 using Mes.Contracts;
@@ -155,6 +156,14 @@ public static class DemoScenario
             await s.SubmitAsync(FactorySeed.FormationRecipe, v.Version);
             return v;
         });
+
+        // 4) 단말 체크인(31단계, 가상): 7대 중 2대가 구버전(1.1.0, 1.0.0) → 구버전 단말 비율 2/7
+        c.Clock.Set(end.AddMinutes(-10));
+        foreach (var (id, eq, _) in FactorySeed.Terminals)
+        {
+            var version = id switch { "TERM-F1-AGR01" => "1.1.0", "TERM-F1-GRD01" => "1.0.0", _ => "1.2.0" };
+            await c.As("op.park", Role.Operator, db => new TerminalService(db, c.Clock, c.User).CheckInAsync(id, new TerminalCheckInRequest(version, eq)));
+        }
 
         c.Clock.Set(end);
         await using var final = newDb();

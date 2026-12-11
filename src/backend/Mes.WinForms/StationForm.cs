@@ -22,6 +22,7 @@ internal sealed class StationForm : Form, IStationView
     private readonly FlowLayoutPanel _downtime = Ui.Stack();
     private readonly FlowLayoutPanel _reasons = new() { Dock = DockStyle.Fill, AutoScroll = true, BackColor = Color.White, Padding = new Padding(6) };
     private readonly Label _footer = new() { Dock = DockStyle.Bottom, Height = 30, Font = Ui.Small, ForeColor = Ui.Muted, TextAlign = ContentAlignment.MiddleLeft, Padding = new Padding(12, 0, 0, 0) };
+    private readonly Label _notice = new() { Dock = DockStyle.Top, Height = 0, Font = Ui.Body, TextAlign = ContentAlignment.MiddleLeft, Padding = new Padding(16, 0, 0, 0), Name = "Notice" };
     private readonly System.Windows.Forms.Timer _refresh = new();
     private bool _online = true;
     private string _updated = "";
@@ -67,6 +68,7 @@ internal sealed class StationForm : Form, IStationView
         Controls.Add(_footer);
         Controls.Add(_feedback);
         Controls.Add(modes);
+        Controls.Add(_notice);
         Controls.Add(top);
 
         ShowFeedback(new Feedback(Tone.Neutral, "트레이를 스캔하세요", "투입/배출 모드를 확인한 뒤 트레이 라벨을 읽으세요."));
@@ -212,6 +214,16 @@ internal sealed class StationForm : Form, IStationView
     }
 
     public void SetBusy(bool busy) => UseWaitCursor = busy;
+
+    public void ShowNotice(string? text, Tone tone)
+    {
+        _notice.Text = text ?? "";
+        _notice.Height = string.IsNullOrEmpty(text) ? 0 : 44;
+        _notice.BackColor = Ui.Fill(tone == Tone.Neutral ? Tone.Warning : tone);
+        _notice.ForeColor = Ui.OnFill(tone == Tone.Neutral ? Tone.Warning : tone);
+    }
+
+    public void SetRefreshSeconds(int seconds) => _refresh.Interval = Math.Max(5, seconds) * 1000;
 
     public void SetConnection(bool online)
     {

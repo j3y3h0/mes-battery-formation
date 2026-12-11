@@ -7,7 +7,11 @@ public sealed record TerminalSession(string UserId, string AccessToken, DateTime
 /// <summary>단말이 쓰는 서버 기능만 모은 포트. 구현: HttpTerminalApi(실서버), DemoTerminalApi(오프라인 데모·화면 캡처), 테스트 가짜.</summary>
 public interface ITerminalApi
 {
+    /// <summary>로그인 전(익명) 버전 확인.</summary>
+    Task<TerminalVersionCheckDto> CheckVersionAsync(string terminalId, string currentVersion, CancellationToken ct = default);
     Task<TerminalSession> LoginAsync(string userId, CancellationToken ct = default);
+    /// <summary>로그인 후 체크인: 버전·사용자 기록 + 판정 + 원격 설정.</summary>
+    Task<TerminalCheckInResponse> CheckInAsync(string terminalId, TerminalCheckInRequest request, CancellationToken ct = default);
     Task<StationDto> GetStationAsync(string equipmentId, CancellationToken ct = default);
     Task<StationTrackResult> TrackInAsync(string equipmentId, StationScanRequest request, CancellationToken ct = default);
     Task<StationTrackResult> TrackOutAsync(string equipmentId, StationScanRequest request, CancellationToken ct = default);

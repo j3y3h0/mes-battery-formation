@@ -4,7 +4,7 @@
 > 환경 준비: `scripts/dev-env.sh` (dotnet 8 SDK 경로, MSSQL 컨테이너) 참고.
 
 ## 다음에 할 것
-- 31단계: 단말 배포·버전 관리 — 서버 버전 API(시드 TerminalRelease 1.0.0 최소 / 1.2.0 최신), 최소 버전 강제, 원격 설정(TerminalConfigDto), 권한 ManageTerminals. 단말 시작 시 버전 확인 → Presenter 테스트. 나머지는 설계 문서
+- 32단계: 관측성 — Serilog 구조화 로그(요청·상관 ID), 헬스체크(/health/live·/health/ready 이미 있음 → DB·ERP·아웃박스 세부), 지표(수집 지연, 처리량, 실패 큐 길이 = OutboxAdminService.StatsAsync, 구버전 단말 비율), 대시보드용 메트릭 엔드포인트
 
 ## 끝난 것
 | 단계 | 내용 | 해결한 AS-IS 문제 | 커밋 |
@@ -38,6 +38,7 @@
 | 28 | Mes.Api: JWT(HMAC, 키는 환경변수·없으면 임시 키) + 데모 개인 계정 로그인(끄기 가능), 역할-권한 표에서 생성한 권한 정책 + 서비스 내 2차 검사, 수집기 서비스 계정(scope=equipment) 경로 분리, ProblemDetails(403/404/409/422/503/500, code·traceId), OpenAPI(Bearer), SignalR 허브(4개 이벤트, 쿼리 토큰은 허브만), 현황판 집계(DashboardService), 헬스(live/ready), ERP 주기 작업(오더 동기화·아웃박스·일일 대사 KST 07:30, 놓친 날 보충), DbContext 옵션 싱글턴화(작업 단위 컨텍스트). docs/API.md. 테스트 14개(실제 HttpMesGateway 호환, SignalR 포함) | AS-02(현황 파악 지연)의 기반: 설비 상태가 실시간 푸시. AS-11(공용 계정): 개인 토큰만, 감사에 개인 ID | |
 | 29 | src/web Next.js 15: 화면 10개(현황판 SignalR·설비·작업지시·역추적·OEE/SPC/파레토·알람·비가동·레시피 승인·감사·ERP 모니터) + 로그인, SVG 차트 3종(검증된 팔레트, 툴팁, 표 보기), 권한 기반 메뉴. DemoScenario(실제 유스케이스로 5일치 결정적 이력, API 옵션 Mes:Demo:Seed). Vitest 20개, Playwright 13개(실제 API+next start, 데스크톱·태블릿 캡처 20장 docs/screenshots). 대시보드 통신 확인 오탐 수정. docs/WEB.md | AS-01~07·11 의 화면 쪽: 각 문제를 다루는 화면이 하나씩 | |
 | 30 | 현장 단말: 서버 StationService(스냅샷·투입·배출, 설비 유형별 규칙 — 충방전기는 도착 등록만/시작은 인터록, 에이징 랙은 단말 배출=완료, ScanId→설비 이벤트 멱등 키) + /api/v1/stations. Mes.Terminal.Presentation(net8.0): StationPresenter·LoginPresenter, 키보드 웨지 디코더(50ms 기준 스캐너/수기 판정, 수기 거부), 바코드 분류(트레이·셀·CMD·사원증), 화면 모델·작업자 문구, HttpTerminalApi(ProblemDetails code), DemoTerminalApi. Mes.WinForms: 큰 버튼 화면·사원증 로그인·--demo/--capture(리눅스는 빌드만). 테스트 66개(+API 계약 1). docs/TERMINAL.md, docs/DEVEXPRESS_PLAN.md. WEB.md AS 번호 오기 수정 | AS-02(현장 사유 한 번 누름), AS-01(투입·배출 즉시 기록), AS-05(단말이 인터록 우회 못 함) | |
+| 31 | 단말 배포: 도메인 TerminalVersion·TerminalUpdatePolicy(최소 미만·회수→필수, 단계 배포 링 FNV-1a)·ReleaseRules. TerminalService + /api/v1/terminals(익명 버전 확인, 체크인=버전 기록+원격 설정, 미등록 거절, 설정 변경·등록·단계 배포·최소 상향·회수 — 사유·감사). 테이블 TerminalProfile·TerminalCheckIn + TerminalRelease 컬럼(마이그레이션 TerminalDeployment). 단말: UpdateGate(시작 차단/작업 중 안내), 체크인 시 스캐너 기준·주기 즉시 반영, SHA-256 패키지 검증, BlockedForm. 웹 /terminals(구버전 단말 비율). 시드 단말 7대, DemoScenario 체크인. docs/TERMINAL_DEPLOYMENT.md | AS-08(구버전 단말 비율 측정 가능 + 최소 버전 강제 + 결함 배포 롤백) | |
 | 5 | ROI.md + Mes.BusinessCase(계산 코드·테스트 11개). 문서 표 = 코드 출력 강제 테스트, 민감도 표 | (효과 정의) | |
 
 ## 판단 기록
@@ -154,3 +155,12 @@
 - [30] DevExpress 키 없음 → 표준 WinForms. 교체 지점은 Ui.cs + 폼 2개로 한정(IStationView/ILoginView). 전환 계획·빌드 분기(시크릿 있을 때만)는 DEVEXPRESS_PLAN.md.
 - [30] WinForms 실행·캡처는 리눅스에서 불가 → 화면 배치·글자 잘림은 미확인. --demo --capture 옵션을 만들어 37단계 windows CI 에서 캡처.
 - [30] 문서 점검 중 29단계 WEB.md 의 AS-IS 번호 매핑 오기(알람·비가동·레시피·현황판) 발견해 수정.
+- [31] 버전 확인은 익명·읽기 전용: 최소 버전 미만 단말은 로그인 화면도 띄우지 않아야 해서 인증 전에 필요. 대신 기록(체크인)은 로그인 후 + 등록된 단말 ID 만.
+- [31] 작업 중 필수 판정은 화면을 닫지 않고 안내만, 다음 시작 때 차단. 트레이를 든 작업자 화면을 강제 종료하면 투입·배출 기록이 누락.
+- [31] 결함 배포 대응을 '회수(withdrawn)' 상태로 모델링: 최신을 이전 버전으로 되돌려도 이미 결함 버전을 깐 단말은 '최신보다 높음=최신'으로 남는 구멍 → 회수 버전은 필수 업데이트(다운그레이드).
+- [31] 단계 배포 링은 단말 ID 해시(FNV-1a)로 결정적: 재시작해도 같은 링, 비율을 올리면 포함만 늘어남(테스트로 부분집합 확인). 난수 금지 규칙과도 맞음.
+- [31] 최신이 부분 배포(<100%)인 동안 그 버전을 최소로 올리는 것 금지: 링 밖 단말을 업데이트 안내 없이 바로 차단하게 되는 모순.
+- [31] MSSQL 에서 PK 컬럼(TerminalRelease.Version) 길이 변경 마이그레이션이 PK 의존으로 실패 → 테스트(Category=MsSql)가 잡음. 길이 변경을 빼고 기존 길이 유지(마이그레이션·스냅샷 수정, has-pending-model-changes 로 확인).
+- [31] EF 함정: RolloutPercent 에 DB 기본값(100)을 주자 새 행의 0% 가 CLR 기본값으로 취급돼 100% 로 저장됨 → HasSentinel(-1). 테스트가 잡음.
+- [31] 업데이트 런처(다운로드·폴더 교체·롤백), 코드 서명, 파일 호스팅은 설계 문서로만. 공장 PC 권한·인증서 제약 때문에 자체 런처 → MSIX 순 제안.
+- [31] 구버전 단말 비율은 '활성(7일 내 체크인)' 기준. 단계 배포 중엔 의도적으로 올라가므로 필수 대상 수와 같이 봄.

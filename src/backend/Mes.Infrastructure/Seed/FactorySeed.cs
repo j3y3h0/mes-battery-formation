@@ -63,6 +63,14 @@ public static class FactorySeed
         new Equipment("DEG-EXT", "디개싱(조립동 공용)", EquipmentType.External, "F1", 1, TimeSpan.FromMinutes(10)),
     };
 
+    /// <summary>현장 단말 7대(설비 앞 1대씩). 단말 ID 는 설치 위치 기준.</summary>
+    public static IReadOnlyList<(string Id, string EquipmentId, string Description)> Terminals { get; } = new[]
+    {
+        ("TERM-F1-CHG01", "CHG-01", "충방전기 1호 앞"), ("TERM-F1-CHG02", "CHG-02", "충방전기 2호 앞"),
+        ("TERM-F1-CHG03", "CHG-03", "충방전기 3호 앞"), ("TERM-F1-CHG04", "CHG-04", "충방전기 4호 앞"),
+        ("TERM-F1-AGR01", "AGR-01", "에이징 랙 앞"), ("TERM-F1-OCV01", "OCV-01", "OCV/IR 앞"), ("TERM-F1-GRD01", "GRD-01", "그레이더 앞"),
+    };
+
     public static async Task EnsureSeededAsync(MesDbContext db, DateTimeOffset now, CancellationToken ct = default)
     {
         if (await db.Items.AnyAsync(ct)) return;
@@ -85,6 +93,8 @@ public static class FactorySeed
         db.SpcCharacteristics.Add(new SpcCharacteristic { Code = "CAP@OCV-01", Measure = "CapacityAh", EquipmentId = "OCV-01", SubgroupSize = 5 });
         db.TerminalReleases.Add(new TerminalRelease { Version = "1.0.0", IsMinimum = true, IsLatest = false, DownloadUrl = "/downloads/terminal-1.0.0.zip", ReleaseNotes = "최초 배포", ReleasedAt = now.AddDays(-60) });
         db.TerminalReleases.Add(new TerminalRelease { Version = "1.2.0", IsMinimum = false, IsLatest = true, DownloadUrl = "/downloads/terminal-1.2.0.zip", ReleaseNotes = "비가동 사유 큰 버튼, 스캔 타임아웃 설정", ReleasedAt = now.AddDays(-5) });
+        foreach (var (id, eq, desc) in Terminals)
+            db.TerminalProfiles.Add(new TerminalProfile { TerminalId = id, LineCode = "F1", EquipmentId = eq, Description = desc, UpdatedAt = now, UpdatedBy = "system" });
         await db.SaveChangesAsync(ct);
     }
 

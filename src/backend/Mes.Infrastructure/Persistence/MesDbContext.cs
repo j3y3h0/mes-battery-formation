@@ -55,6 +55,8 @@ public sealed class MesDbContext : DbContext, IMesDbContext
     public DbSet<SpcSample> SpcSamples => Set<SpcSample>();
     public DbSet<HoldRecommendation> HoldRecommendations => Set<HoldRecommendation>();
     public DbSet<TerminalRelease> TerminalReleases => Set<TerminalRelease>();
+    public DbSet<TerminalProfile> TerminalProfiles => Set<TerminalProfile>();
+    public DbSet<TerminalCheckIn> TerminalCheckIns => Set<TerminalCheckIn>();
 
     public override int SaveChanges(bool acceptAllChangesOnSuccess)
     {

@@ -44,7 +44,8 @@ describe("메뉴 권한", () => {
     const op = visibleMenu(["ViewDashboard", "ScanTray"]).map((m) => m.href);
     expect(op).not.toContain("/audit");
     expect(op).not.toContain("/erp");
-    expect(visibleMenu(["ViewDashboard", "ViewAudit", "ManageIntegration"])).toHaveLength(MENU.length);
+    expect(op).not.toContain("/terminals");
+    expect(visibleMenu(["ViewDashboard", "ViewAudit", "ManageIntegration", "ManageTerminals"])).toHaveLength(MENU.length);
     expect(can(undefined, "ViewAudit")).toBe(false);
   });
 });
