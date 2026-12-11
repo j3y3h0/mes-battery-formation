@@ -29,3 +29,7 @@ export function timeSpanMinutes(ts: string): number {
 
 export const pct = (r: number, digits = 1) => (Number.isFinite(r) ? `${(r * 100).toFixed(digits)}%` : "-");
 export const num = (n: number, digits = 0) => n.toLocaleString("ko-KR", { minimumFractionDigits: digits, maximumFractionDigits: digits });
+
+/** 측정값 표시: 자릿수 고정, 값 없음은 "-". (서버는 double 그대로 준다 — 표시 자릿수는 화면 책임) */
+export const measure = (v: number | null | undefined, digits: number) =>
+  v == null || !Number.isFinite(v) ? "-" : v.toFixed(digits);

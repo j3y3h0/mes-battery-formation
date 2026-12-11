@@ -33,6 +33,12 @@
 | mcr.microsoft.com/mssql/server:2022-latest | CI MSSQL 통합 테스트(실행 시 내려받음) | Microsoft SQL Server Developer/Express 사용 조건(EULA 동의 환경변수) |
 | actionlint (rhysd/actionlint) | 워크플로 문법 확인 — 로컬에서만 실행, 저장소에 포함 안 함 | MIT |
 
+## 데모 영상(TODO A-2, 저장소에는 산출물만)
+| 구성요소 | 용도 | 라이선스 |
+|---|---|---|
+| Playwright(이미 웹 E2E 에 사용) | `recordVideo` 로 webm 녹화 | Apache-2.0 |
+| FFmpeg(시스템 설치, 저장소에 포함 안 함) | webm → GIF 변환(`scripts/demo-video.sh`) | LGPL-2.1+ / GPL(빌드 구성에 따라). 산출 GIF·webm 은 이 프로젝트 화면 녹화물 |
+
 ## 직접 구현한 것(라이브러리 미사용)
 - Prometheus 텍스트 노출 형식 포매터(32단계): `src/backend/Mes.Api/Observability/PrometheusText.cs`
 - Modbus TCP 프레임·서버·클라이언트(FC03/06/16): `src/backend/Mes.Equipment.Protocols/Modbus`

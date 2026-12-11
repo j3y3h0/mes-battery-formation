@@ -146,6 +146,7 @@ AS-IS 의 기록률·미분류는 AS_IS.md 기준값(55 %/45 %)에 맞춰 보정
 10. 인사이트 웹 카드, 원인 후보 다변량 분석(표본이 충분해지면).
 
 ## 6. 사용자가 할 일
+- [ ] **시연 영상(3분) 녹화·업로드**: [docs/career/DEMO_SCRIPT.md](docs/career/DEMO_SCRIPT.md) 대본대로 `scripts/demo.sh --seed 34` 화면을 녹화 → 본인 계정에 업로드 → README 에 링크(업로드는 계정이 필요해 에이전트가 하지 않음).
 - [ ] **DevExpress 키**: 확보 시 [DEVEXPRESS_PLAN.md](docs/DEVEXPRESS_PLAN.md) 순서로 전환(키는 CI 시크릿으로만, 커밋 금지).
 - [ ] **DevExpress 런타임 라이선스 계약** 확인(배포 단말 수 기준).
 - [ ] **윈도우 실행 확인**: `Mes.WinForms.exe --demo`(서버 없이), `--api http://localhost:5000 --equipment CHG-03`(데모 API 와 함께). 터치·스캐너·글자 잘림.

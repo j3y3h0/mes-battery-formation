@@ -24,7 +24,9 @@ scripts/demo.sh   # 가상 PLC → 수집기 → MES API → 웹
 - Docker만 있으면 `docker compose up --build`로 실행할 수 있습니다.
 - 자세한 내용: [docs/DEMO.md](docs/DEMO.md)
 
-<img src="docs/screenshots/desktop/02-dashboard.png" alt="현황판: 설비 상태·알람·실적이 실시간으로 갱신된다" width="760">
+<img src="docs/screenshots/demo.gif" alt="데모(25초): 로그인 → 현황판 실시간 갱신 → 셀 역추적 → 레시피 승인(4-eyes) → OEE·SPC" width="760">
+
+데모 25초(시뮬레이션 데이터): 로그인 → 현황판 실시간 갱신 → 셀 역추적 → 레시피 승인(4-eyes) → OEE·SPC. 원본은 [webm](docs/screenshots/demo.webm), 재현 방법은 [DEMO](docs/DEMO.md#데모-영상)에 있습니다.
 
 ## 30초 안에 볼 것
 | 화면 | 문서 | 코드 |
