@@ -1,0 +1,6 @@
+{
+  "apiBaseUrl": "http://localhost:5000/",
+  "equipmentId": "CHG-03",
+  "terminalId": "TERM-F1-CHG03",
+  "refreshSeconds": 15
+}

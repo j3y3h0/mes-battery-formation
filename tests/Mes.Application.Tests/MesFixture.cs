@@ -77,6 +77,7 @@ public sealed class MesFixture : IDisposable
     public DowntimeService Downtime(UserContext? u = null) => As(u ?? Users.Operator, db => new DowntimeService(db, Clock, User));
     public AlarmService Alarms(UserContext? u = null) => As(u ?? Users.Operator, db => new AlarmService(db, Clock, User));
     public SpcService Spc(UserContext? u = null) => As(u ?? Users.Quality, db => new SpcService(db, Clock, User, Ids));
+    public StationService Station(UserContext? u = null) => As(u ?? Users.Operator, db => new StationService(db, Clock, User, new EquipmentEventService(db, Clock, Ids, NewTracking(db), Notifier)));
     public OeeService Oee() => new(NewDb(), Clock);
     public AuditQueryService Audit(UserContext u) => As(u, db => new AuditQueryService(db, Clock, User));
     public InventoryService Inventory() => new(NewDb(), Ids);

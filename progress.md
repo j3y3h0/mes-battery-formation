@@ -4,7 +4,7 @@
 > 환경 준비: `scripts/dev-env.sh` (dotnet 8 SDK 경로, MSSQL 컨테이너) 참고.
 
 ## 다음에 할 것
-- 30단계: WinForms MVP(Presenter 는 Mes.Terminal.Presentation net8.0), 키보드 웨지 스캐너, docs/DEVEXPRESS_PLAN.md
+- 31단계: 단말 배포·버전 관리 — 서버 버전 API(시드 TerminalRelease 1.0.0 최소 / 1.2.0 최신), 최소 버전 강제, 원격 설정(TerminalConfigDto), 권한 ManageTerminals. 단말 시작 시 버전 확인 → Presenter 테스트. 나머지는 설계 문서
 
 ## 끝난 것
 | 단계 | 내용 | 해결한 AS-IS 문제 | 커밋 |
@@ -36,7 +36,8 @@
 | 26 | 가상 ERP(Mes.Erp.Mock): IF-01 생산오더(커서 pull, 취소), IF-02 실적(누적 스냅샷, MessageId 멱등, STALE), IF-03 재고 이동(저장위치 매핑, 음수 재고 거절), IF-04 재고 조회, 관리 API(오더 발행·장애 주입·수동 조정·수신 로그). MES: IErpClient/HttpErpClient(일시 장애 vs 업무 거절 구분), ErpWorkOrderSync(커서 DB 저장, 실패 감사 기록 후 진행). docs/ERP_INTERFACE.md. 테스트 5개(TestServer) | **AS-07 ERP 정합**의 기반: 오더·실적·재고 계약과 책임 경계 명시 | |
 | 27 | ERP 연동 신뢰성: OutboxDispatcher(Seq 순서, 품목별 순서 그룹 head-of-line, 지수 백오프+결정적 지터, 재시도 한도 → 실패 큐, 업무 거절·계약 위반 4xx → 실패 큐, ERP 장애 시 회차 중단, 메시지별 저장, 실적 반영 후 작업지시 자동 마감), OutboxAdminService(목록·BlockedBy·Requeue·Resolve·상태 통계, 사유+감사), StockReconciliationService(MES vs ERP, 전송 중 반영, OK/IN_FLIGHT/MISMATCH, 결과 테이블+마크다운). 마이그레이션 OutboxOrderingAndReconciliation. 결함 2개 수정(가상 ERP 가 거절을 기억해 재처리가 DUPLICATE 로 끝나던 문제, 재개 후 같은 수량 재완료 시 실적 키 충돌). 테스트 15개 | **AS-07 ERP 수기 정합**: ERP 장애·거절에도 메시지 유실 0, 차이는 매일 자동으로 '전송 중/설명 안 됨'으로 분류(테스트로 확인) | |
 | 28 | Mes.Api: JWT(HMAC, 키는 환경변수·없으면 임시 키) + 데모 개인 계정 로그인(끄기 가능), 역할-권한 표에서 생성한 권한 정책 + 서비스 내 2차 검사, 수집기 서비스 계정(scope=equipment) 경로 분리, ProblemDetails(403/404/409/422/503/500, code·traceId), OpenAPI(Bearer), SignalR 허브(4개 이벤트, 쿼리 토큰은 허브만), 현황판 집계(DashboardService), 헬스(live/ready), ERP 주기 작업(오더 동기화·아웃박스·일일 대사 KST 07:30, 놓친 날 보충), DbContext 옵션 싱글턴화(작업 단위 컨텍스트). docs/API.md. 테스트 14개(실제 HttpMesGateway 호환, SignalR 포함) | AS-02(현황 파악 지연)의 기반: 설비 상태가 실시간 푸시. AS-11(공용 계정): 개인 토큰만, 감사에 개인 ID | |
-| 29 | src/web Next.js 15: 화면 10개(현황판 SignalR·설비·작업지시·역추적·OEE/SPC/파레토·알람·비가동·레시피 승인·감사·ERP 모니터) + 로그인, SVG 차트 3종(검증된 팔레트, 툴팁, 표 보기), 권한 기반 메뉴. DemoScenario(실제 유스케이스로 5일치 결정적 이력, API 옵션 Mes:Demo:Seed). Vitest 20개, Playwright 13개(실제 API+next start, 데스크톱·태블릿 캡처 20장 docs/screenshots). 대시보드 통신 확인 오탐 수정. docs/WEB.md | AS-02~08·11 의 화면 쪽: 각 문제를 다루는 화면이 하나씩 | |
+| 29 | src/web Next.js 15: 화면 10개(현황판 SignalR·설비·작업지시·역추적·OEE/SPC/파레토·알람·비가동·레시피 승인·감사·ERP 모니터) + 로그인, SVG 차트 3종(검증된 팔레트, 툴팁, 표 보기), 권한 기반 메뉴. DemoScenario(실제 유스케이스로 5일치 결정적 이력, API 옵션 Mes:Demo:Seed). Vitest 20개, Playwright 13개(실제 API+next start, 데스크톱·태블릿 캡처 20장 docs/screenshots). 대시보드 통신 확인 오탐 수정. docs/WEB.md | AS-01~07·11 의 화면 쪽: 각 문제를 다루는 화면이 하나씩 | |
+| 30 | 현장 단말: 서버 StationService(스냅샷·투입·배출, 설비 유형별 규칙 — 충방전기는 도착 등록만/시작은 인터록, 에이징 랙은 단말 배출=완료, ScanId→설비 이벤트 멱등 키) + /api/v1/stations. Mes.Terminal.Presentation(net8.0): StationPresenter·LoginPresenter, 키보드 웨지 디코더(50ms 기준 스캐너/수기 판정, 수기 거부), 바코드 분류(트레이·셀·CMD·사원증), 화면 모델·작업자 문구, HttpTerminalApi(ProblemDetails code), DemoTerminalApi. Mes.WinForms: 큰 버튼 화면·사원증 로그인·--demo/--capture(리눅스는 빌드만). 테스트 66개(+API 계약 1). docs/TERMINAL.md, docs/DEVEXPRESS_PLAN.md. WEB.md AS 번호 오기 수정 | AS-02(현장 사유 한 번 누름), AS-01(투입·배출 즉시 기록), AS-05(단말이 인터록 우회 못 함) | |
 | 5 | ROI.md + Mes.BusinessCase(계산 코드·테스트 11개). 문서 표 = 코드 출력 강제 테스트, 민감도 표 | (효과 정의) | |
 
 ## 판단 기록
@@ -144,3 +145,12 @@
 - [29] E2E 데이터는 HTTP 로 하나씩 만들지 않고 백엔드 DemoScenario(실제 서비스 호출, 시드 고정)로 만듦. 같은 코드를 34단계 데모 실행에도 재사용. 화면 확인(읽기 전용) → 업무 흐름(쓰기) 순서는 Playwright 프로젝트 의존으로 고정.
 - [29] 화면 캡처를 직접 열어 보다 결함 발견: 충방전기는 6시간 사이클 중 이벤트가 없어 고정 5분 기준 '통신 확인'이 오탐 → 설비별 이상 사이클 시간 + 15분으로. 실제 통신 감시는 수집기 하트비트가 맞음(report 후속 과제).
 - [29] 태블릿 캡처 기기(Galaxy Tab S4 가로, 1138px)는 데스크톱 배치 구간. 1024px 미만 가로 메뉴·44px 터치 크기는 CSS 로만 확인했고 세로 태블릿 캡처는 하지 않음(report 후속 과제).
+- [30] 충방전기 투입 스캔은 '도착 등록'만: 단말이 공정 시작까지 하면 레시피 인터록(StartPermit)을 건너뛰는 두 번째 경로가 생김. 시작은 설비 요청 한 경로로만. 반대로 에이징 랙은 PLC 가 없어 단말 배출 = 공정 완료(같은 설비 이벤트 처리 경로를 재사용해 규칙 중복 없음).
+- [30] 단말 재시도 멱등: 스캔마다 ScanId 를 만들고 통신 실패한 스캔은 같은 트레이 재스캔 때 같은 ScanId 로 재전송. 서버는 TERM:{ScanId} 를 기존 설비 이벤트 멱등 키로 사용(새 테이블 없음). 업무 거절(422)은 재시도 키를 버림.
+- [30] 오프라인 큐 없음: 끊긴 동안 스캔을 쌓았다가 나중에 보내면, 이미 트레이가 물리적으로 옮겨진 뒤 서버가 거절할 때 되돌릴 수 없음. 대신 연결 끊김을 크게 표시하고 '다시 스캔' 안내. (수집기는 반대로 디스크 버퍼 — 설비 이벤트는 사실 기록이라 나중에 받아도 됨, 사람 동작은 즉시 확인이 필요)
+- [30] 수기 입력 기본 거부: 키 간격으로 스캐너/사람을 가름(50ms). AS-IS 의 트레이 번호 오입력 방지. Enter·Tab 은 폼에서 가로채고 버튼 TabStop=false — 스캐너 Enter 가 포커스된 버튼을 누르는 실제 현장 사고 유형을 막음.
+- [30] Presenter 는 IClock·ScanId 생성기를 주입받음(Presentation 은 결정적 소스 규칙 대상 — Guid.NewGuid 금지). 실제 난수는 WinForms Program 에서 RandomNumberGenerator 로 주입.
+- [30] 단말 실시간 푸시(SignalR) 미적용, 15초 주기 조회: 단말 30대·변화 분 단위·처리 직후 즉시 새로고침으로 충분하다고 판단. report 후속 과제.
+- [30] DevExpress 키 없음 → 표준 WinForms. 교체 지점은 Ui.cs + 폼 2개로 한정(IStationView/ILoginView). 전환 계획·빌드 분기(시크릿 있을 때만)는 DEVEXPRESS_PLAN.md.
+- [30] WinForms 실행·캡처는 리눅스에서 불가 → 화면 배치·글자 잘림은 미확인. --demo --capture 옵션을 만들어 37단계 windows CI 에서 캡처.
+- [30] 문서 점검 중 29단계 WEB.md 의 AS-IS 번호 매핑 오기(알람·비가동·레시피·현황판) 발견해 수정.

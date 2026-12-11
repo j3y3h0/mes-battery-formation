@@ -49,7 +49,7 @@ ERP 연동: `Mes__Erp__BaseUrl=http://localhost:5080/` 이면 주기 작업(오�
 현황판 첫 로드·재연결은 `GET /api/v1/dashboard`(설비별 상태·알람·사유 미입력 + WIP·홀드·ERP 미전송 건수를 한 번에).
 
 ## 경로 묶음
-`/api/v1/` 아래: `dashboard`, `work-orders`, `trays`·`cells`·`trace/forward`, `alarms`, `downtime`, `oee`, `spc`, `equipment`·`reason-codes`·`recipes`, `inventory/stock`, `reports/daily`, `audit`, `erp/outbox`·`erp/reconciliation`. 설비 수집: `api/v1/equipment/{events,start-permit,measurements}`(Mes.Contracts `EquipmentRoutes`).
+`/api/v1/` 아래: `dashboard`, `work-orders`, `trays`·`cells`·`trace/forward`, `alarms`, `downtime`, `oee`, `spc`, `equipment`·`reason-codes`·`recipes`, `inventory/stock`, `reports/daily`, `audit`, `erp/outbox`·`erp/reconciliation`, `stations/{equipmentId}`(+`/track-in`·`/track-out`, 현장 단말 30단계 — docs/TERMINAL.md). 설비 수집: `api/v1/equipment/{events,start-permit,measurements}`(Mes.Contracts `EquipmentRoutes`).
 
 ## 테스트
-`tests/Mes.Api.Tests` — WebApplicationFactory + 임시 SQLite + 고정 시계: 401/403/404/422/503 ProblemDetails, OpenAPI 문서, 데모 로그인 on/off, 토큰 만료, **실제 수집기 `HttpMesGateway` 호환**(시작 거부 변환·멱등), SignalR 푸시·무토큰 거부, 작업지시→트레이 투입→시작 허가→추적·감사 흐름, ERP 운영 API 권한, 주기 작업 등록.
+`tests/Mes.Api.Tests` — WebApplicationFactory + 임시 SQLite + 고정 시계: 401/403/404/422/503 ProblemDetails, OpenAPI 문서, 데모 로그인 on/off, 토큰 만료, **실제 수집기 `HttpMesGateway` 호환**(시작 거부 변환·멱등), SignalR 푸시·무토큰 거부, 작업지시→트레이 투입→시작 허가→추적·감사 흐름, ERP 운영 API 권한, 주기 작업 등록. `TerminalClientTests`: 단말의 실제 `HttpTerminalApi`·Presenter 왕복.

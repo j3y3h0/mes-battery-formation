@@ -14,5 +14,6 @@
     <Using Include="Xunit" />
     <ProjectReference Include="../../src/backend/Mes.Api/Mes.Api.csproj" />
     <ProjectReference Include="../../src/backend/Mes.Collector/Mes.Collector.csproj" />
+    <ProjectReference Include="../../src/backend/Mes.Terminal.Presentation/Mes.Terminal.Presentation.csproj" />
   </ItemGroup>
 </Project>

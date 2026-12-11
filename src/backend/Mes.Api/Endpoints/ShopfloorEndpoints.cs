@@ -1,3 +1,4 @@
+using Mes.Contracts;
 using Mes.Api.Security;
 using Mes.Application.Audit;
 using Mes.Application.Integration;
@@ -91,6 +92,14 @@ public static class ShopfloorEndpoints
         al.MapGet("/metrics", (AlarmService s, DateTimeOffset from, DateTimeOffset to, CancellationToken ct) => s.GetMetricsAsync(from, to, ct));
         al.MapPost("/{id:guid}/ack", (Guid id, AlarmService s, CancellationToken ct) => s.AcknowledgeAsync(id, ct)).RequirePermission(Permission.AcknowledgeAlarm);
         al.MapPost("/{id:guid}/action", (Guid id, NoteRequest r, AlarmService s, CancellationToken ct) => s.RecordActionAsync(id, r.Note, ct)).RequirePermission(Permission.RecordAlarmAction);
+
+        // ---- 현장 단말 스테이션(30단계) ----
+        var st = v.MapGroup("/stations").WithTags("단말").RequirePermission(Permission.ViewDashboard);
+        st.MapGet("/{equipmentId}", (string equipmentId, StationService s, CancellationToken ct) => s.GetAsync(equipmentId, ct));
+        st.MapPost("/{equipmentId}/track-in", (string equipmentId, StationScanRequest r, StationService s, CancellationToken ct) => s.TrackInAsync(equipmentId, r, ct))
+            .RequirePermission(Permission.ScanTray);
+        st.MapPost("/{equipmentId}/track-out", (string equipmentId, StationScanRequest r, StationService s, CancellationToken ct) => s.TrackOutAsync(equipmentId, r, ct))
+            .RequirePermission(Permission.ScanTray);
 
         var dt = v.MapGroup("/downtime").WithTags("비가동").RequirePermission(Permission.ViewDashboard);
         dt.MapGet("/pending", (DowntimeService s, string? equipmentId, CancellationToken ct) => s.GetPendingAsync(equipmentId, ct));
