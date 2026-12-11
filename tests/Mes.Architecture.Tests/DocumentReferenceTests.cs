@@ -75,14 +75,18 @@ public class DocumentReferenceTests
     /// TODO A-1: README '핵심 숫자'의 모든 숫자는 그 줄이 링크한 원 문서에 글자 그대로 있어야 한다
     /// (문서가 바뀌면 README 가 낡은 숫자를 계속 자랑하지 않게).
     /// </summary>
-    [Fact]
-    public void README_핵심_숫자는_링크한_원_문서에_글자_그대로_있다()
+    /// <remarks>TODO A-4: 1페이지 요약(ONE_PAGER)의 '결과'도 같은 규칙.</remarks>
+    [Theory]
+    [InlineData("README.md", "핵심 숫자", 3, 5)]
+    [InlineData("docs/career/ONE_PAGER.md", "결과", 3, 6)]
+    public void 요약_문서의_숫자_목록은_링크한_원_문서에_글자_그대로_있다(string file, string heading, int min, int max)
     {
-        var readme = File.ReadAllText(Path.Combine(Root, "README.md"));
-        var section = Regex.Match(readme, @"^## 핵심 숫자\s*\n(?<body>.*?)(?=^## )", RegexOptions.Multiline | RegexOptions.Singleline);
-        Assert.True(section.Success, "README 에 '## 핵심 숫자' 섹션이 없음");
+        var path = Path.Combine(Root, file);
+        var doc = File.ReadAllText(path).ReplaceLineEndings("\n") + "\n## ";
+        var section = Regex.Match(doc, $@"^## {Regex.Escape(heading)}\s*\n(?<body>.*?)(?=^## )", RegexOptions.Multiline | RegexOptions.Singleline);
+        Assert.True(section.Success, $"{file} 에 '## {heading}' 섹션이 없음");
         var items = section.Groups["body"].Value.Split('\n').Where(l => l.StartsWith("- ", StringComparison.Ordinal)).ToList();
-        Assert.InRange(items.Count, 3, 5);
+        Assert.InRange(items.Count, min, max);
         var problems = new List<string>();
         foreach (var item in items)
         {
@@ -93,7 +97,7 @@ public class DocumentReferenceTests
                 continue;
             }
             if (!Regex.IsMatch(item, "실측|가정|시뮬레이션|테스트")) problems.Add($"출처 종류(실측/가정/시뮬레이션/테스트) 표시 없음: {item}");
-            var sources = string.Concat(links.Select(l => File.ReadAllText(Path.Combine(Root, l))));
+            var sources = string.Concat(links.Select(l => File.ReadAllText(Path.GetFullPath(Path.Combine(Path.GetDirectoryName(path)!, l)))));
             var claim = Regex.Replace(item, @"\[[^\]]*\]\([^)]*\)", ""); // 링크 글자(§3 등)는 숫자 주장이 아님
             foreach (var n in Regex.Matches(claim, @"\d+(?:[.,]\d+)*").Select(m => m.Value).Distinct())
                 if (!HasNumber(sources, n)) problems.Add($"'{n}' 이 {string.Join(", ", links)} 에 없음: {item}");

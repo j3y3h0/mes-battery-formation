@@ -1,0 +1,15 @@
+/* A-4 1페이지 요약 인쇄용(A4 한 장). 개인 프로젝트 / 가상 공장 */
+@page { size: A4; margin: 12mm 13mm; }
+html { font-family: "Noto Sans CJK KR", "Noto Sans KR", "Malgun Gothic", "Apple SD Gothic Neo", "WenQuanYi Zen Hei", sans-serif; font-size: 9.6pt; line-height: 1.42; color: #1f2328; }
+body { margin: 0; }
+h1 { font-size: 15pt; margin: 0 0 4pt; }
+h2 { font-size: 10.8pt; margin: 8pt 0 3pt; padding-bottom: 2pt; border-bottom: 1px solid #d0d7de; }
+p { margin: 3pt 0; }
+blockquote { margin: 0 0 4pt; padding: 3pt 8pt; border-left: 3px solid #d0d7de; color: #59636e; font-size: 8.6pt; }
+blockquote p { margin: 0; }
+table { border-collapse: collapse; width: 100%; font-size: 9pt; }
+th, td { border: 1px solid #d0d7de; padding: 2pt 5pt; text-align: left; vertical-align: top; }
+th { background: #f6f8fa; }
+ul { margin: 2pt 0; padding-left: 14pt; }
+li { margin: 1pt 0; }
+a { color: #0550ae; text-decoration: none; }

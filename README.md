@@ -11,7 +11,7 @@
 - 측정값 적재(MSSQL) EF **11,445 pts/s → SqlBulkCopy 89,581 pts/s**(실측) — [perf/MEASUREMENT_INGEST](docs/perf/MEASUREMENT_INGEST.md)
 - 통신·MES 장애 중에도 설비 데이터 유실 **0**(장애 재현 테스트: 디스크 버퍼·ACK·멱등 키) — [ARCHITECTURE](docs/ARCHITECTURE.md) · [RUNBOOK](docs/ops/RUNBOOK.md)
 - 레거시 등급 판정 Parallel Run **10,016셀**: 불일치 121건을 모두 설명했고, 설명 안 된 불일치 **0**(시뮬레이션) — [MIGRATION](docs/MIGRATION.md)
-- .NET 테스트 **542개** 통과, 커버리지 Domain **90.5 %**·Application **97.4 %**(실측) — [report](report.md)
+- .NET 테스트 **544개** 통과, 커버리지 Domain **90.5 %**·Application **97.4 %**(실측) — [report](report.md)
 
 ## 실행
 ```bash
@@ -59,6 +59,7 @@ CI([.github/workflows/ci.yml](.github/workflows/ci.yml))는 시크릿 없이 네
 | 데이터·성능·전환 | [MEASUREMENT_INGEST](docs/perf/MEASUREMENT_INGEST.md) · [TRACE_QUERY](docs/perf/TRACE_QUERY.md) · [PARTITIONING](docs/db/PARTITIONING.md) · [MIGRATION](docs/MIGRATION.md) |
 | 운영 | [OBSERVABILITY](docs/ops/OBSERVABILITY.md) · [RUNBOOK](docs/ops/RUNBOOK.md) · [DEMO](docs/DEMO.md) |
 | 인사이트·AI | [AI](docs/AI.md) |
+| 경력 자료 | [PROJECT_SUMMARY](docs/career/PROJECT_SUMMARY.md) · [1페이지 요약(PDF)](docs/career/ONE_PAGER.pdf) · [면접 30문항](docs/career/INTERVIEW_QA.md) · [시연 대본](docs/career/DEMO_SCRIPT.md) · [블로그 초안](docs/blog/README.md) |
 | 진행 기록·결과 | [progress](progress.md)(단계별 기록·판단 근거) · [report](report.md)(최종 보고) · [TODO_PROMPT](TODO_PROMPT.md)(다음 작업) |
 
 ## 저장소 구조

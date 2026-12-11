@@ -33,6 +33,12 @@
 | mcr.microsoft.com/mssql/server:2022-latest | CI MSSQL 통합 테스트(실행 시 내려받음) | Microsoft SQL Server Developer/Express 사용 조건(EULA 동의 환경변수) |
 | actionlint (rhysd/actionlint) | 워크플로 문법 확인 — 로컬에서만 실행, 저장소에 포함 안 함 | MIT |
 
+## 1페이지 요약 PDF(TODO A-4, 저장소에는 산출물만)
+| 구성요소 | 용도 | 라이선스 |
+|---|---|---|
+| Pandoc(시스템 설치, 저장소에 포함 안 함) | `scripts/one-pager.sh`: 마크다운 → HTML | GPL-2.0+ (도구로만 실행, 산출물은 이 프로젝트 문서) |
+| Playwright Chromium(웹 E2E 와 같은 것) | HTML → A4 PDF | Apache-2.0 / Chromium BSD |
+
 ## 데모 영상(TODO A-2, 저장소에는 산출물만)
 | 구성요소 | 용도 | 라이선스 |
 |---|---|---|
