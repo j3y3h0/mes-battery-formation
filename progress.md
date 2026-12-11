@@ -4,7 +4,7 @@
 > 환경 준비: `scripts/dev-env.sh` (dotnet 8 SDK 경로, MSSQL 컨테이너) 참고.
 
 ## 다음에 할 것
-- 22단계: 대용량 측정 데이터(충방전 원시 곡선 배치 저장, 셀별 요약, 원본 보관 정책, 초당 처리량 실측)
+- 23단계: MSSQL(EF 마이그레이션, 파티션 전략 문서, 인덱스, 일별 집계 저장 프로시저, RowVersion, Category=MsSql 테스트)
 
 ## 끝난 것
 | 단계 | 내용 | 해결한 AS-IS 문제 | 커밋 |
@@ -29,6 +29,7 @@
 | 19 | 수집기(EAP): 태그 매핑 설정 파일(collector.F1.json, PLC 맵과 일치 테스트), IEquipmentChannel + Modbus 채널(스칼라 태그 1회 블록 읽기), EquipmentAgent(이벤트 링 → MES 이벤트 번역, 멱등 키 `{설비}:{종류}:{seq}@{설비시각}`, 결과 수락 후 ACK, 시작 허가 인터록 왕복, 링 유실 감지·재동기화, Offline/복구, 시계 오차 중앙값 보정), HTTP/인프로세스 MES 게이트웨이. 시뮬레이터→Modbus→수집기→MES(SQLite) 종단 테스트(트레이 2개 79h, 인터록 거부, 미등록 트레이, 고장→알람·비가동). 테스트 14개 | **AS-01 수기 집계·AS-12 설비 데이터 단절**: 공정 이력·측정값·등급·생산 카운트·비가동이 사람 입력 없이 쌓임 | |
 | 20 | 수집기 신뢰성(장애 재현 테스트 12개를 먼저 작성): 디스크 버퍼(이벤트=파일, fsync+원자적 rename, 저장=수락→설비 ACK, 순서 보장, 크래시 후 재전송, 쓰다 만 파일 무시), 실패 큐(MES 4xx 거절 → dead/, 뒤 이벤트 막지 않음, 재처리), 배압(버퍼 상한 → 수락 거부 → ACK 중단 → PLC 가 결과 보유, 시작 허가는 계속), 지수 백오프+시드 지터 재연결, 체크포인트(lastSeq) 영속화, 설비 시계 점프 감지(연속 3회 이탈 시 표본 교체) | **AS-01·AS-12**: 통신·MES 장애에도 설비 데이터 유실 0(테스트로 확인) | |
 | 21 | OPC UA: Mes.Equipment.OpcUa(서버: 가상 PLC 레지스터를 공학 단위 노드로 노출·쓰기 노드, 클라이언트: 이름 일괄 Read/Write), OpcUaEquipmentChannel, 시뮬레이터 `--opcua-port`. Modbus·OPC UA 동등성 테스트(시드 고정 16h, 고장·순간정지·시계 오차 포함 → MES 이벤트 문자 단위 일치). docs/PROTOCOLS.md(6개 프로토콜 비교, 구현/미구현 구분), CREDITS.md | AS-12(설비별 프로토콜 차이로 데이터 단절) — 프로토콜이 달라도 같은 MES 데이터 | |
+| 22 | 대용량 측정: 충방전기 결과 파일(셀별 원시 곡선, 시드 재현) → 수집기 CurveFileIngestor(스트리밍 파싱, 배치 5,000, BatchId 멱등, processed/failed) → MES MeasurementIngestService(슬롯→셀 매핑, 셀 요약, IMeasurementWriter: EF / SqlBulkCopy) + 보관 정책(일·설비별 gzip CSV → DB 삭제, 요약 유지). tools/Mes.PerfLab 실측: 파싱 ~79만 pts/s, 저장 SQLite EF 2.7만 / MSSQL EF 1.1만 / MSSQL 벌크 9.0만 pts/s, 행당 181B. docs/perf/MEASUREMENT_INGEST.md | AS-06(품질 사후 대응): 불량 셀 곡선을 셀 ID 로 바로 조회 가능 | |
 | 5 | ROI.md + Mes.BusinessCase(계산 코드·테스트 11개). 문서 표 = 코드 출력 강제 테스트, 민감도 표 | (효과 정의) | |
 
 ## 판단 기록
@@ -86,3 +87,9 @@
 - [21] OPC UA 는 원래 구독·A&C 이벤트가 강점이지만, 'Modbus 와 같은 결과' 비교를 위해 같은 의미 데이터(링버퍼·결과 배열·핸드셰이크 노드)를 폴링으로 읽음. 구독 기반 개선은 report 제안.
 - [21] 스택이 CultureInfo("en-US")를 생성 → InvariantGlobalization 모드에서 예외. ICU 설치 대신 `PredefinedCulturesOnly=false` 로 해결(동작은 invariant 유지, 컨테이너 의존성 0).
 - [21] 동등성 테스트를 '이벤트 문자열 완전 일치'로 정의(시각·멱등 키·측정값 R 형식 포함). 숫자 변환을 서버(공학 단위)와 Modbus 채널(원시÷스케일)에서 같은 식으로 해야 통과 → 스케일 규칙을 한 곳(PlcNodeLayout)에 둠.
+- [22] 원시 곡선은 Modbus 레지스터가 아니라 '결과 파일'로 받는다(실제 충방전기 관행). 트레이당 69,152 포인트를 폴링으로 옮기는 건 비현실적. 파일은 수집기가 스트리밍으로 읽어 메모리 일정.
+- [22] 설비는 셀 ID 를 모른다 → 계약을 CellId 에서 Slot 으로 변경, MES 가 '그 시각 트레이 적재 이력'으로 매핑(트레이 재사용에도 안전).
+- [22] 실측으로 결정: EF 로도 평균·피크 유입은 충분하지만 장애 후 따라잡기(하루치 10분 vs 77초) 때문에 MSSQL 은 SqlBulkCopy. 배치 크기 5,000 → 20,000 은 처리량 이득 없음.
+- [22] 실제 MSSQL 로 처음 돌려 결함 2개 발견: ① TimeSpan → MSSQL time(24h 미만)에 에이징 72h 저장 실패 → 전 제공자 ticks(bigint) 변환, ② SqlClient 가 InvariantGlobalization 미지원 → MSSQL 에 붙는 실행 파일만 끔(ICU 사용). SQLite 테스트만으로는 못 잡는 종류 → 23단계 MsSql 테스트의 근거.
+- [22] 벌크 쓰기는 DbContext 트랜잭션 밖에서 바로 들어감 → 멱등 키 먼저 저장, 벌크 실패 시 키를 되돌려 '키만 있고 데이터 없음'(재전송이 중복으로 버려지는 유실)을 방지.
+- [22] 플랜트 시뮬레이터 결함 발견: 틱 한 번에 이미 도착한 트레이를 투입하지 못함(이전 테스트는 틱을 여러 번 돌려 가려져 있었음) → 틱 시작 시 투입 처리.

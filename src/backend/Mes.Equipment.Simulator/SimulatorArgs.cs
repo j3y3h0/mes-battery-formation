@@ -20,6 +20,8 @@ public sealed record SimulatorArgs
     /// <summary>OPC UA 서버 포트(0 이면 끔). CHG-01/02 를 노출.</summary>
     public int OpcUaPort { get; init; }
     public string[] OpcUaEquipment { get; init; } = { "CHG-01", "CHG-02" };
+    /// <summary>충방전기 결과 파일 출력 폴더(수집기 CurveFileIngestor 가 읽음).</summary>
+    public string? CurveDirectory { get; init; }
 
     public static SimulatorArgs Parse(string[] args)
     {
@@ -44,6 +46,7 @@ public sealed record SimulatorArgs
                     r.SkewSeconds[kv[0]] = int.Parse(kv[1], CultureInfo.InvariantCulture);
                     break;
                 case "--misconfig": r.Misconfigured.Add(Next()); break;
+                case "--curve-dir": r = r with { CurveDirectory = Next() }; break;
                 case "--opcua-port": r = r with { OpcUaPort = int.Parse(Next(), CultureInfo.InvariantCulture) }; break;
                 case "--opcua-equipment": r = r with { OpcUaEquipment = Next().Split(',', StringSplitOptions.RemoveEmptyEntries) }; break;
                 default: throw new ArgumentException($"알 수 없는 옵션 {args[i]}");
@@ -64,6 +67,7 @@ public sealed record SimulatorArgs
     {
         Seed = Seed,
         FeedInterval = FeedMinutes is { } m ? TimeSpan.FromMinutes(m) : null,
+        CurveDirectory = CurveDirectory,
         Equipment = PlcOptions.F1Line(AutoAck).Select(o => o with
         {
             ClockSkew = SkewSeconds.TryGetValue(o.EquipmentId, out var s) ? TimeSpan.FromSeconds(s) : TimeSpan.Zero,

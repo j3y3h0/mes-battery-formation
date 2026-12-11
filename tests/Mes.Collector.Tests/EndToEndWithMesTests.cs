@@ -21,6 +21,8 @@ public sealed class InProcessMes : IMesGateway
 
     public Task<EquipmentEventResult> SendEventAsync(EquipmentEventDto e, CancellationToken ct) => _f.Events().HandleAsync(e, ct);
 
+    public Task<MeasurementBatchResult> SendMeasurementsAsync(MeasurementBatchDto batch, CancellationToken ct) => _f.Measurements().IngestAsync(batch, ct);
+
     public async Task<StartPermitResponse> RequestStartPermitAsync(StartPermitRequest req, CancellationToken ct)
     {
         try

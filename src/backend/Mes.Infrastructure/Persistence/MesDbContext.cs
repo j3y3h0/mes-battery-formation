@@ -62,6 +62,9 @@ public sealed class MesDbContext : DbContext, IMesDbContext
             b.Properties<DateTimeOffset?>().HaveConversion<UtcTicksConverter>();
         }
         b.Properties<string>().HaveMaxLength(200);
+        // MSSQL time 형식은 24시간 미만만 저장(에이징 72h 사이클에서 실제 MSSQL 로 발견) → 모든 제공자에서 ticks(bigint)
+        b.Properties<TimeSpan>().HaveConversion<long>();
+        b.Properties<TimeSpan?>().HaveConversion<long>();
     }
 
     protected override void OnModelCreating(ModelBuilder m)

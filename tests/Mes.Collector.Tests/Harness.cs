@@ -126,5 +126,22 @@ public sealed class FakeMes : IMesGateway
         return Task.FromResult(Decide(req));
     }
 
+    public List<MeasurementBatchDto> Batches { get; } = new();
+    private readonly HashSet<string> _batchIds = new();
+    /// <summary>n번째 배치 호출에서 장애(테스트용).</summary>
+    public int? FailMeasurementCallAt { get; set; }
+    private int _measurementCalls;
+
+    public Task<MeasurementBatchResult> SendMeasurementsAsync(MeasurementBatchDto batch, CancellationToken ct)
+    {
+        if (Down || ++_measurementCalls == FailMeasurementCallAt) throw new HttpRequestException("MES down");
+        lock (_batchIds)
+        {
+            if (!_batchIds.Add(batch.BatchId)) return Task.FromResult(new MeasurementBatchResult(batch.BatchId, EventHandleOutcome.Duplicate, 0, 0));
+            Batches.Add(batch);
+        }
+        return Task.FromResult(new MeasurementBatchResult(batch.BatchId, EventHandleOutcome.Processed, batch.Points.Count, 0));
+    }
+
     public IEnumerable<EquipmentEventDto> Of(string eq, EquipmentEventType t) => Events.Where(e => e.EquipmentId == eq && e.Type == t);
 }

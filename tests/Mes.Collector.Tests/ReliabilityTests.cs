@@ -248,4 +248,7 @@ public sealed class RejectingMes : IMesGateway
 
     public Task<StartPermitResponse> RequestStartPermitAsync(StartPermitRequest req, CancellationToken ct) =>
         Task.FromResult(new StartPermitResponse(true, Array.Empty<string>(), 1));
+
+    public Task<MeasurementBatchResult> SendMeasurementsAsync(MeasurementBatchDto batch, CancellationToken ct) =>
+        throw new MesRejectedException(404, "tray not found");
 }

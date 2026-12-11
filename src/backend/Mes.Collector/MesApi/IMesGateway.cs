@@ -9,6 +9,7 @@ public interface IMesGateway
 {
     Task<EquipmentEventResult> SendEventAsync(EquipmentEventDto e, CancellationToken ct);
     Task<StartPermitResponse> RequestStartPermitAsync(StartPermitRequest req, CancellationToken ct);
+    Task<MeasurementBatchResult> SendMeasurementsAsync(MeasurementBatchDto batch, CancellationToken ct);
 }
 
 /// <summary>MES 가 요청을 거절(4xx)한 경우 — 재시도해도 같은 결과라 실패 큐로 보낸다(20단계).</summary>
@@ -42,6 +43,13 @@ public sealed class HttpMesGateway : IMesGateway
         }
         await EnsureOk(resp, ct);
         return (await resp.Content.ReadFromJsonAsync<StartPermitResponse>(ct))!;
+    }
+
+    public async Task<MeasurementBatchResult> SendMeasurementsAsync(MeasurementBatchDto batch, CancellationToken ct)
+    {
+        using var resp = await _http.PostAsJsonAsync(EquipmentRoutes.Measurements, batch, ct);
+        await EnsureOk(resp, ct);
+        return (await resp.Content.ReadFromJsonAsync<MeasurementBatchResult>(ct))!;
     }
 
     private static async Task EnsureOk(HttpResponseMessage resp, CancellationToken ct)

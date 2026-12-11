@@ -46,10 +46,15 @@ public sealed record StartPermitRequest(
 
 public sealed record StartPermitResponse(bool Allowed, IReadOnlyList<string> Violations, int? AppliedRecipeVersion);
 
-/// <summary>설비 원시 측정 포인트(충방전 곡선) 배치 업로드.</summary>
-public sealed record MeasurementBatchDto(string EquipmentId, string TrayId, IReadOnlyList<MeasurementPointDto> Points);
+/// <summary>
+/// 설비 원시 측정 포인트(충방전 곡선) 배치 업로드(22단계). BatchId 로 멱등 — 같은 배치를 다시 보내도 한 번만 저장.
+/// 설비는 셀 ID 를 모르고 슬롯만 안다 → MES 가 트레이 적재 이력으로 슬롯 → 셀을 매핑한다.
+/// </summary>
+public sealed record MeasurementBatchDto(string BatchId, string EquipmentId, string TrayId, IReadOnlyList<MeasurementPointDto> Points);
 
-public sealed record MeasurementPointDto(string CellId, DateTimeOffset At, float VoltageV, float CurrentA, float TemperatureC, float CapacityAh);
+public sealed record MeasurementPointDto(int Slot, DateTimeOffset At, float VoltageV, float CurrentA, float TemperatureC, float CapacityAh);
+
+public sealed record MeasurementBatchResult(string BatchId, EventHandleOutcome Outcome, int Stored, int Unmapped);
 
 /// <summary>수집기 → MES API 경로(28단계 API 와 공유).</summary>
 public static class EquipmentRoutes

@@ -15,6 +15,9 @@ public sealed record PlantOptions
     public TimeSpan TransportDelay { get; init; } = TimeSpan.FromMinutes(5);
     public CellDistribution Cells { get; init; } = CellDistribution.Default;
     public IReadOnlyList<PlcOptions> Equipment { get; init; } = PlcOptions.F1Line();
+    /// <summary>충방전기 결과 파일(원시 곡선) 출력 폴더. null 이면 쓰지 않음(22단계).</summary>
+    public string? CurveDirectory { get; init; }
+    public int CurveIntervalSeconds { get; init; } = 10;
 }
 
 /// <summary>
@@ -40,6 +43,11 @@ public sealed class PlantSimulator
         {
             p.TrayUnloaded += OnUnloaded;
             p.TrayRejected += (plc, tray, at) => Rejected.Add((tray, plc.EquipmentId, at));
+            if (options.CurveDirectory is { } dir && p.Options.Type == Mes.Domain.MasterData.EquipmentType.Charger)
+            {
+                p.JobFinished += (plc, job, _) => CurveFiles.Add(CurveFileWriter.Write(dir, options.Seed, plc.EquipmentId, Trays.Get(job.TrayId),
+                    job.StartedAt!.Value + plc.ClockSkew, plc.Setpoints, options.CurveIntervalSeconds));
+            }
         }
         _nextFeed = options.FeedStartNumber;
         if (options.FeedInterval is not null) _nextFeedAt = start;
@@ -51,6 +59,7 @@ public sealed class PlantSimulator
     public DateTimeOffset Now => _now;
     public List<(string TrayId, string EquipmentId, DateTimeOffset At)> Rejected { get; } = new();
     public List<(string TrayId, DateTimeOffset At)> Shipped { get; } = new();
+    public List<string> CurveFiles { get; } = new();
 
     /// <summary>대기 중(이송·투입 대기) 트레이 수.</summary>
     public int Waiting => _transit.Count;
@@ -65,6 +74,7 @@ public sealed class PlantSimulator
     public void Tick(DateTimeOffset now)
     {
         foreach (var p in Plcs) p.ApplyExternalWrites();
+        ProcessPlant(_now); // 이미 도착해 있던 트레이(외부 투입 등)를 먼저 넣는다
         var guard = 0;
         while (true)
         {

@@ -110,6 +110,12 @@ public sealed class VirtualPlc
     /// <summary>트레이 배출(결과 ACK 후) 알림 — 플랜트가 다음 공정으로 보낸다.</summary>
     public event Action<VirtualPlc, string, DateTimeOffset>? TrayUnloaded;
 
+    /// <summary>사이클(공정) 종료 — 결과 게시 전. (job, 종료 시각)</summary>
+    public event Action<VirtualPlc, PlcJob, DateTimeOffset>? JobFinished;
+
+    /// <summary>현재 설비 시계 오차.</summary>
+    public TimeSpan ClockSkew => _skew;
+
     /// <summary>시작 허가 거부로 트레이를 돌려보냄.</summary>
     public event Action<VirtualPlc, string, DateTimeOffset>? TrayRejected;
 
@@ -258,6 +264,7 @@ public sealed class VirtualPlc
             {
                 finished.Phase = JobPhase.Done;
                 if (Options.Type == EquipmentType.Charger) _trays.Get(finished.TrayId).FormationEndAt = t;
+                JobFinished?.Invoke(this, finished, t);
                 PublishNextResult(t);
                 RecomputeState(t);
                 return;

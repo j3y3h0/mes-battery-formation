@@ -65,6 +65,7 @@ public sealed class MesFixture : IDisposable
     public OeeService Oee() => new(NewDb(), Clock);
     public AuditQueryService Audit(UserContext u) => As(u, db => new AuditQueryService(db, Clock, User));
     public InventoryService Inventory() => new(NewDb(), Ids);
+    public Mes.Application.Measurements.MeasurementIngestService Measurements() => new(NewDb(), Clock);
 
     public RecordingNotifier Notifier { get; } = new();
 
