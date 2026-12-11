@@ -42,4 +42,32 @@ public class DocumentReferenceTests
             Assert.True(missing.Count == 0, $"{doc}: 없는 테스트 클래스 " + string.Join(", ", missing));
         }
     }
+
+    /// <summary>41단계: 저장소의 모든 마크다운 상대 링크(파일·폴더)가 실제로 있는지. 외부 URL 과 문서 안 앵커만 있는 링크는 제외.</summary>
+    [Fact]
+    public void 마크다운_상대_링크는_모두_존재한다()
+    {
+        var skipDirs = new[] { "node_modules", ".git", "bin", "obj", ".demo", "test-results", "playwright-report", ".next" };
+        var mds = Directory.EnumerateFiles(Root, "*.md", SearchOption.AllDirectories)
+            .Where(f => !Path.GetRelativePath(Root, f).Split(Path.DirectorySeparatorChar).Any(seg => skipDirs.Contains(seg) || seg.StartsWith(".demo.", StringComparison.Ordinal)))
+            .ToList();
+        Assert.True(mds.Count > 30, $"마크다운이 너무 적음: {mds.Count}");
+        var broken = new List<string>();
+        var checkedLinks = 0;
+        foreach (var md in mds)
+        {
+            var text = Regex.Replace(File.ReadAllText(md), "```.*?```", "", RegexOptions.Singleline); // 코드 블록 안은 링크 아님
+            foreach (Match m in Regex.Matches(text, @"\]\(([^)\s]+)\)"))
+            {
+                var target = m.Groups[1].Value;
+                if (Regex.IsMatch(target, "^[a-z]+:", RegexOptions.IgnoreCase) || target.StartsWith('#')) continue;
+                var path = Uri.UnescapeDataString(target.Split('#')[0]);
+                var full = Path.GetFullPath(Path.Combine(Path.GetDirectoryName(md)!, path));
+                checkedLinks++;
+                if (!File.Exists(full) && !Directory.Exists(full)) broken.Add($"{Path.GetRelativePath(Root, md)} → {target}");
+            }
+        }
+        Assert.True(checkedLinks > 100, $"검사한 링크가 너무 적음: {checkedLinks}");
+        Assert.True(broken.Count == 0, "깨진 링크:\n" + string.Join("\n", broken));
+    }
 }

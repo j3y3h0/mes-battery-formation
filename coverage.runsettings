@@ -7,7 +7,8 @@
         <Configuration>
           <Format>cobertura</Format>
           <ExcludeByFile>**/Migrations/*.cs</ExcludeByFile>
-          <ExcludeByAttribute>GeneratedCodeAttribute,CompilerGeneratedAttribute</ExcludeByAttribute>
+          <!-- CompilerGeneratedAttribute 는 넣지 않는다: async 상태 머신·람다까지 빠져 측정 대상이 1/4 로 줄어듦(41단계 확인) -->
+          <ExcludeByAttribute>GeneratedCodeAttribute</ExcludeByAttribute>
         </Configuration>
       </DataCollector>
     </DataCollectors>
