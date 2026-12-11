@@ -60,7 +60,7 @@
 | A-3 | 블로그 9편: 글마다 머리 고지(가상 공장·시뮬레이션)·끝 출처 링크·저장소·관련 커밋, 9편(수집기 장애 다듬기 2건) 추가, 2편에 9편 연결, README 게시 순서·주기·체크리스트. 숫자 검사 테스트(제목 포함 모든 숫자 ⊂ 출처 문서, 숫자 경계 일치)로 틀린 곳 3개 수정. README 핵심 숫자 테스트도 숫자 경계 일치로 강화 | (게시 준비) | e876a35 |
 | A-4 | docs/career/ONE_PAGER.md(문제 5·ADR 5·결과 6·기술·링크) → `scripts/one-pager.sh`(pandoc → Playwright PDF, 1쪽 아니면 실패) → ONE_PAGER.pdf/png. 결과 목록 숫자 검사(README 테스트를 Theory 로 일반화). 경력 문서·report 의 낡은 숫자 정정(역추적 0.63 → 0.8 ms, 리콜 6.8 → 28.0 ms, 345만 → 346만, 커버리지 90.9·96.2 → 90.5·97.4 %, 테스트 수 544) | (요약 1장) | d9f511c |
 | B-1 | 공정능력(Cp·Cpk 군내 R̄/d2, Pp·Ppk 전체 s, 단측 규격, 표본 부족·비정규·부분군 사이 변동 경고) + Anderson-Darling(NIST 식, erfc 직접 구현) — NIST 예제·scipy 기대값 일치 테스트. 규격 = 유효 그레이딩 기준의 합격 경계. `GET spc/charts/{code}/capability`, 웹 Cpk 카드·히스토그램(규격선). PerfLab `spc-arl`: 실제 SpcMonitor 로 규칙 조합 5 × n 3 × 이동 5 ARL(이론값 검증 테스트), 표·교환 곡선 SVG. docs/QUALITY_SPC.md. e2e 간헐 실패(작업지시 완료) 원인 수정 | AS-06·AS-13 보강 | b26c90a |
-| B-2 | APS 미니: 문제·검증기·지표·규칙 디스패처 3종(선착순 / 빈 설비 우선 / 장기 대기 예약 2 h)은 도메인(`Mes.Domain/Planning`), CP-SAT(OR-Tools 9.15, 결정적 시간 한도·작업자 1·시드 고정, 기준선 힌트·나빠지면 기준선)는 별도 `Mes.Aps`. 롤링(교대마다) 30일 시뮬레이션 비교 PerfLab `aps`. `GET aps/proposal` 제안 전용(변경 추적 0 테스트 + 아키텍처 테스트 2개). docs/APS.md | AS-02·OEE 성능 손실 | (커밋 후 기록) |
+| B-2 | APS 미니: 문제·검증기·지표·규칙 디스패처 3종(선착순 / 빈 설비 우선 / 장기 대기 예약 2 h)은 도메인(`Mes.Domain/Planning`), CP-SAT(OR-Tools 9.15, 결정적 시간 한도·작업자 1·시드 고정, 기준선 힌트·나빠지면 기준선)는 별도 `Mes.Aps`. 롤링(교대마다) 30일 시뮬레이션 비교 PerfLab `aps`. `GET aps/proposal` 제안 전용(변경 추적 0 테스트 + 아키텍처 테스트 2개). docs/APS.md | AS-02·OEE 성능 손실 | eb063b8 |
 | 5 | ROI.md + Mes.BusinessCase(계산 코드·테스트 11개). 문서 표 = 코드 출력 강제 테스트, 민감도 표 | (효과 정의) | |
 
 ## 판단 기록
