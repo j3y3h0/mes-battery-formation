@@ -10,6 +10,13 @@ namespace Mes.Terminal.Presentation.Station;
 /// </summary>
 public static class OperatorMessages
 {
+    /// <summary>화면 아래 상태줄. 데모(서버 없이 내장 데이터)는 '연결됨'이라고 하지 않는다 — 머리줄의 "데모(서버 없음)"과 어긋나지 않게.</summary>
+    public static string StatusLine(bool online, bool demo, string updated)
+    {
+        var conn = demo ? "● 데모 데이터(서버 없음)" : online ? "● 서버 연결됨" : "✖ 서버 연결 끊김 — 스캔은 연결 후 다시";
+        return $"{conn} · {updated} · 개인 프로젝트 / 가상 공장";
+    }
+
     public static Feedback ForError(TerminalApiException e)
     {
         ArgumentNullException.ThrowIfNull(e);

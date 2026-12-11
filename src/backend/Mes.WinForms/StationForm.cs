@@ -25,6 +25,7 @@ internal sealed class StationForm : Form, IStationView
     private readonly Label _notice = new() { Dock = DockStyle.Top, Height = 0, Font = Ui.Body, TextAlign = ContentAlignment.MiddleLeft, Padding = new Padding(16, 0, 0, 0), Name = "Notice" };
     private readonly System.Windows.Forms.Timer _refresh = new();
     private bool _online = true;
+    private readonly bool _demo;
     private string _updated = "";
 
     public StationForm(TerminalSettings settings, string userId)
@@ -36,6 +37,7 @@ internal sealed class StationForm : Form, IStationView
         ClientSize = new Size(1280, 800);
         MinimumSize = new Size(1024, 700);
         KeyPreview = true;
+        _demo = settings.Demo;
         _user.Text = $"작업자 {userId}{(settings.Demo ? " · 데모(서버 없음)" : "")}";
 
         var top = new Panel { Dock = DockStyle.Top, Height = 64, BackColor = Ui.Ink };
@@ -240,7 +242,7 @@ internal sealed class StationForm : Form, IStationView
     }
 
     private void UpdateFooter() =>
-        _footer.Text = $"{(_online ? "● 서버 연결됨" : "✖ 서버 연결 끊김 — 스캔은 연결 후 다시")} · {_updated} · 개인 프로젝트 / 가상 공장";
+        _footer.Text = OperatorMessages.StatusLine(_online, _demo, _updated);
 
     protected override void Dispose(bool disposing)
     {

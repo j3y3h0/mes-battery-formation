@@ -18,7 +18,7 @@ public class ViewModelAndLoginTests
         Assert.Equal(("TD009  ◷ 시작 대기  (32셀 · 보류 2)", Tone.Serious), (vm.Trays[1].Text, vm.Trays[1].Tone));
         Assert.Equal(("⛔ 치명  CHG_OVERTEMP  챔버 과온 ×3", "11:25", true), (vm.Alarms[0].Text, vm.Alarms[0].Since, vm.Alarms[0].CanAcknowledge));
         Assert.Equal(("⚠ 경고  DOOR_OPEN  도어 열림 · 확인됨", false), (vm.Alarms[1].Text, vm.Alarms[1].CanAcknowledge));
-        Assert.Equal("11:25 ~ 진행 중  35분  (알람)  ⏰ 입력 기한 지남", vm.Downtime[0].Text);
+        Assert.Equal("11:25 ~ 진행 중  35분  (알람)\n⏰ 입력 기한 지남", vm.Downtime[0].Text); // 둘째 줄: 단말 버튼 폭에서 잘리지 않게(다듬기-화면)
         Assert.Equal("11:40 ~ 11:48  8분  (대기)", vm.Downtime[1].Text);
         Assert.True(vm.Downtime[0].Selected);
         Assert.True(vm.ReasonsEnabled);
@@ -64,6 +64,14 @@ public class ViewModelAndLoginTests
         Assert.True(new TerminalApiException(429, "x", "x").IsTransient);
         Assert.False(new TerminalApiException(422, "x", "x").IsTransient);
     }
+
+    /// <summary>다듬기(화면): windows CI 데모 캡처에서 머리줄은 "데모(서버 없음)", 상태줄은 "서버 연결됨"으로 서로 어긋남.</summary>
+    [Theory]
+    [InlineData(true, false, "● 서버 연결됨 · 갱신 00:37 · 개인 프로젝트 / 가상 공장")]
+    [InlineData(false, false, "✖ 서버 연결 끊김 — 스캔은 연결 후 다시 · 갱신 00:37 · 개인 프로젝트 / 가상 공장")]
+    [InlineData(true, true, "● 데모 데이터(서버 없음) · 갱신 00:37 · 개인 프로젝트 / 가상 공장")]
+    public void 상태줄은_데모일_때_서버_연결됨이라고_하지_않는다(bool online, bool demo, string expected) =>
+        Assert.Equal(expected, OperatorMessages.StatusLine(online, demo, "갱신 00:37"));
 
     [Theory]
     [InlineData(StationOutcomes.Already, Tone.Warning, "TD1 이미 투입됨")]

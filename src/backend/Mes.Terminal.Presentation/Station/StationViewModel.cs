@@ -74,7 +74,7 @@ public static class StationViewModelBuilder
         var downtime = s.PendingDowntime.Select(d =>
         {
             var end = d.EndedAt is null ? "진행 중" : Local(d.EndedAt.Value);
-            var overdue = d.IsOverdue ? "  ⏰ 입력 기한 지남" : "";
+            var overdue = d.IsOverdue ? "\n⏰ 입력 기한 지남" : ""; // 둘째 줄(단말 버튼 폭 300px 에서 잘리지 않게)
             return new DowntimeRow(d.Id, $"{Local(d.StartedAt)} ~ {end}  {d.DurationMinutes.ToString("0.#", CultureInfo.InvariantCulture)}분  ({Cause(d.Cause)}){overdue}",
                 d.IsOverdue, d.Id == sel);
         }).ToList();
