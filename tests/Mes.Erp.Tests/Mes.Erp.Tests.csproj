@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" />
+    <PackageReference Include="xunit" />
+    <PackageReference Include="xunit.runner.visualstudio" PrivateAssets="all" />
+    <PackageReference Include="coverlet.collector" PrivateAssets="all" />
+    <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" />
+  </ItemGroup>
+  <ItemGroup>
+    <Using Include="Xunit" />
+    <ProjectReference Include="../../src/backend/Mes.Infrastructure/Mes.Infrastructure.csproj" />
+    <ProjectReference Include="../../src/backend/Mes.Erp.Mock/Mes.Erp.Mock.csproj" />
+    <Compile Include="../Mes.Application.Tests/MesFixture.cs" Link="Shared/MesFixture.cs" />
+  </ItemGroup>
+</Project>

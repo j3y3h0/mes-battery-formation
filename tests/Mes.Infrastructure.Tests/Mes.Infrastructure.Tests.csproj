@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <!-- SqlClient 는 Globalization Invariant 모드를 지원하지 않는다(22단계 판단 기록). -->
+    <InvariantGlobalization>false</InvariantGlobalization>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" />
+    <PackageReference Include="xunit" />
+    <PackageReference Include="xunit.runner.visualstudio" PrivateAssets="all" />
+    <PackageReference Include="coverlet.collector" PrivateAssets="all" />
+  </ItemGroup>
+  <ItemGroup>
+    <Using Include="Xunit" />
+    <ProjectReference Include="../../src/backend/Mes.Infrastructure/Mes.Infrastructure.csproj" />
+    <!-- 25단계 Parallel Run 입력 생성(셀 분포·측정 분해능). 테스트 전용 참조 -->
+    <ProjectReference Include="../../src/backend/Mes.Equipment.Simulator/Mes.Equipment.Simulator.csproj" />
+    <Compile Include="../Mes.Application.Tests/MesFixture.cs" Link="Shared/MesFixture.cs" />
+    <Compile Include="../Mes.Application.Tests/TrayFlow.cs" Link="Shared/TrayFlow.cs" />
+    <None Include="../../db/sql/*.sql" Link="sql/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../db/legacy/*.sql" Link="sql/legacy/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

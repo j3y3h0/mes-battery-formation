@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <RootNamespace>Mes.Collector.Tests</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" />
+    <PackageReference Include="xunit" />
+    <PackageReference Include="xunit.runner.visualstudio" PrivateAssets="all" />
+    <PackageReference Include="coverlet.collector" PrivateAssets="all" />
+  </ItemGroup>
+  <ItemGroup>
+    <Using Include="Xunit" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../src/backend/Mes.Collector/Mes.Collector.csproj" />
+    <ProjectReference Include="../../src/backend/Mes.Equipment.Simulator/Mes.Equipment.Simulator.csproj" />
+    <ProjectReference Include="../../src/backend/Mes.Application/Mes.Application.csproj" />
+    <ProjectReference Include="../../src/backend/Mes.Infrastructure/Mes.Infrastructure.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- MES 쪽 테스트 픽스처(SQLite + 시드) 재사용 -->
+    <Compile Include="../Mes.Application.Tests/MesFixture.cs" Link="Shared/MesFixture.cs" />
+    <None Include="../../src/backend/Mes.Collector/config/collector.F1.json" Link="config/collector.F1.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

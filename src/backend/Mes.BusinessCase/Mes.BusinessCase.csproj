@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <RootNamespace>Mes.BusinessCase</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- 35단계 전/후 시뮬레이션: TO-BE 시스템 동작은 실제 도메인 코드로 계산 -->
+    <ProjectReference Include="../Mes.Domain/Mes.Domain.csproj" />
+  </ItemGroup>
+
+</Project>

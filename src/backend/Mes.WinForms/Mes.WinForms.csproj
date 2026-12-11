@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- 현장 단말(30단계). 리눅스에서는 EnableWindowsTargeting 으로 빌드만, 실행·캡처는 windows CI 에서. 표준 WinForms(DevExpress 키 없음). -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
+    <RootNamespace>Mes.WinForms</RootNamespace>
+    <AssemblyName>Mes.WinForms</AssemblyName>
+    <Version>1.2.0</Version>
+    <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../Mes.Terminal.Presentation/Mes.Terminal.Presentation.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="terminal.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

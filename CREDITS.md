@@ -1,0 +1,45 @@
+# CREDITS — 사용한 오픈소스
+
+> 개인 프로젝트 / 가상 공장. 아래는 이 저장소가 빌드·테스트에 사용하는 외부 구성요소와 라이선스입니다(버전은 `Directory.Packages.props`, `src/web/package.json` 기준).
+> 외부 코드를 복사해 넣은 것은 없으며, 모두 패키지 관리자로 참조합니다.
+
+## 백엔드 (.NET 8)
+
+| 구성요소 | 용도 | 라이선스 |
+|---|---|---|
+| .NET 8 SDK / ASP.NET Core / Entity Framework Core 8 (Microsoft.*) | 런타임·웹·ORM | MIT |
+| Microsoft.Data.Sqlite / SQLitePCLRaw / SQLite | 테스트·로컬 DB | MIT / Apache-2.0 / Public Domain |
+| Microsoft.EntityFrameworkCore.SqlServer / Microsoft.Data.SqlClient | MSSQL | MIT |
+| Swashbuckle.AspNetCore | OpenAPI | MIT |
+| Serilog, Serilog.AspNetCore, Serilog.Sinks.Console, Serilog.Formatting.Compact | 구조화 로그 | Apache-2.0 |
+| BenchmarkDotNet | 성능 측정 | MIT |
+| xUnit, xunit.runner.visualstudio, Microsoft.NET.Test.Sdk | 테스트 | Apache-2.0 / MIT |
+| coverlet.collector | 커버리지 | MIT |
+| **OPCFoundation.NetStandard.Opc.Ua.Server / .Client** | OPC UA 서버·클라이언트(21단계) | MIT (패키지 메타데이터) |
+| **OPCFoundation.NetStandard.Opc.Ua.Core** 외 의존 패키지 | OPC UA 스택 | **OPC Foundation 비회원 GPL-2.0 / 회원 RCL** — `Mes.Equipment.OpcUa` 에만 격리(아키텍처 테스트로 강제). 배포 시 검토 필요 |
+| Newtonsoft.Json (OPC UA 의존) | JSON | MIT |
+
+## 데모 컨테이너 기반 이미지(34단계, 저장소에 포함하지 않고 실행 시 내려받음)
+
+| 이미지 | 용도 | 라이선스 |
+|---|---|---|
+| mcr.microsoft.com/dotnet/sdk:8.0 | `Dockerfile.demo` 빌드·실행 | MIT(.NET), 기반 OS 패키지는 각 배포판 라이선스 |
+| node:22-bookworm-slim (Docker 공식 이미지) | compose `web` 서비스 | Node.js MIT, 기반 OS 패키지는 Debian 라이선스 |
+
+## CI(37단계, 저장소에는 워크플로 정의만)
+| 구성요소 | 용도 | 라이선스 |
+|---|---|---|
+| actions/checkout, actions/setup-dotnet, actions/setup-node, actions/upload-artifact (GitHub 공식) | 워크플로 단계 | MIT |
+| mcr.microsoft.com/mssql/server:2022-latest | CI MSSQL 통합 테스트(실행 시 내려받음) | Microsoft SQL Server Developer/Express 사용 조건(EULA 동의 환경변수) |
+| actionlint (rhysd/actionlint) | 워크플로 문법 확인 — 로컬에서만 실행, 저장소에 포함 안 함 | MIT |
+
+## 직접 구현한 것(라이브러리 미사용)
+- Prometheus 텍스트 노출 형식 포매터(32단계): `src/backend/Mes.Api/Observability/PrometheusText.cs`
+- Modbus TCP 프레임·서버·클라이언트(FC03/06/16): `src/backend/Mes.Equipment.Protocols/Modbus`
+- SPC 관리도 상수·Western Electric 규칙, OEE 계산, 시드 난수(Box–Muller): `src/backend/Mes.Domain`
+
+## 참고 자료(코드 복사 없음)
+- Modbus Application Protocol Specification V1.1b3 (Modbus Organization) — 프레임 구조
+- OPC UA 명세 개요(OPC Foundation) — 노드·세션 개념
+- ISA-95, ISA-18.2, MESA-11 — 용어·구조 참고(문서 요약은 직접 작성)
+- 관리도 상수(A2·D3·D4)는 통계 교재에 널리 실린 표준 값

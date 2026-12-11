@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- 프로세스 간 계약(수집기↔MES, MES↔ERP, 단말↔API). 의존성 0, 직렬화 가능한 record 만. -->
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+  </PropertyGroup>
+</Project>

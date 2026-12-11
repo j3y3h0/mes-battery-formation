@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- 성능 실측 도구(22·24단계). 결과는 docs/perf/*.md 에 '실측'으로 기록. -->
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <RootNamespace>Mes.PerfLab</RootNamespace>
+    <Optimize>true</Optimize>
+    <!-- Microsoft.Data.SqlClient 는 invariant 모드 미지원(정렬 규칙에 ICU 필요) → MSSQL 에 붙는 실행 파일만 끈다 -->
+    <InvariantGlobalization>false</InvariantGlobalization>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../src/backend/Mes.Application/Mes.Application.csproj" />
+    <ProjectReference Include="../../src/backend/Mes.Infrastructure/Mes.Infrastructure.csproj" />
+    <ProjectReference Include="../../src/backend/Mes.Equipment.Simulator/Mes.Equipment.Simulator.csproj" />
+    <ProjectReference Include="../../src/backend/Mes.Collector/Mes.Collector.csproj" />
+    <ProjectReference Include="../../src/backend/Mes.BusinessCase/Mes.BusinessCase.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="../../db/legacy/*.sql" Link="sql/legacy/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>
