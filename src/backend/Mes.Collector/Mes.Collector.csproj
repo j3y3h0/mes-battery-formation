@@ -11,4 +11,7 @@
     <PackageReference Include="Microsoft.Extensions.Hosting" />
     <PackageReference Include="Microsoft.Extensions.Http" />
   </ItemGroup>
+  <ItemGroup>
+    <None Update="config/*.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
 </Project>

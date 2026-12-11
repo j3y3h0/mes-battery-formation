@@ -1,0 +1,59 @@
+{
+  // 가상 F1 라인 수집기 설정 (개인 프로젝트 / 가상 공장). 태그 주소는 docs/PLC_MAP.md 와 같아야 한다(테스트로 검증).
+  "mesBaseUrl": "http://localhost:5080/",
+  "pollIntervalMs": 500,
+  "requestTimeoutMs": 3000,
+  "offlineAfterFailures": 3,
+  "equipment": [
+    { "id": "CHG-01", "type": "Charger",   "protocol": "modbus", "host": "127.0.0.1", "port": 5021 },
+    { "id": "CHG-02", "type": "Charger",   "protocol": "modbus", "host": "127.0.0.1", "port": 5022 },
+    { "id": "CHG-03", "type": "Charger",   "protocol": "modbus", "host": "127.0.0.1", "port": 5023 },
+    { "id": "CHG-04", "type": "Charger",   "protocol": "modbus", "host": "127.0.0.1", "port": 5024 },
+    { "id": "AGR-01", "type": "AgingRack", "protocol": "modbus", "host": "127.0.0.1", "port": 5031 },
+    { "id": "AGR-02", "type": "AgingRack", "protocol": "modbus", "host": "127.0.0.1", "port": 5032 },
+    { "id": "OCV-01", "type": "OcvIr",     "protocol": "modbus", "host": "127.0.0.1", "port": 5041 },
+    { "id": "GRD-01", "type": "Grader",    "protocol": "modbus", "host": "127.0.0.1", "port": 5051 }
+  ],
+  "tagMaps": {
+    "plc-v1": {
+      "tags": {
+        "STATE":           { "address": 0 },
+        "ALARM_CODE":      { "address": 1 },
+        "CYCLE_COUNTER":   { "address": 2, "words": 2 },
+        "EVENT_SEQ":       { "address": 4, "words": 2 },
+        "EQUIP_TIME_SEC":  { "address": 6, "words": 2 },
+        "EQUIP_TIME_MS":   { "address": 8 },
+        "TRAY_ID":         { "address": 10 },
+        "START_REQUEST":   { "address": 11 },
+        "START_PERMIT":    { "address": 12 },
+        "RECIPE_NO":       { "address": 13 },
+        "RECIPE_VER":      { "address": 14 },
+        "HEARTBEAT":       { "address": 15 },
+        "RESULT_ACK":      { "address": 16, "words": 2 },
+        "RESULT_TRAY":     { "address": 18 },
+        "SP_CHG_CURR":     { "address": 20, "scale": 100 },
+        "SP_CHG_CUTOFF":   { "address": 21, "scale": 1000 },
+        "SP_DCHG_CURR":    { "address": 22, "scale": 100 },
+        "SP_DCHG_CUTOFF":  { "address": 23, "scale": 1000 },
+        "SP_CHAMBER_TEMP": { "address": 24, "scale": 10 },
+        "SP_DURATION":     { "address": 25 },
+        "LIVE_V":          { "address": 40, "scale": 1000 },
+        "LIVE_I":          { "address": 41, "scale": 100, "signed": true },
+        "LIVE_T":          { "address": 42, "scale": 10 },
+        "OCCUPIED":        { "address": 43 }
+      },
+      "resultBase": 100,
+      "resultSlots": 32,
+      "resultStride": 4,
+      "resultFields": {
+        "CapacityAh": { "address": 0, "scale": 100 },
+        "Ocv0V":      { "address": 1, "scale": 10000 },
+        "Ocv1V":      { "address": 2, "scale": 10000 },
+        "IrMilliOhm": { "address": 3, "scale": 1000 }
+      },
+      "eventRingBase": 300,
+      "eventRingSize": 16,
+      "eventStride": 7
+    }
+  }
+}

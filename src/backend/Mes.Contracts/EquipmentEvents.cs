@@ -50,3 +50,11 @@ public sealed record StartPermitResponse(bool Allowed, IReadOnlyList<string> Vio
 public sealed record MeasurementBatchDto(string EquipmentId, string TrayId, IReadOnlyList<MeasurementPointDto> Points);
 
 public sealed record MeasurementPointDto(string CellId, DateTimeOffset At, float VoltageV, float CurrentA, float TemperatureC, float CapacityAh);
+
+/// <summary>수집기 → MES API 경로(28단계 API 와 공유).</summary>
+public static class EquipmentRoutes
+{
+    public const string Events = "api/v1/equipment/events";
+    public const string StartPermit = "api/v1/equipment/start-permit";
+    public const string Measurements = "api/v1/equipment/measurements";
+}
