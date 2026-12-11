@@ -31,6 +31,7 @@ CI([.github/workflows/ci.yml](.github/workflows/ci.yml), 시크릿 없음): 백�
 | 데이터·성능·전환 | [MEASUREMENT_INGEST](docs/perf/MEASUREMENT_INGEST.md) · [TRACE_QUERY](docs/perf/TRACE_QUERY.md) · [PARTITIONING](docs/db/PARTITIONING.md) · [MIGRATION](docs/MIGRATION.md) |
 | 운영 | [OBSERVABILITY](docs/ops/OBSERVABILITY.md) · [RUNBOOK](docs/ops/RUNBOOK.md) · [DEMO](docs/DEMO.md) |
 | 인사이트·AI | [AI](docs/AI.md) |
+| 다음 작업(에이전트 지시서) | [TODO_PROMPT](TODO_PROMPT.md) |
 
 ## 저장소 구조
 | 경로 | 설명 |
