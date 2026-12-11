@@ -8,6 +8,7 @@
     <ProjectReference Include="../Mes.Domain/Mes.Domain.csproj" />
     <ProjectReference Include="../Mes.Equipment.Protocols/Mes.Equipment.Protocols.csproj" />
     <ProjectReference Include="../Mes.Contracts/Mes.Contracts.csproj" />
+    <ProjectReference Include="../Mes.Equipment.OpcUa/Mes.Equipment.OpcUa.csproj" />
     <PackageReference Include="Microsoft.Extensions.Hosting" />
   </ItemGroup>
 </Project>

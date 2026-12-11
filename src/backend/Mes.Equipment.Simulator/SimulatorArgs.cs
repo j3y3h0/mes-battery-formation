@@ -5,7 +5,7 @@ using Mes.Equipment.Simulator.Plant;
 
 namespace Mes.Equipment.Simulator;
 
-/// <summary>명령줄 옵션. 예: --seed 42 --speed 60 --base-port 5020 --feed-minutes 14.4 --auto-ack --skew CHG-02=90 --misconfig CHG-03</summary>
+/// <summary>명령줄 옵션. 예: --seed 42 --speed 60 --base-port 5020 --feed-minutes 14.4 --auto-ack --skew CHG-02=90 --misconfig CHG-03 --opcua-port 4840</summary>
 public sealed record SimulatorArgs
 {
     public int Seed { get; init; } = 42;
@@ -17,6 +17,9 @@ public sealed record SimulatorArgs
     public HashSet<string> Misconfigured { get; init; } = new(StringComparer.OrdinalIgnoreCase);
     public string? Start { get; init; }
     public double? RunMinutes { get; init; }
+    /// <summary>OPC UA 서버 포트(0 이면 끔). CHG-01/02 를 노출.</summary>
+    public int OpcUaPort { get; init; }
+    public string[] OpcUaEquipment { get; init; } = { "CHG-01", "CHG-02" };
 
     public static SimulatorArgs Parse(string[] args)
     {
@@ -41,6 +44,8 @@ public sealed record SimulatorArgs
                     r.SkewSeconds[kv[0]] = int.Parse(kv[1], CultureInfo.InvariantCulture);
                     break;
                 case "--misconfig": r.Misconfigured.Add(Next()); break;
+                case "--opcua-port": r = r with { OpcUaPort = int.Parse(Next(), CultureInfo.InvariantCulture) }; break;
+                case "--opcua-equipment": r = r with { OpcUaEquipment = Next().Split(',', StringSplitOptions.RemoveEmptyEntries) }; break;
                 default: throw new ArgumentException($"알 수 없는 옵션 {args[i]}");
             }
         }

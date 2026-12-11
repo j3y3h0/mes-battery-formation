@@ -25,6 +25,7 @@ var agents = cfg.Equipment.Select(e =>
     IEquipmentChannel ch = e.Protocol switch
     {
         "modbus" => new ModbusEquipmentChannel(e, cfg.TagMapFor(e)),
+        "opcua" => new OpcUaEquipmentChannel(e, cfg.TagMapFor(e), Path.Combine(bufferDir, "pki")),
         _ => throw new NotSupportedException($"{e.Id}: 프로토콜 {e.Protocol} 미지원"),
     };
     return new EquipmentAgent(e.Id, e.Type, ch, buffer, mes, SystemClock.Instance, cfg.OfflineAfterFailures, 0, checkpoints)

@@ -62,6 +62,21 @@ public class ArchitectureTests
         Assert.Empty(refs);
     }
 
+    /// <summary>OPC UA 스택(비회원 GPL-2.0)은 설비 어댑터(Mes.Equipment.OpcUa)에만 격리 — MES 코어는 참조 금지.</summary>
+    [Theory]
+    [InlineData("Mes.Domain")]
+    [InlineData("Mes.Application")]
+    [InlineData("Mes.Infrastructure")]
+    [InlineData("Mes.Contracts")]
+    [InlineData("Mes.BusinessCase")]
+    public void MES_코어는_OPC_UA_스택을_참조하지_않는다(string project)
+    {
+        var csproj = File.ReadAllText(Path.Combine(RepoRoot(), "src", "backend", project, project + ".csproj"));
+        Assert.DoesNotContain("Opc.Ua", csproj, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("Mes.Equipment", csproj, StringComparison.Ordinal);
+        Assert.DoesNotContain("Mes.Collector", csproj, StringComparison.Ordinal);
+    }
+
     internal static string RepoRoot()
     {
         var d = new DirectoryInfo(AppContext.BaseDirectory);

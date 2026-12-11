@@ -9,8 +9,9 @@
   "reconnectInitialMs": 1000,
   "reconnectMaxMs": 30000,
   "equipment": [
-    { "id": "CHG-01", "type": "Charger",   "protocol": "modbus", "host": "127.0.0.1", "port": 5021 },
-    { "id": "CHG-02", "type": "Charger",   "protocol": "modbus", "host": "127.0.0.1", "port": 5022 },
+    // CHG-01/02 는 OPC UA 도 지원(protocol 을 "opcua" 로 바꾸면 endpoint 로 접속). 시뮬레이터: --opcua-port 4840
+    { "id": "CHG-01", "type": "Charger",   "protocol": "modbus", "host": "127.0.0.1", "port": 5021, "endpoint": "opc.tcp://localhost:4840/mes" },
+    { "id": "CHG-02", "type": "Charger",   "protocol": "modbus", "host": "127.0.0.1", "port": 5022, "endpoint": "opc.tcp://localhost:4840/mes" },
     { "id": "CHG-03", "type": "Charger",   "protocol": "modbus", "host": "127.0.0.1", "port": 5023 },
     { "id": "CHG-04", "type": "Charger",   "protocol": "modbus", "host": "127.0.0.1", "port": 5024 },
     { "id": "AGR-01", "type": "AgingRack", "protocol": "modbus", "host": "127.0.0.1", "port": 5031 },

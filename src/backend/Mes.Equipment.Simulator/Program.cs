@@ -19,6 +19,14 @@ foreach (var plc in plant.Plcs)
     servers.Add(s);
     Console.WriteLine($"{plc.EquipmentId,-7} modbus://{bind}:{s.Port}  ({plc.Options.Type}, capacity {plc.Options.Capacity})");
 }
+Mes.Equipment.OpcUa.PlcOpcUaServer? opcua = null;
+if (opts.OpcUaPort > 0)
+{
+    var banks = plant.Plcs.Where(p => opts.OpcUaEquipment.Contains(p.EquipmentId))
+        .ToDictionary(p => p.EquipmentId, p => (Mes.Equipment.OpcUa.IRegisterBankReader)new Mes.Equipment.OpcUa.RegisterBankAdapter(p.Bank));
+    opcua = await Mes.Equipment.OpcUa.PlcOpcUaServer.StartAsync(banks, opts.OpcUaPort, Path.Combine(AppContext.BaseDirectory, "pki"));
+    Console.WriteLine($"OPC UA  {opcua.Url}  ({string.Join(",", banks.Keys)})");
+}
 Console.WriteLine($"seed={opts.Seed} speed=x{opts.Speed} feed={(opts.FeedMinutes?.ToString(CultureInfo.InvariantCulture) ?? "off")}min autoAck={opts.AutoAck} start={start:O}");
 
 using var cts = new CancellationTokenSource();
@@ -48,3 +56,4 @@ catch (OperationCanceledException)
 {
 }
 foreach (var s in servers) await s.DisposeAsync();
+if (opcua is not null) await opcua.DisposeAsync();

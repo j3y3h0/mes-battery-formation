@@ -9,6 +9,8 @@
     <GenerateDocumentationFile>false</GenerateDocumentationFile>
     <Deterministic>true</Deterministic>
     <InvariantGlobalization>true</InvariantGlobalization>
+    <!-- OPC UA 스택이 CultureInfo("en-US") 등을 만든다: invariant 모드에서도 생성 허용(동작은 invariant) -->
+    <PredefinedCulturesOnly>false</PredefinedCulturesOnly>
     <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
     <!-- 리눅스 컨테이너에서도 net8.0-windows(WinForms) 빌드가 가능하도록 -->
     <EnableWindowsTargeting>true</EnableWindowsTargeting>

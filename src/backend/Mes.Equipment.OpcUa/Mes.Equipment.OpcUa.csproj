@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    OPC UA 서버(가상 PLC 노출)·클라이언트(수집기) 어댑터.
+    라이선스 격리: OPC Foundation UA-.NETStandard Core 는 GPL-2.0(비회원) — 이 프로젝트만 참조한다.
+    MES 코어(Domain/Application/Infrastructure/Api)는 이 프로젝트를 참조하지 않는다(아키텍처 테스트로 강제).
+  -->
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <NoWarn>$(NoWarn);NU1608</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../Mes.Equipment.Protocols/Mes.Equipment.Protocols.csproj" />
+    <PackageReference Include="OPCFoundation.NetStandard.Opc.Ua.Server" />
+    <PackageReference Include="OPCFoundation.NetStandard.Opc.Ua.Client" />
+  </ItemGroup>
+</Project>
