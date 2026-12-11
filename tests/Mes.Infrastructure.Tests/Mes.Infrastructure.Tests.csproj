@@ -14,6 +14,7 @@
     <Using Include="Xunit" />
     <ProjectReference Include="../../src/backend/Mes.Infrastructure/Mes.Infrastructure.csproj" />
     <Compile Include="../Mes.Application.Tests/MesFixture.cs" Link="Shared/MesFixture.cs" />
+    <Compile Include="../Mes.Application.Tests/TrayFlow.cs" Link="Shared/TrayFlow.cs" />
     <None Include="../../db/sql/*.sql" Link="sql/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

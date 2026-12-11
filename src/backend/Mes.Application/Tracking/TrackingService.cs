@@ -72,19 +72,21 @@ public sealed class TrackingService : AppServiceBase
         if (wo.Status == WorkOrderStatus.Released) wo.Start(Now); // 첫 공정 시작 시 자동 진행
         var slots = tray.Current.ToDictionary(l => l.CellId, l => l.Slot);
         var started = 0;
+        var firstIssue = new List<Cell>(); // 처음 투입되는 셀만 재고 투입(리워크 재화성은 이미 WIP)
         foreach (var c in cells.Where(c => c.Status == CellStatus.Waiting && c.NextOperation == operationCode && !c.IsOnHold))
         {
+            if (operationCode == OperationCodes.Formation && c.LastCompletedOperation is null) firstIssue.Add(c);
             c.Start(operationCode, new ProcessContext(equipmentId, trayId, slots[c.Id], recipeCode, recipeVersion), Now);
             started++;
         }
         if (started == 0)
             throw new DomainException("tray_nothing_to_start", $"트레이 {trayId} 에 {operationCode} 를 시작할 셀이 없습니다.");
         tray.MoveTo(equipmentId);
-        if (operationCode == OperationCodes.Formation)
+        if (firstIssue.Count > 0)
         {
             await _inventory.PostAsync(new[]
             {
-                new InventoryMovement($"ISS:{trayId}:{cells[0].Id}:{cells[0].ReworkCount}", MovementType.Issue, wo.ItemCode, started, Locations.Incoming, Locations.Wip, Now, User.UserId, wo.No),
+                new InventoryMovement($"ISS:{trayId}:{firstIssue[0].Id}", MovementType.Issue, wo.ItemCode, firstIssue.Count, Locations.Incoming, Locations.Wip, Now, User.UserId, wo.No),
             }, wo.ErpOrderNo, ct);
         }
         return started;

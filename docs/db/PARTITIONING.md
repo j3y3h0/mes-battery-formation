@@ -25,7 +25,8 @@ MeasurementPoint 는 행당 약 181B(22단계 실측: 데이터+인덱스) → *
 | 인덱스 | 쿼리 | 비고 |
 |---|---|---|
 | MeasurementPoint (CellId, At) | 셀 곡선 조회(불량 셀 분석) | 파티션 정렬(At 포함) |
-| CellHistory (CellId, Seq) 고유 / (EquipmentId, At) INCLUDE(CellId, Type) / (TrayId, At) / (RecipeCode, RecipeVersion) | 역추적 / 정방향(설비·기간, 트레이, 레시피 버전) | 24단계에서 실측 비교 |
+| CellHistory (CellId, Seq) 고유 / (EquipmentId, At) INCLUDE(CellId, Type, OperationCode) / (TrayId, At) INCLUDE(같음) / (RecipeCode, RecipeVersion) | 역추적 / 정방향(설비·기간, 트레이, 레시피 버전) | INCLUDE 는 24단계 실측으로 추가(docs/perf/TRACE_QUERY.md) |
+| CellTraceSummary (FormationEquipmentId, FormationStartedAt) INCLUDE(Grade, Status, RecipeVersion) 외 3개 | 설비·기간별 등급 분포, 리콜 목록 | 24단계 요약 테이블 |
 | ProductionCount (EquipmentId, At) | OEE · 일별 요약 | |
 | DowntimeEvent (EquipmentId, StartedAt) | OEE · 비가동 입력 화면 | |
 | OutboxMessage (Status, NextAttemptAt) | 아웃박스 폴링(27단계) | |

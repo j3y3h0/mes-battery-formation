@@ -97,8 +97,8 @@ internal static class ModelConfiguration
             e.HasKey(x => x.Id);
             e.Property(x => x.CellId).HasMaxLength(32);
             e.HasIndex(x => new { x.CellId, x.Seq }).IsUnique();                 // 역방향 추적
-            e.HasIndex(x => new { x.EquipmentId, x.At }).IncludeProperties(x => new { x.CellId, x.Type }); // 정방향(설비·기간)
-            e.HasIndex(x => new { x.TrayId, x.At });                             // 정방향(트레이)
+            e.HasIndex(x => new { x.EquipmentId, x.At }).IncludeProperties(x => new { x.CellId, x.Type, x.OperationCode }); // 정방향(설비·기간) — 24단계 실측으로 OperationCode 포함
+            e.HasIndex(x => new { x.TrayId, x.At }).IncludeProperties(x => new { x.CellId, x.Type, x.OperationCode }); // 정방향(트레이) — 24단계: 키 조회 제거
             e.HasIndex(x => new { x.RecipeCode, x.RecipeVersion });              // 정방향(레시피 버전)
             e.Property(x => x.Detail).HasMaxLength(500);
         });
@@ -227,6 +227,18 @@ internal static class ModelConfiguration
             e.ToTable("MeasurementPoint");
             e.HasKey(x => x.Id);
             e.HasIndex(x => new { x.CellId, x.At });
+        });
+
+        m.Entity<CellTraceSummary>(e =>
+        {
+            e.ToTable("CellTraceSummary");
+            e.HasKey(x => x.CellId);
+            e.Property(x => x.CellId).HasMaxLength(32);
+            // 대량 이력 리포트: 설비·기간별(등급 분포), 레시피 버전 리콜, 트레이 동료
+            e.HasIndex(x => new { x.FormationEquipmentId, x.FormationStartedAt }).IncludeProperties(x => new { x.Grade, x.Status, x.RecipeVersion });
+            e.HasIndex(x => new { x.RecipeCode, x.RecipeVersion, x.FormationStartedAt }).IncludeProperties(x => new { x.FormationEquipmentId }); // 24단계 실측: 키 조회 제거
+            e.HasIndex(x => new { x.FormationTrayId, x.FormationStartedAt });
+            e.HasIndex(x => x.WorkOrderNo).IncludeProperties(x => new { x.Grade, x.Status });
         });
 
         m.Entity<DailyProductionSummary>(e =>

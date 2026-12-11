@@ -4,7 +4,7 @@
 > 환경 준비: `scripts/dev-env.sh` (dotnet 8 SDK 경로, MSSQL 컨테이너) 참고.
 
 ## 다음에 할 것
-- 24단계: 역추적·대량 이력 조회 단계별 실측(인덱스 없음 → 인덱스/쿼리 개선 → 요약 테이블), BenchmarkDotNet 또는 측정 코드, 결과 문서
+- 25단계: 레거시 마이그레이션 — 업무 규칙이 흩어진 SP 모듈(일부러 작성) → 도메인 + 테스트로 이전 → Parallel Run 테스트, docs/MIGRATION.md. Q4 의 날짜 문자열 비교 패턴도 레거시 SP 에 넣어 정리 대상으로.
 
 ## 끝난 것
 | 단계 | 내용 | 해결한 AS-IS 문제 | 커밋 |
@@ -31,6 +31,7 @@
 | 21 | OPC UA: Mes.Equipment.OpcUa(서버: 가상 PLC 레지스터를 공학 단위 노드로 노출·쓰기 노드, 클라이언트: 이름 일괄 Read/Write), OpcUaEquipmentChannel, 시뮬레이터 `--opcua-port`. Modbus·OPC UA 동등성 테스트(시드 고정 16h, 고장·순간정지·시계 오차 포함 → MES 이벤트 문자 단위 일치). docs/PROTOCOLS.md(6개 프로토콜 비교, 구현/미구현 구분), CREDITS.md | AS-12(설비별 프로토콜 차이로 데이터 단절) — 프로토콜이 달라도 같은 MES 데이터 | |
 | 22 | 대용량 측정: 충방전기 결과 파일(셀별 원시 곡선, 시드 재현) → 수집기 CurveFileIngestor(스트리밍 파싱, 배치 5,000, BatchId 멱등, processed/failed) → MES MeasurementIngestService(슬롯→셀 매핑, 셀 요약, IMeasurementWriter: EF / SqlBulkCopy) + 보관 정책(일·설비별 gzip CSV → DB 삭제, 요약 유지). tools/Mes.PerfLab 실측: 파싱 ~79만 pts/s, 저장 SQLite EF 2.7만 / MSSQL EF 1.1만 / MSSQL 벌크 9.0만 pts/s, 행당 181B. docs/perf/MEASUREMENT_INGEST.md | AS-06(품질 사후 대응): 불량 셀 곡선을 셀 ID 로 바로 조회 가능 | |
 | 23 | MSSQL: EF 마이그레이션(InitialCreate, AddDailySummaryProcedure), DesignTimeFactory(연결 문자열은 환경변수), 일별 요약(LINQ 기준 구현 + SP, DI 로 제공자별 선택), MeasurementPoint 월 파티션 스크립트(정렬 PK, PAGE 압축, SPLIT/SWITCH OUT/MERGE SP), tests/Mes.Infrastructure.Tests(MsSql 7개: 마이그레이션, RowVersion 동시성, SP≡LINQ, SqlBulkCopy, 72h TimeSpan 회귀, 종단 흐름, 파티션 SWITCH + 엔진 없이 3개: 마이그레이션 누락 감지, 요약 경계 사례, 생산일). docs/db/PARTITIONING.md | AS-09(SP 에만 있는 규칙·테스트 불가): 집계 규칙은 C# 이 기준, SP 는 동등성 테스트로 묶음. AS-01(일보 수작업): 일별 요약 자동 | |
+| 24 | 역추적·대량 이력 실측(MSSQL, 이력 346만 행): S0 인덱스 없음 → S1 초기 인덱스 → S1+ INCLUDE·쿼리 개선 → S2 셀 추적 요약 테이블(CellTraceSummary, SaveChanges 시점 투영 + 백필 SP). 역추적 213ms→0.8ms, 30일 등급 분포 187ms→33ms(읽기 59,713→961p). 마이그레이션 3개(AddCellTraceSummary, CoverCellHistoryIndexes, TuneTraceIndexes). 정방향 추적 SQL ≡ 도메인 규칙(시드 무작위 200조건), 요약 ≡ 원본 재계산, 백필 SP ≡ C# 투영(MsSql). 리워크 재고 결함 수정. docs/perf/TRACE_QUERY.md | **AS-04 역추적 반나절** → 단건 1ms 미만(실측), 리콜 목록 7ms | |
 | 5 | ROI.md + Mes.BusinessCase(계산 코드·테스트 11개). 문서 표 = 코드 출력 강제 테스트, 민감도 표 | (효과 정의) | |
 
 ## 판단 기록
@@ -100,3 +101,9 @@
 - [23] MSSQL 테스트는 테스트마다 고유 DB(마이그레이션+시드) → 병렬·잔여 데이터 문제 없음. 10개 실행 약 7초. MesFixture 에 ForSqlServer 를 추가해 SQLite 테스트와 같은 헬퍼를 공유.
 - [23] 테스트 작성 중 내 기대값 오류 2건(생산 카운트 단위는 셀이 아니라 사이클, KST 07:59 는 전날 생산일)을 실패로 발견 → 도메인 규칙이 맞고 테스트를 고침. 시나리오 데이터도 실제 의미(사이클 단위)에 맞게 수정.
 - [23] EnableRetryOnFailure 를 켜 둠: 현재 서비스는 명시적 트랜잭션을 쓰지 않아 충돌 없음. 27단계 아웃박스에서 명시 트랜잭션이 필요하면 실행 전략으로 감싸야 함(메모).
+- [24] 실측이 초기 인덱스 설계의 결함 2개를 드러냄: ① 기간만 주는 집계는 (EquipmentId, At) 선두 열을 못 써서 인덱스가 있어도 전체 스캔, ② (TrayId, At) 에 INCLUDE 가 없어 행마다 키 조회. 마이그레이션으로 고치고 '고친 뒤 더 나빠진 쿼리(Q2 +4% 읽기)'도 그대로 기록.
+- [24] 요약 테이블은 '공정별 마지막 실행'만 담는다 → 리워크 이전 경로를 잃는다. 그래서 추적 API 는 원본 이력+인덱스, 요약은 리포트 전용으로 역할을 나눔. 정확성(리콜 누락 0)이 속도보다 우선이라는 판단(ADR 후보).
+- [24] 요약 갱신 위치: 서비스마다 넣으면 빠뜨릴 수 있어 MesDbContext.SaveChanges 한 곳(같은 트랜잭션)에서 바뀐 셀만 투영. 별도 배치·트리거는 지연·숨은 로직 문제로 제외. 쓰기 비용은 미측정(report 후속 과제).
+- [24] 요약 테이블 테스트를 쓰다 실제 결함 발견: 리워크 후 재화성 시 재고를 '다시 투입'(입고→WIP)하려다 재고 부족 예외 → 처음 투입되는 셀만 재고 이동. 도메인 단위 테스트로는 안 보이고 서비스 흐름 테스트로만 보이는 종류.
+- [24] 레거시식 날짜 비교는 `CONVERT(date, At)` 가 아니라 문자열 변환을 측정에 사용. date 캐스트는 SQL Server 가 범위 탐색으로 바꿔 줘서 차이가 작음을 예비 측정에서 확인 — 과장 없이 둘 다 문서에 기록.
+- [24] BenchmarkDotNet 대신 측정 코드(Stopwatch + STATISTICS IO). 이유: DB 쿼리는 마이크로벤치 도구의 장점(JIT·GC 통제)보다 '논리 읽기'가 더 재현성 있는 지표이고, 단계 사이에 스키마를 바꾸는 시나리오를 BenchmarkDotNet 에 넣기 어려움.

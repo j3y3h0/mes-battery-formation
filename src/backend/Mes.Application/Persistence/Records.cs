@@ -158,3 +158,32 @@ public sealed class DailyProductionSummary
     public int NoReasonDowntimeSeconds { get; set; }
     public DateTimeOffset BuiltAt { get; set; }
 }
+
+/// <summary>
+/// 셀 추적 요약(24단계): 셀당 1행, 공정별 '마지막' 실행 경로 + 등급. CellHistory(이벤트 로그)의 물질화.
+/// 쓰기 시점(SaveChanges)에 같은 트랜잭션으로 갱신 → 원본과 어긋나지 않음. 리워크 '이전' 경로는 원본 이력으로 조회.
+/// 용도: 대량 이력 리포트(설비·기간별 등급 분포, 트레이·레시피 리콜 목록)에서 이력 자기조인 제거.
+/// </summary>
+public sealed class CellTraceSummary
+{
+    public string CellId { get; set; } = "";
+    public string WorkOrderNo { get; set; } = "";
+    public int Status { get; set; }
+    public int? Grade { get; set; }
+    public string? GradingCriteriaVersion { get; set; }
+    public int ReworkCount { get; set; }
+    public DateTimeOffset RegisteredAt { get; set; }
+    public string? FormationEquipmentId { get; set; }
+    public string? FormationTrayId { get; set; }
+    public int? FormationSlot { get; set; }
+    public string? RecipeCode { get; set; }
+    public int? RecipeVersion { get; set; }
+    public DateTimeOffset? FormationStartedAt { get; set; }
+    public DateTimeOffset? FormationCompletedAt { get; set; }
+    public string? AgingEquipmentId { get; set; }
+    public DateTimeOffset? AgingStartedAt { get; set; }
+    public string? OcvEquipmentId { get; set; }
+    public DateTimeOffset? OcvCompletedAt { get; set; }
+    public DateTimeOffset? GradedAt { get; set; }
+    public int HistoryCount { get; set; }
+}

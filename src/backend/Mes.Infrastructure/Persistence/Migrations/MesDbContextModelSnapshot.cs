@@ -63,6 +63,96 @@ namespace Mes.Infrastructure.Persistence.Migrations
                     b.ToTable("CellMeasurement", (string)null);
                 });
 
+            modelBuilder.Entity("Mes.Application.Persistence.CellTraceSummary", b =>
+                {
+                    b.Property<string>("CellId")
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)");
+
+                    b.Property<string>("AgingEquipmentId")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<DateTimeOffset?>("AgingStartedAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<DateTimeOffset?>("FormationCompletedAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("FormationEquipmentId")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<int?>("FormationSlot")
+                        .HasColumnType("int");
+
+                    b.Property<DateTimeOffset?>("FormationStartedAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("FormationTrayId")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<int?>("Grade")
+                        .HasColumnType("int");
+
+                    b.Property<DateTimeOffset?>("GradedAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("GradingCriteriaVersion")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<int>("HistoryCount")
+                        .HasColumnType("int");
+
+                    b.Property<DateTimeOffset?>("OcvCompletedAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("OcvEquipmentId")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("RecipeCode")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<int?>("RecipeVersion")
+                        .HasColumnType("int");
+
+                    b.Property<DateTimeOffset>("RegisteredAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<int>("ReworkCount")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("int");
+
+                    b.Property<string>("WorkOrderNo")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.HasKey("CellId");
+
+                    b.HasIndex("WorkOrderNo");
+
+                    SqlServerIndexBuilderExtensions.IncludeProperties(b.HasIndex("WorkOrderNo"), new[] { "Grade", "Status" });
+
+                    b.HasIndex("FormationEquipmentId", "FormationStartedAt");
+
+                    SqlServerIndexBuilderExtensions.IncludeProperties(b.HasIndex("FormationEquipmentId", "FormationStartedAt"), new[] { "Grade", "Status", "RecipeVersion" });
+
+                    b.HasIndex("FormationTrayId", "FormationStartedAt");
+
+                    b.HasIndex("RecipeCode", "RecipeVersion", "FormationStartedAt");
+
+                    SqlServerIndexBuilderExtensions.IncludeProperties(b.HasIndex("RecipeCode", "RecipeVersion", "FormationStartedAt"), new[] { "FormationEquipmentId" });
+
+                    b.ToTable("CellTraceSummary", (string)null);
+                });
+
             modelBuilder.Entity("Mes.Application.Persistence.DailyProductionSummary", b =>
                 {
                     b.Property<DateOnly>("Day")
@@ -1077,11 +1167,13 @@ namespace Mes.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("EquipmentId", "At");
 
-                    SqlServerIndexBuilderExtensions.IncludeProperties(b.HasIndex("EquipmentId", "At"), new[] { "CellId", "Type" });
+                    SqlServerIndexBuilderExtensions.IncludeProperties(b.HasIndex("EquipmentId", "At"), new[] { "CellId", "Type", "OperationCode" });
 
                     b.HasIndex("RecipeCode", "RecipeVersion");
 
                     b.HasIndex("TrayId", "At");
+
+                    SqlServerIndexBuilderExtensions.IncludeProperties(b.HasIndex("TrayId", "At"), new[] { "CellId", "Type", "OperationCode" });
 
                     b.ToTable("CellHistory", (string)null);
                 });

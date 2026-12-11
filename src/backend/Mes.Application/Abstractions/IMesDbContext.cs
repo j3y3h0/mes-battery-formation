@@ -41,6 +41,7 @@ public interface IMesDbContext
     DbSet<CellMeasurementSummary> CellMeasurements { get; }
     DbSet<MeasurementPoint> MeasurementPoints { get; }
     DbSet<DailyProductionSummary> DailyProductionSummaries { get; }
+    DbSet<CellTraceSummary> CellTraceSummaries { get; }
     DbSet<SpcCharacteristic> SpcCharacteristics { get; }
     DbSet<SpcSample> SpcSamples { get; }
     DbSet<HoldRecommendation> HoldRecommendations { get; }

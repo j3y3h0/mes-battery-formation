@@ -3,6 +3,7 @@ using Mes.Application.Persistence;
 using Mes.Application.Reporting;
 using Mes.Contracts;
 using Mes.Domain.Downtime;
+using Mes.Domain.MasterData;
 using Mes.Domain.Monitoring;
 using Mes.Infrastructure.Measurements;
 using Mes.Infrastructure.Persistence;
@@ -156,6 +157,35 @@ public class SqlServerTests
         Assert.Equal(301, await db.MeasurementPoints.CountAsync());
         Assert.Equal(5, await PartitionCount(db)); // 9월 경계 MERGE
         Assert.Equal(1, await db.MeasurementPoints.CountAsync(p => p.CellId == "C2" && p.At < new DateTimeOffset(2026, 12, 1, 0, 0, 0, TimeSpan.Zero)));
+    }
+
+    [MsSqlFact]
+    public async Task 추적요약_백필SP는_쓰기시점_C샵_투영과_같은_결과를_낸다()
+    {
+        using var f = MsSql.NewFixture("trace");
+        var wo = await f.ReleasedErpOrderAsync();
+        var a = MesFixture.CellIds("CF1261201");
+        var b = MesFixture.CellIds("CF1261202");
+        await f.Tracking(Users.Operator).ReceiveTrayAsync(new("T0001", wo, a));
+        await f.Tracking(Users.Operator).ReceiveTrayAsync(new("T0002", wo, b));
+        await f.Tracking(Users.Operator).ReceiveTrayAsync(new("T0003", wo, MesFixture.CellIds("CF1261203", 4))); // 입고만
+        await TrayFlow.RunToOcvAsync(f, "T0001", "CHG-02", "AGR-01");
+        await TrayFlow.Step(f, t => t.GradeTrayAsync("T0001", "GRD-01"));
+        await TrayFlow.RunToOcvAsync(f, "T0002", "CHG-03", "AGR-02");
+        await TrayFlow.Step(f, t => t.ReworkAsync(b[0], OperationCodes.Formation));
+        await TrayFlow.Step(f, t => t.StartOperationAsync("T0002", OperationCodes.Formation, "CHG-04", FactorySeed.FormationRecipe, 1)); // 열린 재화성
+
+        static string Dump(IEnumerable<CellTraceSummary> rows) => string.Join("\n", rows.OrderBy(r => r.CellId, StringComparer.Ordinal)
+            .Select(r => System.Text.Json.JsonSerializer.Serialize(r)));
+        string projected;
+        await using (var db = f.NewDb()) projected = Dump(await db.CellTraceSummaries.AsNoTracking().ToListAsync());
+        await using (var db = f.NewDb()) await db.Database.ExecuteSqlRawAsync("EXEC dbo.usp_BackfillCellTraceSummary");
+        await using (var db = f.NewDb())
+        {
+            var rows = await db.CellTraceSummaries.AsNoTracking().ToListAsync();
+            Assert.Equal(68, rows.Count);
+            Assert.Equal(projected, Dump(rows));
+        }
     }
 
     private static Task<int> Partitions(MesDbContext db) => db.Database.SqlQueryRaw<int>(

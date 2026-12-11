@@ -132,7 +132,7 @@ public sealed class MesEnv : IAsyncDisposable
             env = new MesEnv(DatabaseProvider.SqlServer, cs, null);
             await using var db = env.NewDb();
             await db.Database.EnsureDeletedAsync();
-            await db.Database.EnsureCreatedAsync();
+            await db.Database.MigrateAsync(); // 운영과 같은 스키마(마이그레이션 + SP)
         }
         else
         {
