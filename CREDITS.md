@@ -15,7 +15,6 @@
 | BenchmarkDotNet | 성능 측정 | MIT |
 | xUnit, xunit.runner.visualstudio, Microsoft.NET.Test.Sdk | 테스트 | Apache-2.0 / MIT |
 | coverlet.collector | 커버리지 | MIT |
-| FlaUI.UIA3 | WinForms UI 자동화 캡처(CI Windows) | MIT |
 | **OPCFoundation.NetStandard.Opc.Ua.Server / .Client** | OPC UA 서버·클라이언트(21단계) | MIT (패키지 메타데이터) |
 | **OPCFoundation.NetStandard.Opc.Ua.Core** 외 의존 패키지 | OPC UA 스택 | **OPC Foundation 비회원 GPL-2.0 / 회원 RCL** — `Mes.Equipment.OpcUa` 에만 격리(아키텍처 테스트로 강제). 배포 시 검토 필요 |
 | Newtonsoft.Json (OPC UA 의존) | JSON | MIT |
@@ -26,6 +25,13 @@
 |---|---|---|
 | mcr.microsoft.com/dotnet/sdk:8.0 | `Dockerfile.demo` 빌드·실행 | MIT(.NET), 기반 OS 패키지는 각 배포판 라이선스 |
 | node:22-bookworm-slim (Docker 공식 이미지) | compose `web` 서비스 | Node.js MIT, 기반 OS 패키지는 Debian 라이선스 |
+
+## CI(37단계, 저장소에는 워크플로 정의만)
+| 구성요소 | 용도 | 라이선스 |
+|---|---|---|
+| actions/checkout, actions/setup-dotnet, actions/setup-node, actions/upload-artifact (GitHub 공식) | 워크플로 단계 | MIT |
+| mcr.microsoft.com/mssql/server:2022-latest | CI MSSQL 통합 테스트(실행 시 내려받음) | Microsoft SQL Server Developer/Express 사용 조건(EULA 동의 환경변수) |
+| actionlint (rhysd/actionlint) | 워크플로 문법 확인 — 로컬에서만 실행, 저장소에 포함 안 함 | MIT |
 
 ## 직접 구현한 것(라이브러리 미사용)
 - Prometheus 텍스트 노출 형식 포매터(32단계): `src/backend/Mes.Api/Observability/PrometheusText.cs`

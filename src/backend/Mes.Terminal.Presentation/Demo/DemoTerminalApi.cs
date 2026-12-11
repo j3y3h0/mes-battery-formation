@@ -6,7 +6,7 @@ using Mes.Terminal.Presentation.Api;
 namespace Mes.Terminal.Presentation.Demo;
 
 /// <summary>
-/// 서버 없이 단말을 띄우는 메모리 구현(--demo). 화면 캡처(CI windows 잡의 FlaUI)와 오프라인 시연용.
+/// 서버 없이 단말을 띄우는 메모리 구현(--demo). 화면 캡처(CI windows 잡: --capture, Form.DrawToBitmap)와 오프라인 시연용.
 /// 데이터는 DemoScenario 현재 교대의 CHG-03 모양(과온 알람 + 사유 미입력 비가동 + 화성 중 TD007)을 흉내낸 가상 값이다.
 /// 규칙은 서버의 '대표 응답'만 흉내낸다 — 실제 업무 규칙의 근거는 서버(StationService)와 그 테스트다.
 /// </summary>

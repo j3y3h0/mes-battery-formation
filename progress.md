@@ -4,7 +4,7 @@
 > 환경 준비: `scripts/dev-env.sh` (dotnet 8 SDK 경로, MSSQL 컨테이너) 참고.
 
 ## 다음에 할 것
-- 37단계: CI/CD(GitHub Actions) — ubuntu: 백엔드 build/test/커버리지, 웹 lint/test/build/Playwright(npm run build 후 e2e, dotnet PATH). MSSQL 서비스 잡(Category=MsSql). windows-latest: WinForms 빌드 + `Mes.WinForms.exe --demo --capture` 산출물. README 배지, 시크릿 없이
+- 38단계: docs/ARCHITECTURE.md(C4 mermaid, ISA-95 매핑, 데이터 흐름, 배포) + docs/DECISIONS.md(ADR 10개 이상 — 후보는 progress.md 판단 기록에서)
 
 ## 끝난 것
 | 단계 | 내용 | 해결한 AS-IS 문제 | 커밋 |
@@ -44,6 +44,7 @@
 | 34 | 데모 모드: scripts/demo.sh(빌드 → API 데모 이력+라이브 투입분 → 가상 PLC → 수집기(서비스 토큰) → 웹, --seed/--speed/--trays/--no-web/--reset, 30초 상태 출력, 신호 즉시 정리), Dockerfile.demo + docker-compose.yml, DemoLineFeed(시뮬레이터 트레이 T0001… 사전 입고, 멱등), README 맨 위 실행 3줄, docs/DEMO.md. 데모 실행으로 결함 3개 발견·수정(체크포인트가 버퍼 큐로 전송, 업무 거절 Error 중복 로그, 결정적 ID 구간 충돌) | 시연 가능(전 단계 산출물을 한 화면 흐름으로) | |
 | 35 | 전/후 효과 시뮬레이션: ImpactSimulation(같은 시드의 '진실' 1개 → AS-IS 가정 평가 vs TO-BE 실제 도메인 코드 평가, 30일), KPI 18행 표, PerfLab `impact` 명령, docs/business/RESULTS.md(표 = 코드 출력 강제 테스트), 아웃박스 실패 큐 판정 개선(330c893, 시뮬레이션 모델링 중 발견) | 효과 검증(AS-02~07 전/후, 시뮬레이션) | 3e24d04 |
 | 36 | IInsightProvider + RuleBasedInsightProvider(규칙·통계, 외부 API 없음): NG 급증(직전 7일 대비 단측 z), 원인 후보(설비·레시피·시간대 두 비율 z + 교락 표시), 비가동 패턴(파레토·24h 반복·MTTR/MTBF·기한 초과), 일일 리포트 문장(+마크다운). 문장마다 근거, InsightGuard(근거 없는 숫자 검출). API insights/*(조회 전용). docs/AI.md(LLM 자리·안전장치) | AS-02·AS-06 분석 공수(일보 검토를 사람이 엑셀로) | 3bef6e3 |
+| 37 | CI(.github/workflows/ci.yml, 시크릿 없음): backend(build Release·test·커버리지 기준 Domain/Application ≥ 80 % — scripts/coverage.py 라인 합집합, coverage.runsettings 로 EF 마이그레이션 제외) · mssql(실행마다 임시 SA 비밀번호 컨테이너, 건너뜀 0 검사) · web(lint·typecheck·vitest·build·Playwright) · winforms(windows: 빌드·단말 테스트·`--demo --capture` 스테이션/차단 화면 PNG 산출물). README 배지. 미사용 FlaUI 선언 정리 | AS-09(배포 전 검증 수작업) · AS-08(단말 빌드 산출물) | |
 | 5 | ROI.md + Mes.BusinessCase(계산 코드·테스트 11개). 문서 표 = 코드 출력 강제 테스트, 민감도 표 | (효과 정의) | |
 
 ## 판단 기록
@@ -196,3 +197,7 @@
 - [36] 원인 후보 z 기준을 2 → 3 으로: 축 3개 × 값 십여 개 다중 비교에서 테스트 데이터의 우연한 몰림(NG 4건, z 2.2)이 후보로 잡힘. 테스트가 잡아낸 걸 기준값 근거로 문서화.
 - [36] 교락 표시: 레시피가 한 설비 전용이거나 설비가 특정 시간대에만 돌면 데이터로 원인을 못 가름 → 후보를 숨기지 않고 '둘 다 후보, 겹침' 으로 표시. 다변량 분석은 하지 않음(표본·설명 가능성 대비 과함).
 - [36] 일일 리포트는 급증일 때만 원인 후보 문장을 넣음(평소에 후보를 늘어놓으면 알람 피로와 같은 문제). 시간대 몰림 문장은 3건 이상일 때만(데모 데이터에서 긴 정지 1건이 '패턴'으로 나오는 것 확인 후 추가).
+- [37] MSSQL 잡은 services: 대신 스텝에서 docker run: 서비스 컨테이너 env 는 잡 시작 전에 고정돼 비밀번호를 커밋하거나 시크릿이 필요. 실행마다 openssl 로 만들고 ::add-mask::. 연결 문자열이 없으면 테스트가 '건너뜀'으로 초록이 되는 함정 → 요약 줄의 Skipped 0 을 검사.
+- [37] 커버리지는 coverlet 결과를 어셈블리별 '라인 합집합'으로 합침(같은 Application 을 Application·Api·Infrastructure 테스트가 나눠 덮음). reportgenerator 대신 60줄 파이썬 — 외부 도구 의존 줄이고 기준 검사까지 한 번에. 로컬 측정(MSSQL 제외): Domain 90.9 %, Application 96.2 %. Infrastructure 는 EF 마이그레이션 생성 코드 때문에 15 % 로 나와 runsettings 로 제외.
+- [37] 워크플로 검증: actionlint 1.7.7(로컬, 커밋 안 함) 오류 0, 웹 잡 명령 전부 로컬 실행 통과(e2e 13개), MSSQL 잡의 필터·검사 정규식 로컬 확인. windows 잡(WinForms 캡처)은 여기서 실행 불가 → CI 결과 확인은 사용자 할 일(report.md).
+- [37] CREDITS 의 FlaUI 는 선언만 있고 쓰지 않았음(캡처는 Form.DrawToBitmap) → 버전 선언·CREDITS 행 제거, DEVEXPRESS_PLAN 의 'FlaUI 스모크(37단계)'를 미구현으로 정정. 문서가 코드보다 앞서 나간 사례.

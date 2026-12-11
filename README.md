@@ -8,6 +8,9 @@ Docker 만 있으면 `docker compose up --build`. 자세히: [docs/DEMO.md](docs
 
 > **개인 프로젝트 / 가상 공장.** 실제 회사·실제 데이터가 아니다. 모든 수치는 측정값·가정값·시뮬레이션 값 중 무엇인지 출처를 표시한다.
 
+[![CI](https://github.com/j3y3h0/mes-battery-formation/actions/workflows/ci.yml/badge.svg)](https://github.com/j3y3h0/mes-battery-formation/actions/workflows/ci.yml)
+CI([.github/workflows/ci.yml](.github/workflows/ci.yml), 시크릿 없음): 백엔드 build/test + 커버리지 기준(Domain·Application 80 %) · MSSQL 통합 테스트(실행마다 임시 비밀번호) · 웹 lint/typecheck/test/build/Playwright · windows 에서 WinForms 빌드 + 단말 화면 캡처 산출물.
+
 (초안 — 단계별로 채워 나간다. 진행 상황은 [progress.md](progress.md))
 
 ## 구성

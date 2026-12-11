@@ -1,0 +1,150 @@
+# CI (37단계) — 개인 프로젝트 / 가상 공장.
+# 시크릿 없이 돈다: 서명키·DB 비밀번호는 실행마다 임시로 만들고 저장소·로그에 남기지 않는다.
+name: CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  DOTNET_NOLOGO: "1"
+  DOTNET_CLI_TELEMETRY_OPTOUT: "1"
+  DOTNET_SKIP_FIRST_TIME_EXPERIENCE: "1"
+
+jobs:
+  backend:
+    name: 백엔드 build · test · 커버리지
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+      - name: 복원
+        run: dotnet restore Mes.sln
+      - name: 빌드(경고 = 오류, WinForms 는 EnableWindowsTargeting 으로 빌드만)
+        run: dotnet build Mes.sln --no-restore -c Release
+      - name: 테스트 + 커버리지(MSSQL 테스트는 연결 문자열이 없어 건너뜀 → mssql 잡)
+        run: dotnet test Mes.sln --no-build -c Release --settings coverage.runsettings --results-directory TestResults --logger trx
+      - name: 커버리지 기준(Domain·Application 라인 80 % 이상)
+        run: python3 scripts/coverage.py TestResults --min Mes.Domain=80 --min Mes.Application=80 --md "$GITHUB_STEP_SUMMARY"
+      - name: 결과 보관
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: backend-test-results
+          path: TestResults
+          retention-days: 14
+
+  mssql:
+    name: MSSQL 통합 테스트(Category=MsSql)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+      # services: 대신 직접 띄우는 이유: 서비스 컨테이너의 환경변수는 잡 시작 전에 정해져 비밀번호를 커밋하거나 시크릿이 필요하다.
+      # 여기서는 실행마다 무작위 비밀번호를 만들고 마스킹한다(저장소·시크릿 없음).
+      - name: SQL Server 2022 컨테이너
+        run: |
+          PW="Ci$(openssl rand -hex 16)!"
+          echo "::add-mask::$PW"
+          docker run -d --name mssql -p 1433:1433 -e ACCEPT_EULA=Y -e "MSSQL_SA_PASSWORD=$PW" mcr.microsoft.com/mssql/server:2022-latest
+          for i in $(seq 1 60); do
+            if docker exec mssql /opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P "$PW" -Q "SELECT 1" >/dev/null 2>&1; then break; fi
+            sleep 2
+          done
+          docker exec mssql /opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P "$PW" -Q "SELECT @@VERSION" -h -1 | head -1
+          echo "MES_MSSQL_CONNECTION=Server=localhost,1433;User Id=sa;Password=$PW;TrustServerCertificate=True;Database=master" >> "$GITHUB_ENV"
+      - name: 빌드
+        run: dotnet build tests/Mes.Infrastructure.Tests -c Release
+      - name: MSSQL 테스트(건너뛴 테스트가 있으면 실패)
+        run: |
+          dotnet test tests/Mes.Infrastructure.Tests --no-build -c Release --filter Category=MsSql | tee mssql.log
+          grep -Eq "Passed!.*Skipped: +0," mssql.log || { echo "MSSQL 테스트가 실행되지 않았습니다(건너뜀)"; exit 1; }
+
+  web:
+    name: 웹 lint · test · build · Playwright
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: src/web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: src/web/package-lock.json
+      # e2e 가 실제 API(dotnet run)를 띄우므로 dotnet 이 PATH 에 있어야 한다
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+      - name: API 미리 빌드(e2e webServer 시작 시간 단축)
+        working-directory: .
+        run: dotnet build src/backend/Mes.Api
+      - name: Playwright 브라우저
+        run: npx playwright install --with-deps chromium
+      - name: E2E
+        run: npx playwright test --trace off
+      - name: 실패 리포트
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: src/web/playwright-report
+          retention-days: 14
+
+  winforms:
+    name: WinForms 단말 빌드 + 화면 캡처(windows)
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+      - name: 빌드
+        run: dotnet build src/backend/Mes.WinForms -c Release
+      - name: 단말 테스트(Presentation)
+        run: dotnet test tests/Mes.Terminal.Tests -c Release
+      - name: 데모 화면 캡처(스테이션 / 필수 업데이트 차단)
+        shell: pwsh
+        run: |
+          $exe = Get-ChildItem -Recurse -Filter Mes.WinForms.exe src/backend/Mes.WinForms/bin/Release | Select-Object -First 1
+          New-Item -ItemType Directory -Force capture | Out-Null
+          $cases = @(
+            @{ Name = "terminal-station"; Args = @("--demo", "--capture", "$PWD/capture/terminal-station.png"); Exit = 0 },
+            @{ Name = "terminal-blocked"; Args = @("--demo", "--as-version", "0.9.0", "--capture", "$PWD/capture/terminal-blocked.png"); Exit = 3 }
+          )
+          foreach ($c in $cases) {
+            $p = Start-Process -FilePath $exe.FullName -ArgumentList $c.Args -PassThru
+            if (-not $p.WaitForExit(120000)) { $p.Kill(); throw "$($c.Name): 2분 안에 끝나지 않음" }
+            if ($p.ExitCode -ne $c.Exit) { throw "$($c.Name): 종료 코드 $($p.ExitCode) (기대 $($c.Exit))" }
+            if (-not (Test-Path "capture/$($c.Name).png")) { throw "$($c.Name): 캡처 파일 없음" }
+            Write-Host "$($c.Name): $((Get-Item "capture/$($c.Name).png").Length) bytes"
+          }
+      - name: 캡처 보관
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: winforms-capture
+          path: capture
+          retention-days: 30

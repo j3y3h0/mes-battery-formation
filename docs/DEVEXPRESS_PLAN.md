@@ -40,11 +40,11 @@
 | 1 | 피드 키 발급, 빌드 분기, 시크릿 없는 CI 초록 유지 | 0.5일 | 두 분기 모두 빌드 경고 0 |
 | 2 | `Ui.cs` → DevExpress 생성 함수, `XtraForm` 기반 | 0.5일 | 로그인·스테이션 화면이 뜬다 |
 | 3 | 목록을 GridControl/TileView로, 사유를 TileControl로 | 1일 | `--demo --capture` 캡처를 표준판과 나란히 비교 |
-| 4 | FlaUI 스모크(37단계)의 AutomationId 유지 확인 | 0.5일 | `ModeIn`·`ModeOut`·`Reason_*`·`Ack_*`·`FeedbackTitle` 이름이 그대로다 |
+| 4 | AutomationId 유지 확인(UI 자동화 스모크는 미구현 — CI 는 `--capture` 캡처만. FlaUI 등을 도입하면 이 이름으로 찾는다) | 0.5일 | `ModeIn`·`ModeOut`·`Reason_*`·`Ack_*`·`FeedbackTitle` 이름이 그대로다 |
 | 5 | 현장 파일럿: 장갑 터치·밝은 조명에서 가독성 확인 | 미측정 | 현장 피드백 |
 
 ## 위험
-- **AutomationId 변경**: DevExpress 컨트롤은 UIA 트리 모양이 다르다. FlaUI 테스트는 `Name`(AutomationId)으로만 찾게 작성한다.
+- **AutomationId 변경**: DevExpress 컨트롤은 UIA 트리 모양이 다르다. UI 자동화 테스트를 만든다면 `Name`(AutomationId)으로만 찾게 작성한다(현재 미구현).
 - **스캐너 Enter 처리**: `XtraForm`에서도 `ProcessCmdKey` 가로채기가 동작하는지 1단계에서 먼저 확인한다.
 - **런타임 배포 크기 증가**: 단말 30대 배포 시간이 늘어난다. 31단계 배포 설계에 반영한다(미측정).
 - **라이선스**: 개발자 수 기준 라이선스다. 런타임 배포는 로열티 없이 허용되는 것으로 알고 있지만 **계약서로 확인해야 한다**(report의 사용자 할 일).
