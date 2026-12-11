@@ -15,7 +15,7 @@ ERP 연동: `Mes__Erp__BaseUrl=http://localhost:5080/` 이면 주기 작업(오�
 | 항목 | 내용 |
 |---|---|
 | 방식 | JWT Bearer(HMAC). 서명 키 `Mes__Auth__SigningKey`(32바이트 이상, 환경변수). 없으면 프로세스마다 임시 키(데모 전용) |
-| 로그인 | 데모: `POST /api/v1/auth/token {"userId":"op.park"}` — 역할별 개인 계정(공용 계정 없음, AS-11). 운영은 `Mes__Auth__DemoLogin=false` + 사내 IdP(OIDC) 전제 |
+| 로그인 | 데모: `POST /api/v1/auth/token {"userId":"op.park"}` — 역할별 개인 계정(공용 계정 없음, AS-11). `"readOnly":true` 면 읽기 전용 토큰(scope=mes.read): 역할과 상관없이 GET·HEAD·OPTIONS 외 요청은 403 `read_only_token` — MCP 서버 같은 자동화 도구용(docs/MCP.md). 운영은 `Mes__Auth__DemoLogin=false` + 사내 IdP(OIDC) 전제 |
 | 기본 정책 | 모든 경로 인증 필수. 예외: 토큰 발급, 데모 계정 목록, 데모 모드(`GET /api/v1/demo/mode`), `/health/*`, `/swagger` |
 | 읽기 전용 데모 | `Mes__Demo__ReadOnly=true`(기본 false): 사람의 POST·PUT·PATCH·DELETE 를 모두 403 `demo_read_only` 로 거절. 통과: 로그인, SignalR, 수집기 서비스 계정. 엔드포인트 표시가 아니라 HTTP 메서드로 막아 새 쓰기 경로도 빠지지 않음 — `DemoReadOnlyTests` 가 쓰기 엔드포인트 전부를 호출해 확인 |
 | 권한 | 엔드포인트 정책 `perm:{Permission}` 을 **역할-권한 표(RolePermissions)에서 생성** → 도메인·API·웹 메뉴가 같은 정의. 서비스 안 `User.Ensure` 가 두 번째 겹(단말 등 다른 진입점도 같은 규칙) |

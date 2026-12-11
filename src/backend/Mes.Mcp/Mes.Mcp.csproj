@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- TODO B-3: MES 조회용 MCP 서버(stdio). 기존 REST API 를 GET 으로만 부르는 얇은 도구 제공자 — LLM 호출은 없다. -->
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <RootNamespace>Mes.Mcp</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../Mes.Application/Mes.Application.csproj" />
+    <PackageReference Include="ModelContextProtocol.Core" />
+  </ItemGroup>
+</Project>

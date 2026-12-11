@@ -20,6 +20,8 @@
 | Newtonsoft.Json (OPC UA 의존) | JSON | MIT |
 | **Google.OrTools** (+ 플랫폼별 `Google.OrTools.runtime.*` 네이티브) | APS 배정 최적화 CP-SAT 솔버(TODO B-2) — `Mes.Aps` 에만 격리(아키텍처 테스트로 강제) | Apache-2.0 |
 | Google.Protobuf (OR-Tools 의존) | 솔버 모델 직렬화 | BSD-3-Clause |
+| **ModelContextProtocol.Core** 2.4.1 | MES 조회용 MCP 서버(TODO B-3, `Mes.Mcp` 에만). 공식 C# MCP SDK | Apache-2.0 |
+| Microsoft.Extensions.AI.Abstractions · System.Net.ServerSentEvents (MCP SDK 의존) | 도구 함수 메타데이터·전송 | MIT |
 
 ## 데모 컨테이너 기반 이미지(34단계, 저장소에 포함하지 않고 실행 시 내려받음)
 

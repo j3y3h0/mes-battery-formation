@@ -54,11 +54,11 @@ A-1~A-4 는 모두 끝났다. 내용·판단은 [progress.md](progress.md) "끝�
 
 ### B-3. MES 조회용 MCP 서버
 `docs/AI.md` 의 설계 메모를 구현으로 옮긴다. 지금 저장소는 외부 AI API 를 쓰지 않으므로, **LLM 호출은 저장소에 넣지 않고** MCP 서버(도구 제공자)만 만든다.
-- [ ] `src/backend/Mes.Mcp`: 공식 C# MCP SDK(net8 호환 버전 확인)로 stdio 서버. 도구는 **조회 전용**: 셀 역추적, 기간별 NG 급증·원인 후보(`InsightAnalytics`), 비가동 파레토, OEE, SPC 경보, 일일 리포트.
-- [ ] 인증: 기존 JWT 의 ViewDashboard 권한 토큰만 받는다. 쓰기 도구(홀드·레시피 변경) 없음을 테스트로 강제.
-- [ ] 모든 응답에 근거 값을 붙이고 `InsightGuard.UnsupportedNumbers` 규칙을 재사용(문장 속 숫자 ⊂ 근거).
-- [ ] 예시 질의 10개("어제 CHG-03 NG 왜 늘었어?" 등)와 기대 도구 호출을 문서화. 상관≠원인 문구 유지.
-- [ ] `docs/AI.md` 갱신: 설계 메모 → 구현 범위·한계.
+- [x] `src/backend/Mes.Mcp`: 공식 C# MCP SDK(net8 호환 버전 확인)로 stdio 서버. 도구는 **조회 전용**: 셀 역추적, 기간별 NG 급증·원인 후보(`InsightAnalytics`), 비가동 파레토, OEE, SPC 경보, 일일 리포트.
+- [x] 인증: 기존 JWT 의 ViewDashboard 권한 토큰만 받는다. 쓰기 도구(홀드·레시피 변경) 없음을 테스트로 강제.
+- [x] 모든 응답에 근거 값을 붙이고 `InsightGuard.UnsupportedNumbers` 규칙을 재사용(문장 속 숫자 ⊂ 근거).
+- [x] 예시 질의 10개("어제 CHG-03 NG 왜 늘었어?" 등)와 기대 도구 호출을 문서화. 상관≠원인 문구 유지.
+- [x] `docs/AI.md` 갱신: 설계 메모 → 구현 범위·한계.
 
 **연결**: AS-06, AS-01(하루 늦은 가시성).
 

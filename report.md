@@ -75,7 +75,7 @@ AS-IS 의 기록률·미분류는 AS_IS.md 기준값(55 %/45 %)에 맞춰 보정
 
 ## 3. 테스트·커버리지·성능
 
-### 테스트(41단계 뒤 다듬기·A-1~A-4·B-1·B-2 반영해 2026-12-11 재실행, 전부 통과, 빌드 경고 0)
+### 테스트(41단계 뒤 다듬기·A-1~A-4·B-1~B-3 반영해 2026-12-11 재실행, 전부 통과, 빌드 경고 0)
 | 프로젝트 | 테스트 |
 |---|---:|
 | Mes.Domain.Tests | 255 |
@@ -85,25 +85,27 @@ AS-IS 의 기록률·미분류는 AS_IS.md 기준값(55 %/45 %)에 맞춰 보정
 | Mes.Simulator.Tests | 30 |
 | Mes.BusinessCase.Tests | 26 |
 | Mes.Erp.Tests | 21 |
-| Mes.Architecture.Tests | 27 |
+| Mes.Architecture.Tests | 29 |
 | Mes.Infrastructure.Tests(MSSQL 11 포함) | 17 |
-| Mes.Api.Tests | 20 |
+| Mes.Api.Tests(MCP 6 포함) | 26 |
 | Mes.Aps.Tests | 4 |
-| **.NET 합계** | **577** |
+| **.NET 합계** | **585** |
 | 웹 Vitest / Playwright E2E | 23 / 13 |
 
 ### 커버리지(coverlet, 테스트 프로젝트 간 라인 합집합, Release, MSSQL 포함, EF 마이그레이션 제외, 2026-12-11 재측정)
 | 어셈블리 | 라인 | 분기 |
 |---|---:|---:|
 | **Mes.Domain** | **90.9 %** | 82.9 % |
-| **Mes.Application** | **97.4 %** | 84.4 % |
+| **Mes.Application** | **97.4 %** | 84.6 % |
 | Mes.Infrastructure | 98.2 % | 90.7 % |
-| Mes.Api | 89.0 % | 68.3 % |
+| Mes.Api | 89.5 % | 69.7 % |
 | Mes.Aps | 92.7 % | 79.1 % |
+| Mes.Mcp | 79.2 % | 60.6 % |
 | Mes.Collector | 81.8 % | 71.6 % |
 | Mes.Terminal.Presentation | 93.7 % | 86.6 % |
 
 기준(Domain·Application ≥ 80 %)은 CI 에서 `scripts/coverage.py` 가 검사한다.
+Mes.Mcp 의 빠진 줄은 대부분 stdio 진입점(`Program.cs`)이다 — 테스트는 같은 서버를 메모리 파이프로 띄워 확인하고, 실행 파일은 실제 stdio 로 한 번 띄워 확인했다(progress 판단 기록 [B-3]).
 
 ### CI(GitHub Actions)
 - 커밋 4c66fc0 에서 4개 잡 모두 통과: 백엔드(build·test·커버리지 기준), MSSQL(Category=MsSql 11개, 건너뜀 0), 웹(lint·typecheck·vitest·build·Playwright 13), windows(WinForms 빌드·단말 테스트·화면 캡처 2장).
@@ -128,7 +130,7 @@ AS-IS 의 기록률·미분류는 AS_IS.md 기준값(55 %/45 %)에 맞춰 보정
 | WinForms 실기 확인(터치·스캐너·배치) | 리눅스 환경 | windows CI 캡처만 |
 | 운영 인증(OIDC) | 사내 IdP 없음, 시크릿 금지 | 데모 로그인 + 설정 자리 |
 | 가상 ERP 인증 | 시크릿 없이 실행 조건 | 제안만 |
-| LLM 연동 | 외부 AI API 금지 | 자리·안전장치 설계([AI.md](docs/AI.md)) |
+| LLM 연동 | 외부 AI API 금지 | 자리·안전장치 설계([AI.md](docs/AI.md)), 조회 도구는 MCP 서버로 구현(B-3, [MCP.md](docs/MCP.md)) — 모델 정답률은 미측정 |
 | 업데이트 런처·MSIX·코드 서명 | 인증서·공장 PC 권한 없음 | 설계만([TERMINAL_DEPLOYMENT.md](docs/TERMINAL_DEPLOYMENT.md)) |
 | compose 의 web 서비스 실행 확인 | Docker Hub 429(node 이미지) | 미확인 |
 | 디스패처 다중 인스턴스 | 가상 공장 규모에 불필요 | 1 인스턴스 전제 문서화 |
@@ -147,6 +149,7 @@ AS-IS 의 기록률·미분류는 AS_IS.md 기준값(55 %/45 %)에 맞춰 보정
 9. API dll 직접 실행 시 ContentRoot 설정, 데모에 가상 ERP 연동 포함 확인.
 10. 인사이트 웹 카드, 원인 후보 다변량 분석(표본이 충분해지면).
 11. APS(TODO B-2, [APS](docs/APS.md)) 후속: 설비-레시피 호환표를 기준정보로 추가(없으면 화면 제안에서 솔버 이득이 나오지 않음), 웹 제안 화면(반장 승인 → 트랙인), 시드 여러 개·결정적 시간 한도별 해 품질 곡선, 실제 도착 패턴(트레이 이력 `LoadedAt`)으로 로트 도착 여부 확인 — 균등 도착이면 규칙(장기 대기 예약)으로 충분.
+12. MCP(TODO B-3, [MCP](docs/MCP.md)) 후속: 클라이언트 쪽 최종 답에도 같은 근거 검사(`InsightGuard`) 적용, 사내 IdP 에서 읽기 전용 scope 발급·갱신, 예시 질의 10개를 평가 세트로 실제 모델 정답률 측정(외부 API 허용 시), 셀 추적에 등급 판정 사유 추가.
 
 ## 6. 사용자가 할 일
 - [ ] **공개 데모 배포(선택)**: [docs/DEMO.md](docs/DEMO.md#공개-데모읽기-전용와-배포-준비물) 표대로 호스팅을 고르고 `READ_ONLY=true`, `WEB_ORIGIN`, `PUBLIC_API_URL`을 넣어 `docker compose up -d --build` → 하루 한 번 `--force-recreate mes` 예약 → README 에 주소 추가. 계정·결제가 필요해 에이전트가 하지 않음.

@@ -4,7 +4,7 @@
 > 환경 준비: `scripts/dev-env.sh` (dotnet 8 SDK 경로, MSSQL 컨테이너) 참고.
 
 ## 다음에 할 것
-- [TODO_PROMPT.md](TODO_PROMPT.md) 권장 순서: A-1~A-4(끝) → B-1(끝) → B-2(끝) → **B-3 MCP 서버** → B-4·B-5. 다듬기(경계 사례·성능·문서)는 각 항목에서 만나는 대로.
+- [TODO_PROMPT.md](TODO_PROMPT.md) 권장 순서: A-1~A-4(끝) → B-1(끝) → B-2(끝) → B-3(끝) → **B-4 예지보전** → B-5. 다듬기(경계 사례·성능·문서)는 각 항목에서 만나는 대로.
 
 ## 끝난 것
 | 단계 | 내용 | 해결한 AS-IS 문제 | 커밋 |
@@ -61,6 +61,7 @@
 | A-4 | docs/career/ONE_PAGER.md(문제 5·ADR 5·결과 6·기술·링크) → `scripts/one-pager.sh`(pandoc → Playwright PDF, 1쪽 아니면 실패) → ONE_PAGER.pdf/png. 결과 목록 숫자 검사(README 테스트를 Theory 로 일반화). 경력 문서·report 의 낡은 숫자 정정(역추적 0.63 → 0.8 ms, 리콜 6.8 → 28.0 ms, 345만 → 346만, 커버리지 90.9·96.2 → 90.5·97.4 %, 테스트 수 544) | (요약 1장) | d9f511c |
 | B-1 | 공정능력(Cp·Cpk 군내 R̄/d2, Pp·Ppk 전체 s, 단측 규격, 표본 부족·비정규·부분군 사이 변동 경고) + Anderson-Darling(NIST 식, erfc 직접 구현) — NIST 예제·scipy 기대값 일치 테스트. 규격 = 유효 그레이딩 기준의 합격 경계. `GET spc/charts/{code}/capability`, 웹 Cpk 카드·히스토그램(규격선). PerfLab `spc-arl`: 실제 SpcMonitor 로 규칙 조합 5 × n 3 × 이동 5 ARL(이론값 검증 테스트), 표·교환 곡선 SVG. docs/QUALITY_SPC.md. e2e 간헐 실패(작업지시 완료) 원인 수정 | AS-06·AS-13 보강 | b26c90a |
 | B-2 | APS 미니: 문제·검증기·지표·규칙 디스패처 3종(선착순 / 빈 설비 우선 / 장기 대기 예약 2 h)은 도메인(`Mes.Domain/Planning`), CP-SAT(OR-Tools 9.15, 결정적 시간 한도·작업자 1·시드 고정, 기준선 힌트·나빠지면 기준선)는 별도 `Mes.Aps`. 롤링(교대마다) 30일 시뮬레이션 비교 PerfLab `aps`. `GET aps/proposal` 제안 전용(변경 추적 0 테스트 + 아키텍처 테스트 2개). docs/APS.md | AS-02·OEE 성능 손실 | eb063b8 |
+| B-3 | MES 조회용 MCP 서버 `Mes.Mcp`(stdio, 공식 SDK `ModelContextProtocol.Core` 2.4.1): 도구 6개(셀 역추적·NG 급증/원인 후보·비가동 파레토·OEE·SPC 권고·일일 리포트) 전부 readOnly, API 를 GET 으로만 호출. 읽기 전용 토큰(데모 로그인 `readOnly`, scope=mes.read — API 가 GET 외 403) + 시작 시 토큰 조건 검사. 응답 문장마다 근거, `InsightGuard` 로 검사 후 내보냄. 예시 질의 10개 문서와 일치 테스트. docs/MCP.md, AI.md 구현 범위 | AS-01·AS-06 | (커밋 후 기록) |
 | 5 | ROI.md + Mes.BusinessCase(계산 코드·테스트 11개). 문서 표 = 코드 출력 강제 테스트, 민감도 표 | (효과 정의) | |
 
 ## 판단 기록
@@ -255,3 +256,9 @@
 - [B-2] 처음 시나리오(레시피 트레이마다 균등 추첨)에서 CP-SAT 가 빈 설비 우선과 같은 답 → 숫자를 키우려고 바꾼 게 아니라 "어떤 조건에서 이기는가"를 확인하려고 P60 을 로트 도착·긴급 납기로 바꾼 시나리오를 추가하고, 균등 시나리오 결과(이득 없음)를 APS.md 에 그대로 남김.
 - [B-2] 최적성 간격(중앙값 77.6 %)은 지연 하한이 약해서 큰 것이지 해가 그만큼 나쁘다는 뜻이 아님 — 품질 판단은 기준선 대비로. 최적 증명 0회도 그대로 기록.
 - [B-2] ApsService 가 처음엔 `CurrentTrayId`(시작 때만 채워짐)로 대기 트레이를 찾아 0건 → 대기 셀의 `TrayLoads(UnloadedAt null)`로 바꿈. 실제 데이터에는 설비-레시피 호환 기준정보가 없어 전부 호환으로 보고, 그 가정을 응답 `assumptions` 에 실음.
+- [B-3] MCP 서버가 DB 를 직접 읽지 않고 REST API 를 GET 으로 부르게 함 — 인증·권한·조회 기간 제한·로그가 화면과 똑같이 적용되고, 숫자를 MCP 쪽에서 다시 계산하지 않아 화면과 값이 갈라질 일이 없음. 대가로 API 가 떠 있어야 함.
+- [B-3] "ViewDashboard 권한 토큰만 받는다"를 역할 검사만으로 하면, 모든 역할이 ViewDashboard 와 함께 쓰기 권한도 가지고 있어(품질 = 홀드, 반장 = 작업지시) 사람 토큰을 그대로 도구에 넘기게 됨 → API 에 읽기 전용 scope(mes.read)를 새로 두고, 그 토큰은 역할과 상관없이 GET 외 403. MCP 는 이 scope + ViewDashboard 역할 + 만료 전만 받음. 서명 검증은 API 몫(서명 키를 MCP 프로세스에 두지 않음).
+- [B-3] SDK 는 호스팅 패키지(`ModelContextProtocol`)가 아니라 `ModelContextProtocol.Core` — 호스팅 쪽은 Microsoft.Extensions.Hosting.Abstractions 10.x 를 요구해 저장소의 Hosting 8.0.1 과 섞임. Core 만으로 `McpServer.Create` + stdio 전송을 직접 구성. Core 도 Logging.Abstractions 10.0.14 를 끌고 오지만 상위 호환이라 Api.Tests 전체 통과로 확인.
+- [B-3] 테스트는 실제 API(TestServer) + 실제 MCP 프로토콜(메모리 파이프 두 개 = stdio 와 같은 스트림 전송)로. 별도로 빌드된 실행 파일을 실제 stdio 로 띄워 initialize → tools/list → tools/call 을 한 번 확인(일반 토큰은 종료 코드 2, 읽기 전용 토큰은 도구 6개 readOnlyHint true).
+- [B-3] 예시 질의 10개의 "기대 도구 호출"은 외부 AI API 금지라 실제 모델로 재지 못함 → 미측정으로 표시하고, 문서 표의 도구 이름이 실제 도구와 같은지만 테스트로 고정. 쓰기 요청 예시(홀드 걸어줘)는 "호출 없음·거절"로 넣음.
+- [B-3] 아키텍처 테스트 첫 실행에서 내 주석의 "SendAsync" 글자가 금지 정규식에 걸림 → 주석 문구 변경(B-2 의 SaveChanges 주석과 같은 실수).

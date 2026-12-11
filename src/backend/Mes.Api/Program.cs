@@ -115,6 +115,7 @@ app.UseSwagger();
 app.UseSwaggerUI();
 app.UseAuthentication();
 app.UseMiddleware<DemoReadOnlyMiddleware>(); // 공개 데모(Mes:Demo:ReadOnly): 인증 뒤·권한 검사 앞
+app.UseMiddleware<ReadScopeMiddleware>();    // 읽기 전용 토큰(scope=mes.read, B-3): GET 만
 app.UseAuthorization();
 app.UseMiddleware<RequestMetricsMiddleware>();
 app.MapGet("/", () => Results.Redirect("/swagger")).AllowAnonymous().ExcludeFromDescription();

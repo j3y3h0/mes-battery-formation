@@ -18,7 +18,7 @@ public class ArchitectureTests
     /// <summary>결정성이 필요한 소스(순수 라이브러리 + 같은 시드 재현이 핵심인 시뮬레이터).</summary>
     public static TheoryData<string> DeterministicSources => new()
     {
-        "Mes.Domain", "Mes.Application", "Mes.BusinessCase", "Mes.Terminal.Presentation", "Mes.Equipment.Simulator", "Mes.Aps",
+        "Mes.Domain", "Mes.Application", "Mes.BusinessCase", "Mes.Terminal.Presentation", "Mes.Equipment.Simulator", "Mes.Aps", "Mes.Mcp",
     };
 
     private static readonly string[] ForbiddenReferences =
@@ -93,6 +93,24 @@ public class ArchitectureTests
     /// B-2: APS 는 제안만 한다. 계획 코드(도메인 Planning·Mes.Aps·ApsService)는 저장·상태 변경을 하지 않고,
     /// Mes.Aps 는 영속 계층을 모른다. 실행 시 확인은 ApsServiceTests(변경 추적 0, 행 수 동일).
     /// </summary>
+    /// <summary>
+    /// TODO B-3: MCP 서버는 DB 를 직접 보지 않고(API 의 인증·권한을 그대로 타게) API 를 GET 으로만 부른다.
+    /// 쓰기 요청을 만들 코드 자체가 없어야 한다 — 토큰 scope(mes.read)와 별개로 두 겹.
+    /// </summary>
+    [Fact]
+    public void MCP_서버는_DB_를_직접_보지_않고_GET_외_HTTP_요청을_만들지_않는다()
+    {
+        var dir = Path.Combine(RepoRoot(), "src", "backend", "Mes.Mcp");
+        var csproj = File.ReadAllText(Path.Combine(dir, "Mes.Mcp.csproj"));
+        Assert.DoesNotContain("Mes.Infrastructure", csproj, StringComparison.Ordinal);
+        Assert.DoesNotContain("EntityFrameworkCore", csproj, StringComparison.Ordinal);
+        var writes = new Regex(@"\b(PostAsync|PutAsync|PatchAsync|DeleteAsync|SendAsync|PostAsJsonAsync|PutAsJsonAsync|PatchAsJsonAsync)\b|HttpMethod\.|IMesDbContext", RegexOptions.Compiled);
+        var files = Directory.EnumerateFiles(dir, "*.cs", SearchOption.AllDirectories)
+            .Where(f => !f.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}") && !f.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}")).ToList();
+        Assert.True(files.Count >= 4);
+        Assert.Empty(files.Where(f => writes.IsMatch(File.ReadAllText(f))).Select(f => Path.GetRelativePath(dir, f)));
+    }
+
     [Fact]
     public void APS_계획_코드는_상태를_바꾸지_않는다()
     {
