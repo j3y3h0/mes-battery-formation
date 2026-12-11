@@ -4,7 +4,7 @@
 > 환경 준비: `scripts/dev-env.sh` (dotnet 8 SDK 경로, MSSQL 컨테이너) 참고.
 
 ## 다음에 할 것
-- 17단계 마무리: Application 서비스별 테스트 보강(레시피·비가동·알람·OEE·SPC·감사·실적 수정) → 18단계 가상 PLC
+- 18단계: 가상 PLC(설비 상태 머신, 충방전 곡선, Modbus TCP 서버, docs/PLC_MAP.md)
 
 ## 끝난 것
 | 단계 | 내용 | 해결한 AS-IS 문제 | 커밋 |
@@ -59,3 +59,5 @@
 - [17] 아키텍처 테스트가 Application 의 Guid.NewGuid() 를 잡아냄 → GuidIdGenerator 를 Infrastructure 로 이동. 규칙이 실제로 작동함을 확인.
 - [17] 충방전기는 TrayLoaded 가 아니라 StartPermit(인터록) 경로로만 공정을 시작. 디개싱(범위 밖 공용 설비)은 에이징 완료 시 이력만 자동 기록.
 - [17] 생산 카운트(OEE)는 트레이 1개 = 1 단위. 이상 사이클타임은 설비 사이클 ÷ 베이 수(충방전기 6.5h/8).
+- [17] 정보 등급 알람도 원인 알람 30초 창 안이면 자식으로 묶인다(도메인 규칙 그대로). 테스트 기대를 도메인에 맞춤.
+- [17] EF 는 Guid 키가 기본값(Guid.Empty)이면 자동 생성 → 운영 코드는 IIdGenerator 로 항상 명시. 테스트에서 발견.
