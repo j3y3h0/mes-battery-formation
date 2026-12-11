@@ -29,5 +29,7 @@
     <!-- OPC UA (21단계). OPC Foundation 스택: Core 는 비회원 GPL-2.0(회원 RCL), Server/Client 래퍼는 MIT. Mes.Equipment.OpcUa 에만 격리. CREDITS.md 참고 -->
     <PackageVersion Include="OPCFoundation.NetStandard.Opc.Ua.Server" Version="1.5.374.126" />
     <PackageVersion Include="OPCFoundation.NetStandard.Opc.Ua.Client" Version="1.5.374.126" />
+    <!-- APS(TODO B-2): Google OR-Tools CP-SAT. Apache-2.0, net8.0 대상 포함. Mes.Aps 에만 격리(네이티브 런타임). CREDITS.md 참고 -->
+    <PackageVersion Include="Google.OrTools" Version="9.15.6755" />
   </ItemGroup>
 </Project>

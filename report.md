@@ -75,29 +75,31 @@ AS-IS 의 기록률·미분류는 AS_IS.md 기준값(55 %/45 %)에 맞춰 보정
 
 ## 3. 테스트·커버리지·성능
 
-### 테스트(41단계 뒤 다듬기·A-1~A-4·B-1 반영해 2026-12-11 재실행, 전부 통과, 빌드 경고 0)
+### 테스트(41단계 뒤 다듬기·A-1~A-4·B-1·B-2 반영해 2026-12-11 재실행, 전부 통과, 빌드 경고 0)
 | 프로젝트 | 테스트 |
 |---|---:|
-| Mes.Domain.Tests | 247 |
-| Mes.Application.Tests | 69 |
+| Mes.Domain.Tests | 255 |
+| Mes.Application.Tests | 71 |
 | Mes.Terminal.Tests | 68 |
 | Mes.Collector.Tests | 38 |
 | Mes.Simulator.Tests | 30 |
 | Mes.BusinessCase.Tests | 26 |
 | Mes.Erp.Tests | 21 |
-| Mes.Architecture.Tests | 22 |
+| Mes.Architecture.Tests | 27 |
 | Mes.Infrastructure.Tests(MSSQL 11 포함) | 17 |
-| Mes.Api.Tests | 19 |
-| **.NET 합계** | **557** |
+| Mes.Api.Tests | 20 |
+| Mes.Aps.Tests | 4 |
+| **.NET 합계** | **577** |
 | 웹 Vitest / Playwright E2E | 23 / 13 |
 
 ### 커버리지(coverlet, 테스트 프로젝트 간 라인 합집합, Release, MSSQL 포함, EF 마이그레이션 제외, 2026-12-11 재측정)
 | 어셈블리 | 라인 | 분기 |
 |---|---:|---:|
-| **Mes.Domain** | **90.3 %** | 81.8 % |
-| **Mes.Application** | **97.4 %** | 84.5 % |
-| Mes.Infrastructure | 98.0 % | 90.7 % |
-| Mes.Api | 88.9 % | 68.3 % |
+| **Mes.Domain** | **90.9 %** | 82.9 % |
+| **Mes.Application** | **97.4 %** | 84.4 % |
+| Mes.Infrastructure | 98.2 % | 90.7 % |
+| Mes.Api | 89.0 % | 68.3 % |
+| Mes.Aps | 92.7 % | 79.1 % |
 | Mes.Collector | 81.8 % | 71.6 % |
 | Mes.Terminal.Presentation | 93.7 % | 86.6 % |
 
@@ -144,6 +146,7 @@ AS-IS 의 기록률·미분류는 AS_IS.md 기준값(55 %/45 %)에 맞춰 보정
 8. 카탈로그 밖 버전 설치 집계. (수집기 requeue 잠금 파일은 41단계 뒤 다듬기에서 구현 — progress.md 판단 기록 [다듬기-장애])
 9. API dll 직접 실행 시 ContentRoot 설정, 데모에 가상 ERP 연동 포함 확인.
 10. 인사이트 웹 카드, 원인 후보 다변량 분석(표본이 충분해지면).
+11. APS(TODO B-2, [APS](docs/APS.md)) 후속: 설비-레시피 호환표를 기준정보로 추가(없으면 화면 제안에서 솔버 이득이 나오지 않음), 웹 제안 화면(반장 승인 → 트랙인), 시드 여러 개·결정적 시간 한도별 해 품질 곡선, 실제 도착 패턴(트레이 이력 `LoadedAt`)으로 로트 도착 여부 확인 — 균등 도착이면 규칙(장기 대기 예약)으로 충분.
 
 ## 6. 사용자가 할 일
 - [ ] **공개 데모 배포(선택)**: [docs/DEMO.md](docs/DEMO.md#공개-데모읽기-전용와-배포-준비물) 표대로 호스팅을 고르고 `READ_ONLY=true`, `WEB_ORIGIN`, `PUBLIC_API_URL`을 넣어 `docker compose up -d --build` → 하루 한 번 `--force-recreate mes` 예약 → README 에 주소 추가. 계정·결제가 필요해 에이전트가 하지 않음.

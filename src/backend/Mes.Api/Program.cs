@@ -26,6 +26,7 @@ var connection = cfg["Mes:Database:ConnectionString"] ?? Environment.GetEnvironm
 
 builder.Services.AddSingleton<IClock>(SystemClock.Instance);
 builder.Services.AddMesCore(provider, connection);
+builder.Services.AddSingleton<Mes.Domain.Planning.IApsPlanner>(new Mes.Aps.CpSatPlanner(builder.Configuration.GetValue("Mes:Aps:MaxDeterministicTime", 1.0)));
 builder.Services.AddSingleton<IRealtimeNotifier, SignalRNotifier>();
 builder.Services.AddSignalR();
 builder.AddMesAuth();

@@ -18,6 +18,8 @@
 | **OPCFoundation.NetStandard.Opc.Ua.Server / .Client** | OPC UA 서버·클라이언트(21단계) | MIT (패키지 메타데이터) |
 | **OPCFoundation.NetStandard.Opc.Ua.Core** 외 의존 패키지 | OPC UA 스택 | **OPC Foundation 비회원 GPL-2.0 / 회원 RCL** — `Mes.Equipment.OpcUa` 에만 격리(아키텍처 테스트로 강제). 배포 시 검토 필요 |
 | Newtonsoft.Json (OPC UA 의존) | JSON | MIT |
+| **Google.OrTools** (+ 플랫폼별 `Google.OrTools.runtime.*` 네이티브) | APS 배정 최적화 CP-SAT 솔버(TODO B-2) — `Mes.Aps` 에만 격리(아키텍처 테스트로 강제) | Apache-2.0 |
+| Google.Protobuf (OR-Tools 의존) | 솔버 모델 직렬화 | BSD-3-Clause |
 
 ## 데모 컨테이너 기반 이미지(34단계, 저장소에 포함하지 않고 실행 시 내려받음)
 

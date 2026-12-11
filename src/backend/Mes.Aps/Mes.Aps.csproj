@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- TODO B-2: 충방전기 배정 최적화(CP-SAT). 문제·검증·기준선은 Mes.Domain/Planning(순수), 여기는 솔버와 시뮬레이션만. -->
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <RootNamespace>Mes.Aps</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../Mes.Domain/Mes.Domain.csproj" />
+    <PackageReference Include="Google.OrTools" />
+  </ItemGroup>
+</Project>

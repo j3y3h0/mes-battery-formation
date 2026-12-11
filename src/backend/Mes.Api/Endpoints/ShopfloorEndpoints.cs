@@ -133,6 +133,10 @@ public static class ShopfloorEndpoints
         oee.MapGet("/window", (OeeService s, DateTimeOffset from, DateTimeOffset to, CancellationToken ct) =>
             s.ForWindowAsync($"{from:O}~{to:O}", new Interval(from, to), ct));
 
+        // APS 제안(B-2): 조회 전용 — 계획을 돌려줄 뿐 상태를 바꾸지 않는다(적용은 단말 트랙인)
+        v.MapGet("/aps/proposal", (Mes.Application.Planning.ApsService s, CancellationToken ct) => s.ProposeAsync(ct))
+            .WithTags("APS").RequirePermission(Permission.ViewDashboard);
+
         var spc = v.MapGroup("/spc").WithTags("SPC").RequirePermission(Permission.ViewDashboard);
         spc.MapGet("/characteristics", (SpcService s, CancellationToken ct) => s.GetCharacteristicsAsync(ct));
         spc.MapGet("/charts/{code}", (string code, SpcService s, int? last, CancellationToken ct) => s.GetChartAsync(code, last ?? 100, ct));

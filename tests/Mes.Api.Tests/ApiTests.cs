@@ -173,6 +173,25 @@ public class ApiTests : IDisposable
     }
 
     [Fact]
+    public async Task APS_제안은_조회_권한으로_받고_CP_SAT_가_대기_트레이를_배정한다()
+    {
+        var wo = await NewErpWorkOrderAsync("PO-APS1");
+        var sv = await _f.ClientAs("sv.choi");
+        await sv.PostAsync($"/api/v1/work-orders/{wo}/release", null);
+        var op = await _f.ClientAs("op.park");
+        foreach (var t in new[] { "T0701", "T0702" })
+            Assert.Equal(HttpStatusCode.OK, (await op.PostAsJsonAsync("/api/v1/trays",
+                new { trayId = t, workOrderNo = wo, cellIds = Enumerable.Range(1, 4).Select(i => $"CF12612{t[3..]}{i:D6}").ToList() })).StatusCode);
+
+        var r = await sv.GetAsync("/api/v1/aps/proposal");
+        Assert.Equal(HttpStatusCode.OK, r.StatusCode);
+        var body = await r.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Equal(["T0701", "T0702"], body.GetProperty("lines").EnumerateArray().Select(l => l.GetProperty("trayId").GetString()).Order());
+        Assert.StartsWith("CP-SAT", body.GetProperty("note").GetString(), StringComparison.Ordinal);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await _f.CreateClient().GetAsync("/api/v1/aps/proposal")).StatusCode);
+    }
+
+    [Fact]
     public async Task 작업지시부터_화성시작까지_HTTP만으로_흐르고_감사에_개인계정이_남는다()
     {
         var wo = await NewErpWorkOrderAsync();
