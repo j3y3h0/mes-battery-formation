@@ -147,14 +147,14 @@ internal sealed class StationForm : Form, IStationView
             : m.Alarms.Select(a =>
             {
                 // 줄 = [알람 글자(남는 폭, 넘치면 …)][확인 버튼]. 폭은 목록이 맞춘다(Ui.FitWidth).
-                var row = new Panel { Height = 48, Margin = new Padding(0, 2, 0, 2) };
+                var row = new Panel { Height = 68, Margin = new Padding(0, 2, 0, 2) }; // 두 줄까지: 치명 알람 설명이 … 로 사라지지 않게
                 var text = Line($"{a.Since}  {a.Text}", a.Tone);
                 text.Dock = DockStyle.Fill;
                 text.Margin = Padding.Empty;
                 row.Controls.Add(text);
                 if (a.CanAcknowledge)
                 {
-                    var b = Ui.BigButton("확인", async (_, _) => { if (Presenter is not null) await Presenter.AcknowledgeAsync(a.Id); }, 110, 48);
+                    var b = Ui.BigButton("확인", async (_, _) => { if (Presenter is not null) await Presenter.AcknowledgeAsync(a.Id); }, 110, 68);
                     b.Name = $"Ack_{a.Id:N}";
                     b.Dock = DockStyle.Right;
                     b.Margin = Padding.Empty;
@@ -167,7 +167,7 @@ internal sealed class StationForm : Form, IStationView
             ? new Control[] { Line("✔ 사유 입력 대기 없음", Tone.Neutral) }
             : m.Downtime.Select(d =>
             {
-                var b = Ui.BigButton((d.Selected ? "● " : "○ ") + d.Text, (_, _) => Presenter?.SelectDowntime(d.Id), 300, 56);
+                var b = Ui.BigButton((d.Selected ? "● " : "○ ") + d.Text, (_, _) => Presenter?.SelectDowntime(d.Id), 300, 68); // 두 줄까지(기한 지남 표시가 보이게)
                 b.Font = Ui.Body;
                 b.AutoEllipsis = true;
                 b.TextAlign = ContentAlignment.MiddleLeft;
