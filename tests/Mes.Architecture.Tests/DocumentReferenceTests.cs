@@ -70,4 +70,34 @@ public class DocumentReferenceTests
         Assert.True(checkedLinks > 100, $"검사한 링크가 너무 적음: {checkedLinks}");
         Assert.True(broken.Count == 0, "깨진 링크:\n" + string.Join("\n", broken));
     }
+
+    /// <summary>
+    /// TODO A-1: README '핵심 숫자'의 모든 숫자는 그 줄이 링크한 원 문서에 글자 그대로 있어야 한다
+    /// (문서가 바뀌면 README 가 낡은 숫자를 계속 자랑하지 않게).
+    /// </summary>
+    [Fact]
+    public void README_핵심_숫자는_링크한_원_문서에_글자_그대로_있다()
+    {
+        var readme = File.ReadAllText(Path.Combine(Root, "README.md"));
+        var section = Regex.Match(readme, @"^## 핵심 숫자\s*\n(?<body>.*?)(?=^## )", RegexOptions.Multiline | RegexOptions.Singleline);
+        Assert.True(section.Success, "README 에 '## 핵심 숫자' 섹션이 없음");
+        var items = section.Groups["body"].Value.Split('\n').Where(l => l.StartsWith("- ", StringComparison.Ordinal)).ToList();
+        Assert.InRange(items.Count, 3, 5);
+        var problems = new List<string>();
+        foreach (var item in items)
+        {
+            var links = Regex.Matches(item, @"\]\(([^)#\s]+\.md)(?:#[^)]*)?\)").Select(m => m.Groups[1].Value).ToList();
+            if (links.Count == 0)
+            {
+                problems.Add($"출처 링크 없음: {item}");
+                continue;
+            }
+            if (!Regex.IsMatch(item, "실측|가정|시뮬레이션|테스트")) problems.Add($"출처 종류(실측/가정/시뮬레이션/테스트) 표시 없음: {item}");
+            var sources = string.Concat(links.Select(l => File.ReadAllText(Path.Combine(Root, l))));
+            var claim = Regex.Replace(item, @"\[[^\]]*\]\([^)]*\)", ""); // 링크 글자(§3 등)는 숫자 주장이 아님
+            foreach (var n in Regex.Matches(claim, @"\d+(?:[.,]\d+)*").Select(m => m.Value).Distinct())
+                if (!sources.Contains(n, StringComparison.Ordinal)) problems.Add($"'{n}' 이 {string.Join(", ", links)} 에 없음: {item}");
+        }
+        Assert.True(problems.Count == 0, string.Join("\n", problems));
+    }
 }

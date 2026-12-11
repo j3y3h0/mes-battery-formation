@@ -1,17 +1,43 @@
 # 2차전지 화성(Formation) 공장 MES 현대화 — 개인 포트폴리오 프로젝트
 
-```bash
-scripts/demo.sh            # 가상 PLC → 수집기 → MES API → 웹 (.NET 8 SDK + Node 20+, 옵션: --seed 34 --speed 60 --no-web)
-```
-웹 http://localhost:3000 에 `sv.choi`(반장)·`op.park`(작업자)·`qa.lee`(품질)·`admin.it`(관리자)로 로그인, API http://localhost:5000/swagger.
-Docker 만 있으면 `docker compose up --build`. 자세히: [docs/DEMO.md](docs/DEMO.md)
+가상 2차전지 **화성 공장의 MES**를 처음부터 다시 만들었습니다. 데이터는 **가상 PLC(Modbus TCP / OPC UA) → 수집기 → .NET 8 MES → 웹·현장 단말** 순서로 흐릅니다. 출발점은 레거시(WinForms + 저장 프로시저 + 수기 엑셀)의 **AS-IS 문제 13개**([AS_IS](docs/business/AS_IS.md))입니다.
 
 > **개인 프로젝트 / 가상 공장.** 실제 회사·실제 데이터가 아니다. 모든 수치는 측정값·가정값·시뮬레이션 값 중 무엇인지 출처를 표시한다.
 
 [![CI](https://github.com/j3y3h0/mes-battery-formation/actions/workflows/ci.yml/badge.svg)](https://github.com/j3y3h0/mes-battery-formation/actions/workflows/ci.yml)
-CI([.github/workflows/ci.yml](.github/workflows/ci.yml), 시크릿 없음): 백엔드 build/test + 커버리지 기준(Domain·Application 80 %) · MSSQL 통합 테스트(실행마다 임시 비밀번호) · 웹 lint/typecheck/test/build/Playwright · windows 에서 WinForms 빌드 + 단말 화면 캡처 산출물.
 
-(초안 — 단계별로 채워 나간다. 진행 상황은 [progress.md](progress.md))
+## 핵심 숫자
+- 셀 역추적 **213 ms → 0.8 ms**(실측, 90일 346만 행 규모의 합성 이력, 인덱스 하나) — [perf/TRACE_QUERY](docs/perf/TRACE_QUERY.md)
+- 측정값 적재(MSSQL) EF **11,445 pts/s → SqlBulkCopy 89,581 pts/s**(실측) — [perf/MEASUREMENT_INGEST](docs/perf/MEASUREMENT_INGEST.md)
+- 통신·MES 장애 중에도 설비 데이터 유실 **0**(장애 재현 테스트: 디스크 버퍼·ACK·멱등 키) — [ARCHITECTURE](docs/ARCHITECTURE.md) · [RUNBOOK](docs/ops/RUNBOOK.md)
+- 레거시 등급 판정 Parallel Run **10,016셀**: 불일치 121건을 모두 설명했고, 설명 안 된 불일치 **0**(시뮬레이션) — [MIGRATION](docs/MIGRATION.md)
+- .NET 테스트 **539개** 통과, 커버리지 Domain **90.5 %**·Application **97.4 %**(실측) — [report](report.md)
+
+## 실행
+```bash
+scripts/demo.sh   # 가상 PLC → 수집기 → MES API → 웹
+```
+- 필요한 것: .NET 8 SDK, Node 20+. 옵션: `--seed 34 --speed 60 --no-web`
+- 웹: http://localhost:3000
+  - 로그인 계정: `sv.choi`(반장), `op.park`(작업자), `qa.lee`(품질), `admin.it`(관리자)
+- API: http://localhost:5000/swagger
+- Docker만 있으면 `docker compose up --build`로 실행할 수 있습니다.
+- 자세한 내용: [docs/DEMO.md](docs/DEMO.md)
+
+<img src="docs/screenshots/desktop/02-dashboard.png" alt="현황판: 설비 상태·알람·실적이 실시간으로 갱신된다" width="760">
+
+## 30초 안에 볼 것
+| 화면 | 문서 | 코드 |
+|---|---|---|
+| [현황판](docs/screenshots/desktop/02-dashboard.png) | [AS_IS — 문제 13개와 지표](docs/business/AS_IS.md) | [수집기 디스크 버퍼](src/backend/Mes.Collector/Reliability/DiskBufferSink.cs) + [장애 재현 테스트](tests/Mes.Collector.Tests/ReliabilityTests.cs) |
+| [셀 역추적](docs/screenshots/desktop/05-trace.png) | [DECISIONS — ADR 17개](docs/DECISIONS.md) | [레시피 인터록](src/backend/Mes.Domain/Interlock/RecipeInterlock.cs) |
+| [현장 단말(WinForms)](docs/screenshots/terminal/station.png) | [MIGRATION — 레거시 SP 전환](docs/MIGRATION.md) | [ERP 아웃박스 디스패처](src/backend/Mes.Application/Integration/OutboxDispatcher.cs) |
+
+CI([.github/workflows/ci.yml](.github/workflows/ci.yml))는 시크릿 없이 네 가지를 돌립니다.
+- 백엔드: build·test와 커버리지 기준(Domain·Application 80 %)
+- MSSQL 통합 테스트: 실행마다 임시 비밀번호를 만듭니다
+- 웹: lint·typecheck·test·build·Playwright
+- windows: WinForms 빌드와 단말 화면 캡처 산출물
 
 ## 구성
 ```
@@ -31,6 +57,7 @@ CI([.github/workflows/ci.yml](.github/workflows/ci.yml), 시크릿 없음): 백�
 | 데이터·성능·전환 | [MEASUREMENT_INGEST](docs/perf/MEASUREMENT_INGEST.md) · [TRACE_QUERY](docs/perf/TRACE_QUERY.md) · [PARTITIONING](docs/db/PARTITIONING.md) · [MIGRATION](docs/MIGRATION.md) |
 | 운영 | [OBSERVABILITY](docs/ops/OBSERVABILITY.md) · [RUNBOOK](docs/ops/RUNBOOK.md) · [DEMO](docs/DEMO.md) |
 | 인사이트·AI | [AI](docs/AI.md) |
+| 진행 기록·결과 | [progress](progress.md)(단계별 기록·판단 근거) · [report](report.md)(최종 보고) · [TODO_PROMPT](TODO_PROMPT.md)(다음 작업) |
 
 ## 저장소 구조
 | 경로 | 설명 |

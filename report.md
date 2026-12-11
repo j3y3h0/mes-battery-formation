@@ -75,31 +75,31 @@ AS-IS 의 기록률·미분류는 AS_IS.md 기준값(55 %/45 %)에 맞춰 보정
 
 ## 3. 테스트·커버리지·성능
 
-### 테스트(41단계 실행, 전부 통과, 빌드 경고 0)
+### 테스트(41단계 뒤 다듬기·A-1 반영해 2026-12-11 재실행, 전부 통과, 빌드 경고 0)
 | 프로젝트 | 테스트 |
 |---|---:|
 | Mes.Domain.Tests | 239 |
 | Mes.Application.Tests | 68 |
-| Mes.Terminal.Tests | 65 |
-| Mes.Collector.Tests | 34 |
+| Mes.Terminal.Tests | 68 |
+| Mes.Collector.Tests | 38 |
 | Mes.Simulator.Tests | 30 |
 | Mes.BusinessCase.Tests | 22 |
 | Mes.Erp.Tests | 21 |
-| Mes.Architecture.Tests | 19 |
+| Mes.Architecture.Tests | 20 |
 | Mes.Infrastructure.Tests(MSSQL 11 포함) | 17 |
 | Mes.Api.Tests | 16 |
-| **.NET 합계** | **531** |
+| **.NET 합계** | **539** |
 | 웹 Vitest / Playwright E2E | 20 / 13 |
 
-### 커버리지(coverlet, 테스트 프로젝트 간 라인 합집합, Release, MSSQL 포함, EF 마이그레이션 제외)
+### 커버리지(coverlet, 테스트 프로젝트 간 라인 합집합, Release, MSSQL 포함, EF 마이그레이션 제외, 2026-12-11 재측정)
 | 어셈블리 | 라인 | 분기 |
 |---|---:|---:|
 | **Mes.Domain** | **90.5 %** | 81.8 % |
 | **Mes.Application** | **97.4 %** | 84.3 % |
 | Mes.Infrastructure | 98.0 % | 90.7 % |
 | Mes.Api | 88.4 % | 66.1 % |
-| Mes.Collector | 81.8 % | 74.4 % |
-| Mes.Terminal.Presentation | 93.7 % | 86.4 % |
+| Mes.Collector | 81.8 % | 71.6 % |
+| Mes.Terminal.Presentation | 93.7 % | 86.6 % |
 
 기준(Domain·Application ≥ 80 %)은 CI 에서 `scripts/coverage.py` 가 검사한다.
 

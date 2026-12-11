@@ -75,6 +75,11 @@ Mes.WinForms.exe --demo --capture docs/screenshots/terminal/station.png
 ```
 화면을 PNG로 저장하고 종료한다(CI용).
 
+아래는 windows CI(716f914)가 만든 캡처다. 차단 화면은 `--as-version 0.9.0` 으로 띄웠다.
+
+![단말 작업 화면](screenshots/terminal/station.png)
+![업데이트 필요 차단 화면](screenshots/terminal/blocked.png)
+
 ```bash
 Mes.WinForms.exe --api http://localhost:5000 --equipment CHG-03
 ```
