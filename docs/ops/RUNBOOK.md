@@ -71,6 +71,8 @@
     ```bash
     dotnet Mes.Collector.dll config/collector.F1.json --requeue-dead
     ```
+  - 수집기가 아직 돌고 있으면 종료 코드 75와 함께 거부됩니다. 실행 중인 수집기가 `버퍼/state/collector.lock`을 독점으로 잡고 있어서, 두 프로세스가 같은 버퍼 순번 파일을 만들 수 없습니다. 같은 버퍼로 수집기를 두 개 띄워도 두 번째가 75로 끝납니다.
+  - 프로세스가 죽으면 OS가 잠금을 풉니다. `collector.lock` 파일이 남아 있어도 지우지 않아도 됩니다.
   - 수집기를 재시작합니다.
 
 **복구 확인**
@@ -89,6 +91,7 @@
 | 수집기 프로세스가 죽은 뒤 재시작 | `ReliabilityTests.수집기_프로세스가_죽어도_버퍼의_이벤트는_재시작후_전송된다` |
 | 재전송 중복 | `ReliabilityTests.전송_직후_삭제_전에_죽어_재전송돼도_MES가_중복으로_거른다` |
 | 실패 큐 격리와 재처리 | `ReliabilityTests.MES가_거절한_이벤트는_실패_큐로_빼고_뒤의_이벤트는_막지_않는다` |
+| 실행 중 수집기와 운영 명령의 버퍼 잠금 | `ReliabilityTests.수집기가_버퍼를_잡고_있으면_운영명령은_잠금을_얻지_못한다` |
 | `--status` 출력 | `ReliabilityTests.운영명령_status는_실패큐_사유와_설비를_보여준다` |
 | 배압 | `ReliabilityTests.버퍼가_가득_차면_수락을_거부해_설비_쪽으로_배압이_걸린다` |
 | 배압 시 ACK 보류 | `ReliabilityTests.배압이_걸리면_수집기는_ACK하지_않고_PLC는_결과를_붙들고_있다` |

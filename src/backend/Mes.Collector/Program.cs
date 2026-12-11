@@ -7,7 +7,7 @@ using Mes.Domain.Common;
 
 // 수집기(EAP, 19·20단계). 사용: dotnet run --project src/backend/Mes.Collector -- [설정 파일 경로] [--status | --requeue-dead]
 //   --status       : 버퍼 대기·실패 큐(사유 포함)·체크포인트 출력 후 종료(RUNBOOK '수집기 끊김')
-//   --requeue-dead : 실패 큐를 본 큐 뒤로 옮기고 종료. 실행 중인 수집기를 멈춘 뒤 실행(33단계)
+//   --requeue-dead : 실패 큐를 본 큐 뒤로 옮기고 종료. 수집기가 실행 중이면(버퍼 잠금) 75 로 거부
 // 흐름: 설비 폴링 → 디스크 버퍼(저장=수락, 설비 ACK) → 전송 루프(순서 보장, 실패 큐) → MES
 var command = args.FirstOrDefault(a => a.StartsWith("--", StringComparison.Ordinal));
 var positional = args.Where(a => !a.StartsWith("--", StringComparison.Ordinal)).ToArray();
@@ -19,6 +19,18 @@ var token = Environment.GetEnvironmentVariable("MES_COLLECTOR_TOKEN"); // 서비
 if (!string.IsNullOrEmpty(token)) http.DefaultRequestHeaders.Authorization = new("Bearer", token);
 var mes = new HttpMesGateway(http);
 var bufferDir = Environment.GetEnvironmentVariable("COLLECTOR_BUFFER_DIR") ?? cfg.BufferDirectory;
+if (command is not null and not "--status" and not "--requeue-dead")
+{
+    Console.Error.WriteLine($"알 수 없는 옵션 {command} (--status, --requeue-dead)");
+    return 64;
+}
+// 버퍼에 쓰는 실행(수집기 본체, --requeue-dead)은 버퍼 순번을 읽기 전에 독점 잠금을 잡는다. --status 는 읽기만 하므로 잠금 없이.
+using var bufferLock = command == "--status" ? null : CollectorOps.TryLockBuffer(bufferDir);
+if (command != "--status" && bufferLock is null)
+{
+    Console.Error.WriteLine($"다른 수집기 또는 운영 명령이 이 버퍼를 쓰는 중({CollectorOps.LockPath(bufferDir)}). 그 프로세스를 멈춘 뒤 다시 실행");
+    return 75; // EX_TEMPFAIL
+}
 var buffer = new DiskBufferSink(bufferDir, mes, new BufferOptions { MaxPending = cfg.MaxPending });
 if (command == "--status")
 {
@@ -29,11 +41,6 @@ if (command == "--requeue-dead")
 {
     Console.WriteLine($"requeued={await buffer.RequeueDeadLettersAsync(CancellationToken.None)}");
     return 0;
-}
-if (command is not null)
-{
-    Console.Error.WriteLine($"알 수 없는 옵션 {command} (--status, --requeue-dead)");
-    return 64;
 }
 var checkpoints = new FileCheckpointStore(CollectorOps.CheckpointPath(bufferDir));
 var seed = Environment.ProcessId; // 지터용(재현 불필요)

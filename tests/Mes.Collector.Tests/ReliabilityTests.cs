@@ -144,6 +144,32 @@ public class ReliabilityTests
         Assert.Equal(1, text.Split('\n').Count(l => l.StartsWith("  dead ", StringComparison.Ordinal)));
     }
 
+    /// <summary>다듬기(장애): 수집기가 도는 중에 --requeue-dead 를 돌리면 두 프로세스가 같은 순번 파일을 만들 수 있다. RUNBOOK 의 "멈추고 실행" 을 잠금으로 강제.</summary>
+    [Fact]
+    public void 수집기가_버퍼를_잡고_있으면_운영명령은_잠금을_얻지_못한다()
+    {
+        var dir = NewDir("lock");
+        using (var running = CollectorOps.TryLockBuffer(dir))
+        {
+            Assert.NotNull(running);
+            Assert.True(File.Exists(CollectorOps.LockPath(dir)));
+            Assert.Null(CollectorOps.TryLockBuffer(dir)); // 두 번째(운영 명령)는 실패
+        }
+        using var after = CollectorOps.TryLockBuffer(dir); // 수집기가 멈추면 다시 얻는다
+        Assert.NotNull(after);
+    }
+
+    [Fact]
+    public async Task 잠금_파일은_버퍼가_보낼_이벤트로_읽지_않는다()
+    {
+        var mes = new FakeMes();
+        var dir = NewDir("lockfile");
+        using var held = CollectorOps.TryLockBuffer(dir);
+        var buf = new DiskBufferSink(dir, mes, new BufferOptions());
+        Assert.Equal(0, buf.Pending);
+        Assert.Equal(0, await buf.DrainAsync(default));
+    }
+
     [Fact]
     public async Task 버퍼가_가득_차면_수락을_거부해_설비_쪽으로_배압이_걸린다()
     {

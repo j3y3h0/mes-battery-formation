@@ -4,7 +4,7 @@
 > 환경 준비: `scripts/dev-env.sh` (dotnet 8 SDK 경로, MSSQL 컨테이너) 참고.
 
 ## 다음에 할 것
-- 다듬기(41단계 이후): ① 화면 — windows CI 캡처에서 단말 목록·비가동·알람 줄 잘림, 차단 화면 하단 문구 잘림 수정 후 캡처 재확인 ② 경계 사례 ③ 장애 ④ 성능 ⑤ 문서. 범위 밖 아이디어는 report.md §5 에 제안만
+- 다듬기(41단계 이후): ① 화면 — 잘림 수정(544201d, e1a7ace) 후 windows CI 캡처 재확인 남음 ② 장애 — 수집기 버퍼 잠금 끝, 다음 후보 확인 ③ 경계 사례 ④ 성능 ⑤ 문서. 범위 밖 아이디어는 report.md §5 에 제안만
 
 ## 끝난 것
 | 단계 | 내용 | 해결한 AS-IS 문제 | 커밋 |
@@ -49,6 +49,8 @@
 | 39 | docs/AGENT_WORKFLOW.md: 사람/에이전트/자동 검사 역할 나눔, 단계 루프, 규칙→테스트 강제 표, 테스트가 에이전트 실수를 잡은 사례 14건, 환경 제약 우회, 사람이 확인할 것, 한계 | (작업 방식의 투명성) | 97456eb |
 | 40 | docs/career: PROJECT_SUMMARY(문제→해결→검증 표, 실측·시뮬레이션 출처 표시, 하지 않은 것), TRANSITION_STORY(옮겨 가는 것/새로 배운 것/모르는 것, 개인 경력은 `[ ]` 빈칸 — 지어내지 않음), INTERVIEW_QA(30문항, 답마다 근거). docs/blog 초안 8편 + 목차(게시하지 않음). 문서 참조 검사 대상에 career 문서 추가 | (경력 전환 자료) | b9ad1a4 |
 | 41 | 최종 점검: Release 빌드 경고 0, .NET 531 테스트(MSSQL 포함) 통과, 웹 lint/typecheck/test/build/e2e(37단계 실행 후 웹 변경 없음), 커버리지 Domain 90.5 %·Application 97.4 %, CI 4잡 통과(4c66fc0), 마크다운 상대 링크 전수 검사 테스트, report.md | (마무리) | f68c428 |
+| 다듬기-화면 | 단말 잘림 수정: 줄 폭을 목록 폭에 맞춤(FitWidth), AutoEllipsis, 알람 줄 Panel+확인 버튼, 캡처를 폼 전체 크기로 | (화면) | 544201d, e1a7ace |
+| 다듬기-장애 | 수집기 버퍼 독점 잠금(state/collector.lock): 실행 중 `--requeue-dead`·중복 수집기 종료 코드 75, RUNBOOK §1 갱신 | AS-12 보강(33단계 후속 과제) | |
 | 5 | ROI.md + Mes.BusinessCase(계산 코드·테스트 11개). 문서 표 = 코드 출력 강제 테스트, 민감도 표 | (효과 정의) | |
 
 ## 판단 기록
@@ -215,3 +217,4 @@
 - [41] coverage.runsettings 의 ExcludeByAttribute 에 CompilerGeneratedAttribute 를 넣었더니 async 상태 머신·람다가 통째로 빠져 Application 측정 대상이 2,007 → 562줄로 줄고 수치가 99 % 로 부풀었음 → 제외. '좋아 보이는 숫자'를 의심해서 잡음.
 - [41] 문서 링크 전수 검사를 테스트로: 마크다운 상대 링크(코드 블록 제외) 전부 존재 확인. report.md 없을 때 RUNBOOK·AGENT_WORKFLOW·career 의 링크 5개가 실패하는 것을 먼저 확인.
 - [41] windows CI 산출물 PNG 를 내려받아 처음으로 단말 화면을 봄 → 잘림 4곳. 테스트·빌드는 통과해도 화면은 봐야 안다(AGENT_WORKFLOW §7 의 사례). 다듬기 첫 항목으로.
+- [다듬기-장애] 33단계에서 미룬 requeue 잠금 파일: 실행 중 수집기가 `state/collector.lock` 을 FileShare.None 으로 잡고, `--requeue-dead`·두 번째 수집기는 잠금을 못 얻으면 종료 코드 75(EX_TEMPFAIL). 잠금은 버퍼 순번을 읽기(DiskBufferSink 생성) 전에 잡음 — 뒤에 잡으면 requeue 가 끝나기 전에 읽은 순번으로 충돌 가능. `--status` 는 읽기 전용이라 잠금 없이(장애 중에도 상태를 볼 수 있어야 함). 리눅스에서 프로세스 두 개로 실측: 실행 중 requeue 75, 두 번째 수집기 75, status 0, 멈춘 뒤 requeue 0. pid 파일 대신 OS 잠금을 쓴 이유: 프로세스가 죽으면 OS 가 풀어 줘서 '남은 잠금' 정리 절차가 필요 없음.
