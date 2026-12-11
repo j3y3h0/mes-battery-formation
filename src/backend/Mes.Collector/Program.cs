@@ -32,6 +32,8 @@ if (command != "--status" && bufferLock is null)
     return 75; // EX_TEMPFAIL
 }
 var buffer = new DiskBufferSink(bufferDir, mes, new BufferOptions { MaxPending = cfg.MaxPending });
+if (bufferLock is not null && buffer.RemoveStaleTempFiles() is var removed and > 0)
+    Console.Error.WriteLine($"쓰다 만 버퍼 임시 파일 {removed}개 정리");
 if (command == "--status")
 {
     Console.Write(CollectorOps.Status(buffer, bufferDir));

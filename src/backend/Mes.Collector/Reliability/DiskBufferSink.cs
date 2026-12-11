@@ -59,6 +59,18 @@ public sealed class DiskBufferSink : IEventSink
         _dead = Directory.GetFiles(_deadDir, "*.json").Count(IsQueueFile);
     }
 
+    /// <summary>
+    /// 원자적 rename 전에 죽었거나 쓰기가 실패해 남은 임시 파일 정리(디스크 부족 장애 뒤 공간 회수). 지운 개수.
+    /// 버퍼 잠금(<see cref="CollectorOps.TryLockBuffer"/>)을 쥔 쪽만 호출 — 잠금 없이 여는 --status 가 실행 중 수집기의 쓰는 중 파일을 지우지 않게.
+    /// </summary>
+    public int RemoveStaleTempFiles()
+    {
+        var n = 0;
+        foreach (var tmp in Directory.GetFiles(_dir, "*.json.tmp"))
+            if (TryDelete(tmp)) n++;
+        return n;
+    }
+
     public int Pending => Volatile.Read(ref _pending);
     public int DeadLetters => Volatile.Read(ref _dead);
     public long Rejected => Interlocked.Read(ref _rejected);
@@ -209,12 +221,33 @@ public sealed class DiskBufferSink : IEventSink
     private void WriteAtomic(string path, byte[] bytes)
     {
         var tmp = path + ".tmp";
-        using (var fs = new FileStream(tmp, FileMode.Create, FileAccess.Write, FileShare.None, 4096,
-                   _options.Durable ? FileOptions.WriteThrough : FileOptions.None))
+        try
         {
-            fs.Write(bytes);
-            if (_options.Durable) fs.Flush(flushToDisk: true);
+            using (var fs = new FileStream(tmp, FileMode.Create, FileAccess.Write, FileShare.None, 4096,
+                       _options.Durable ? FileOptions.WriteThrough : FileOptions.None))
+            {
+                fs.Write(bytes);
+                if (_options.Durable) fs.Flush(flushToDisk: true);
+            }
+            File.Move(tmp, path, overwrite: false);
         }
-        File.Move(tmp, path, overwrite: false);
+        catch (IOException)
+        {
+            _ = TryDelete(tmp); // 디스크 부족이면 쓰다 만 파일이 남은 공간을 더 잡아먹지 않게
+            throw;
+        }
+    }
+
+    private static bool TryDelete(string path)
+    {
+        try
+        {
+            File.Delete(path);
+            return true;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return false; // 정리는 최선 노력: 다음 시작 때 다시 시도
+        }
     }
 }

@@ -86,6 +86,50 @@ public class ReliabilityTests
         var restarted = new DiskBufferSink(dir, mes, new BufferOptions());
         Assert.Equal(1, restarted.Pending);
         Assert.Equal(1, await restarted.DrainAsync(default));
+        Assert.Equal(1, restarted.RemoveStaleTempFiles()); // 다듬기(장애): 재시작 때 정리(디스크 부족 장애 뒤 공간 회수)
+        Assert.False(File.Exists(Path.Combine(dir, "000000000099.json.tmp")));
+    }
+
+    /// <summary>다듬기(장애): 디스크 부족 등으로 버퍼 기록이 실패하면 쓰다 만 임시 파일을 남기지 않는다(부족한 공간을 더 잡아먹지 않게).</summary>
+    [Fact]
+    public async Task 버퍼_기록이_실패하면_임시_파일을_남기지_않고_대기_수도_그대로다()
+    {
+        var dir = NewDir("writefail");
+        var buf = new DiskBufferSink(dir, new FakeMes(), new BufferOptions());
+        File.WriteAllText(Path.Combine(dir, "000000000001.json"), "{}"); // 이름 충돌로 rename 실패를 재현(쓰기는 끝난 뒤 실패)
+        await Assert.ThrowsAnyAsync<IOException>(() => buf.SubmitAsync(Evt(1), default));
+        Assert.Empty(Directory.GetFiles(dir, "*.tmp"));
+        Assert.Equal(0, buf.Pending);
+    }
+
+    /// <summary>다듬기(장애): 버퍼 기록 실패(IOException)는 배압과 같게 — ACK 하지 않아 PLC 가 결과를 붙들고, 복구되면 이어서 보낸다.</summary>
+    [Fact]
+    public async Task 버퍼_기록이_실패하면_ACK하지_않고_복구후_이어서_보낸다()
+    {
+        var mes = new FakeMes();
+        var sink = new FailingSink(new DirectSink(mes));
+        await using var h = new SimHarness(mes, NoFaults(), sink: sink, only: new[] { "CHG-01" });
+        h.Plant.EnqueueTray("T0001");
+        await h.RunAsync(TimeSpan.FromMinutes(10), TimeSpan.FromMinutes(1));
+        Assert.Equal(EquipmentState.Running, h.Plc("CHG-01").State);
+        sink.Fail = true; // 디스크 부족
+        await h.RunAsync(TimeSpan.FromHours(7), TimeSpan.FromMinutes(10));
+        Assert.Equal(EquipmentState.Completed, h.Plc("CHG-01").State);
+        Assert.Equal(0u, h.Plc("CHG-01").Bank.Get32(RegisterMap.ResultAck));
+        Assert.Empty(mes.Of("CHG-01", EquipmentEventType.CycleCompleted));
+        Assert.False(h.Agents["CHG-01"].IsOffline); // 설비 통신은 정상 — Offline 으로 오판하지 않음
+        sink.Fail = false;
+        for (var i = 0; i < 3; i++) await h.PollAllAsync();
+        Assert.Equal(1u, h.Plc("CHG-01").Bank.Get32(RegisterMap.ResultAck));
+        Assert.Single(mes.Of("CHG-01", EquipmentEventType.CycleCompleted));
+    }
+
+    private sealed class FailingSink(IEventSink inner) : IEventSink
+    {
+        public bool Fail { get; set; }
+
+        public Task SubmitAsync(EquipmentEventDto e, CancellationToken ct) =>
+            Fail ? throw new IOException("No space left on device") : inner.SubmitAsync(e, ct);
     }
 
     [Fact]
