@@ -4,7 +4,7 @@
 > 환경 준비: `scripts/dev-env.sh` (dotnet 8 SDK 경로, MSSQL 컨테이너) 참고.
 
 ## 다음에 할 것
-- 35단계: 전/후 효과 시뮬레이션 — 같은 시드로 AS-IS 모드(수기 입력 지연·사유 미기록·알람 미필터·레시피 인터록 없음) vs TO-BE 30일, KPI 표(OEE 신뢰도, 비가동 기록률, 불량 조기 발견 시간, 역추적 시간, 재고 차이 건수) → docs/business/RESULTS.md(시뮬레이션 명시, 4단계 KPI 연결). Mes.BusinessCase 의 기존 ROI 가정과 연결 검토
+- 36단계: IInsightProvider(규칙·통계) — 불량 급증 원인 후보(설비·레시피·시간대 상관), 비가동 패턴 요약, 일일 리포트 템플릿 문장. docs/AI.md(LLM 자리, 근거 데이터 첨부·사람 승인 안전장치)
 
 ## 끝난 것
 | 단계 | 내용 | 해결한 AS-IS 문제 | 커밋 |
@@ -42,6 +42,7 @@
 | 32 | 관측성: OpsMetricsService(수집 지연 p50/p95/max = 수신−발생, 처리량, 설비 통신, 아웃박스 실패 큐·가장 오래된 미전송, 치명 알람, 사유 기한, 단말) + OpsHealth(구성요소 5개 판정, 임계값 설정). /api/v1/ops/metrics·/api/v1/ops/health(인증), /metrics Prometheus 텍스트(직접 포매터, 익명 옵션), HTTP 요청 히스토그램(경로 템플릿 라벨). Serilog(콘솔/CLEF JSON, 요청 로그 TraceId·UserId·Route, 본문·헤더 미기록), ProblemDetails traceId 를 W3C 추적 ID 로 통일. docs/ops/OBSERVABILITY.md. 테스트 7개 | AS-12·AS-07 장애를 '사람이 알아채기 전에' 지표로: 수집 지연·실패 큐가 숫자로 보임 | |
 | 33 | docs/ops/RUNBOOK.md: 공통 확인 순서(live→ready→ops/health→지표→traceId 로그) + 상황 5개(수집기 끊김·API/DB 지연·ERP 연동 실패·잘못된 레시피 배포·잘못된 단말 배포) 각각 증상→확인→조치→복구 확인→재발 방지→관련 테스트 표, 사후 기록 템플릿. 수집기 운영 명령 `--status`(대기·실패 큐 사유·체크포인트, 실패 큐 있으면 종료 코드 2)·`--requeue-dead` + 1분 상태 로그. 런북이 가리키는 테스트 존재를 아키텍처 테스트로 강제. AS 번호 오기 수정(웹 주석 4곳, progress 18·19·21·28행) | **AS-12 장애 대응 절차 없음**: 절차 + 각 절차의 재현 테스트 | |
 | 34 | 데모 모드: scripts/demo.sh(빌드 → API 데모 이력+라이브 투입분 → 가상 PLC → 수집기(서비스 토큰) → 웹, --seed/--speed/--trays/--no-web/--reset, 30초 상태 출력, 신호 즉시 정리), Dockerfile.demo + docker-compose.yml, DemoLineFeed(시뮬레이터 트레이 T0001… 사전 입고, 멱등), README 맨 위 실행 3줄, docs/DEMO.md. 데모 실행으로 결함 3개 발견·수정(체크포인트가 버퍼 큐로 전송, 업무 거절 Error 중복 로그, 결정적 ID 구간 충돌) | 시연 가능(전 단계 산출물을 한 화면 흐름으로) | |
+| 35 | 전/후 효과 시뮬레이션: ImpactSimulation(같은 시드의 '진실' 1개 → AS-IS 가정 평가 vs TO-BE 실제 도메인 코드 평가, 30일), KPI 18행 표, PerfLab `impact` 명령, docs/business/RESULTS.md(표 = 코드 출력 강제 테스트), 아웃박스 실패 큐 판정 개선(330c893, 시뮬레이션 모델링 중 발견) | 효과 검증(AS-02~07 전/후, 시뮬레이션) | |
 | 5 | ROI.md + Mes.BusinessCase(계산 코드·테스트 11개). 문서 표 = 코드 출력 강제 테스트, 민감도 표 | (효과 정의) | |
 
 ## 판단 기록
@@ -184,3 +185,9 @@
 - [34] 컨테이너 빌드 검증은 프록시 CA 를 넣은 검증용 사본 Dockerfile 로(스크래치패드, 커밋 안 함). 커밋한 Dockerfile 에는 환경 전용 설정 없음. node 이미지는 Docker Hub 429 로 못 받아 web 서비스는 미확인.
 - [34] docker stop 이 20초 타임아웃까지 걸리는 것 확인 → bash 가 전경 sleep 중엔 trap 을 못 돌림. `sleep & wait` 로 바꾸고 0.3초 종료 확인.
 - [34] 결정적 ID 생성기(SequentialIdGenerator)에 구간(space) 추가: 데모 이력과 이후 쓰기가 같은 GUID 를 만들 수 있었음(테스트에서 OutboxMessage PK 충돌로 발견). 운영은 GuidIdGenerator 라 영향 없었음.
+- [35] TO-BE 는 흉내 내지 않고 실제 도메인 코드(DowntimeTracker, OeeCalculator, RecipeInterlock, SpcMonitor, AlarmManager)를 호출. 시뮬레이션 안에서 '인터록이 범위 밖 레시피를 거부하는가', '순간정지 판정이 진실과 같은가'를 매번 검사 → 시뮬레이터가 추가 테스트 역할.
+- [35] AS-IS 기록 확률은 AS_IS.md 기준값(기록률 55 %, 미분류 45 %)이 나오도록 보정(0.40/0.80/0.35 → 0.25/0.72/0.15, 처음엔 70.8 %). 그래서 AS-IS 의 이 두 KPI 는 '입력'이라고 RESULTS.md 에 명시.
+- [35] SPC 오경보는 신호 수가 아니라 '조사 건수'(1시간 안 연속 신호 묶음)로 셈. 그래도 20~95건/30일 — 숨기지 않고 한계로 기록(규칙 선택·subgroup 크기 조정 논의의 출발점).
+- [35] 총 OEE 는 비가동 기록 여부와 무관(가용률↑·성능률↓ 상쇄)함을 시뮬레이션으로 확인 → 'OEE 신뢰도' KPI 를 총 OEE 가 아니라 가용률 오차·미분류 손실 비율로 정의.
+- [35] 목표 미달 2개(미분류 10.5 % > 5 %, SPC 2.0 h > 1 h)는 가정을 바꿔 맞추지 않고 그대로 보고 + 다음 개선 후보(사유 요청 에스컬레이션)로 남김.
+- [35] ERP 장애 모델링 중 아웃박스가 장애가 길면 정상 메시지를 실패 큐로 보내는 결함 발견 → 횟수 한도 대신 '누적 백오프가 24h 창을 덮을 때까지' 재시도(330c893, 생성 시각 기준은 오래 쌓인 메시지가 즉시 dead 로 가서 기각).

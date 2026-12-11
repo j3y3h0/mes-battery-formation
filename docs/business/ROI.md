@@ -1,6 +1,7 @@
 # 투자 효과(ROI) 계산
 
 > **개인 프로젝트 / 가상 공장. 이 문서의 모든 금액은 "가정값 기반" 계산 결과다.** 실제 공장의 효과가 아니며, 가정값을 바꾸면 결과도 바뀐다.
+> 운영 KPI 전/후(시뮬레이션)는 [RESULTS.md](RESULTS.md).
 > 계산 코드: [`src/backend/Mes.BusinessCase`](../../src/backend/Mes.BusinessCase) / 테스트: [`tests/Mes.BusinessCase.Tests`](../../tests/Mes.BusinessCase.Tests).
 > 아래 결과표·민감도표는 코드가 생성한 마크다운과 **글자 단위로 같아야** 하며, 다르면 테스트(`ROI_문서의_표는_계산_코드_출력과_같다`)가 실패한다. 즉 문서를 고치려면 코드(가정값)를 고쳐야 한다.
 
