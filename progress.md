@@ -45,7 +45,7 @@
 | 35 | 전/후 효과 시뮬레이션: ImpactSimulation(같은 시드의 '진실' 1개 → AS-IS 가정 평가 vs TO-BE 실제 도메인 코드 평가, 30일), KPI 18행 표, PerfLab `impact` 명령, docs/business/RESULTS.md(표 = 코드 출력 강제 테스트), 아웃박스 실패 큐 판정 개선(330c893, 시뮬레이션 모델링 중 발견) | 효과 검증(AS-02~07 전/후, 시뮬레이션) | 3e24d04 |
 | 36 | IInsightProvider + RuleBasedInsightProvider(규칙·통계, 외부 API 없음): NG 급증(직전 7일 대비 단측 z), 원인 후보(설비·레시피·시간대 두 비율 z + 교락 표시), 비가동 패턴(파레토·24h 반복·MTTR/MTBF·기한 초과), 일일 리포트 문장(+마크다운). 문장마다 근거, InsightGuard(근거 없는 숫자 검출). API insights/*(조회 전용). docs/AI.md(LLM 자리·안전장치) | AS-02·AS-06 분석 공수(일보 검토를 사람이 엑셀로) | 3bef6e3 |
 | 37 | CI(.github/workflows/ci.yml, 시크릿 없음): backend(build Release·test·커버리지 기준 Domain/Application ≥ 80 % — scripts/coverage.py 라인 합집합, coverage.runsettings 로 EF 마이그레이션 제외) · mssql(실행마다 임시 SA 비밀번호 컨테이너, 건너뜀 0 검사) · web(lint·typecheck·vitest·build·Playwright) · winforms(windows: 빌드·단말 테스트·`--demo --capture` 스테이션/차단 화면 PNG 산출물). README 배지. 미사용 FlaUI 선언 정리 | AS-09(배포 전 검증 수작업) · AS-08(단말 빌드 산출물) | 31756db |
-| 38 | docs/ARCHITECTURE.md(C4 컨텍스트·컨테이너·컴포넌트 mermaid, ISA-95 L0~L4 매핑, 시퀀스: 시작 허가·결과 ACK·ERP 아웃박스, 배포, 품질 속성) + docs/DECISIONS.md(ADR 17개, 기존 코드 참조 ADR-003/005/008 번호 유지). 번호 없는 ADR 참조 8곳 번호 부여. 아키텍처 테스트 2개(ADR 번호 존재·소스의 번호 없는 ADR 금지, 문서가 근거로 든 테스트 클래스 존재). README 문서 지도 | (설계 판단의 추적 가능성) | |
+| 38 | docs/ARCHITECTURE.md(C4 컨텍스트·컨테이너·컴포넌트 mermaid, ISA-95 L0~L4 매핑, 시퀀스: 시작 허가·결과 ACK·ERP 아웃박스, 배포, 품질 속성) + docs/DECISIONS.md(ADR 17개, 기존 코드 참조 ADR-003/005/008 번호 유지). 번호 없는 ADR 참조 8곳 번호 부여. 아키텍처 테스트 2개(ADR 번호 존재·소스의 번호 없는 ADR 금지, 문서가 근거로 든 테스트 클래스 존재). README 문서 지도 | (설계 판단의 추적 가능성) | 6fbf5ea |
 | 5 | ROI.md + Mes.BusinessCase(계산 코드·테스트 11개). 문서 표 = 코드 출력 강제 테스트, 민감도 표 | (효과 정의) | |
 
 ## 판단 기록
