@@ -4,12 +4,16 @@
 > 환경 준비: `scripts/dev-env.sh` (dotnet 8 SDK 경로, MSSQL 컨테이너) 참고.
 
 ## 다음에 할 것
-- 2단계: docs/business/FACTORY.md
+- 6단계: docs/DOMAIN.md
 
 ## 끝난 것
 | 단계 | 내용 | 해결한 AS-IS 문제 | 커밋 |
 |---|---|---|---|
-| 1 | 모노레포 뼈대, Directory.Build.props(Nullable, 경고=에러, CPM), .editorconfig, 아키텍처 테스트 | AS-09(테스트 불가 구조)의 기반: IClock/IRandom 주입 강제 | (이 커밋) |
+| 1 | 모노레포 뼈대, Directory.Build.props(Nullable, 경고=에러, CPM), .editorconfig, 아키텍처 테스트 | AS-09(테스트 불가 구조)의 기반: IClock/IRandom 주입 강제 | e6f23ae |
+| 2 | FACTORY.md: 가상회사, 설비 8대, 2교대(야간 자정 넘김), 일 3,200셀, 셀·트레이 흐름, 조직·역할 | (기준 정의) | |
+| 3 | AS_IS.md: 문제 13개(AS-01~13) 현상→원인→영향→지표, 기준값(가정) | (문제 정의) | |
+| 4 | TO_BE.md: 문제별 개선안·KPI·측정 방법·구현 단계, 영향도×난이도 우선순위 | (목표 정의) | |
+| 5 | ROI.md + Mes.BusinessCase(계산 코드·테스트 11개). 문서 표 = 코드 출력 강제 테스트, 민감도 표 | (효과 정의) | |
 
 ## 판단 기록
 - [1] 컨테이너에 .NET SDK 가 없어 dotnet-install.sh 로 /opt/dotnet 에 8.0.428 설치. NuGet 최신 버전이 net10 전용이라 Directory.Packages.props 에 8.x 버전을 고정(CPM).
@@ -17,3 +21,7 @@
 - [1] 프로젝트 구성: 요구된 8개 외에 `Mes.BusinessCase`(ROI 계산, 5단계), `Mes.Terminal.Presentation`(WinForms Presenter 를 net8.0 으로 분리해 리눅스에서 테스트) 추가.
 - [1] "DateTime.Now 금지"는 분석기 대신 아키텍처 테스트(소스 정규식 + 참조 어셈블리 검사)로 강제. 이유: 커스텀 분석기는 유지비가 크고, 테스트는 실패 메시지가 명확함.
 - [1] 테스트 프레임워크: xUnit + 기본 Assert. FluentAssertions 는 v8부터 상용 라이선스라 제외.
+- [3] 요구된 12개에 AS-13(그레이딩 판정 기준 버전 관리 없음)을 추가. 11단계 그레이딩 기준 버전 관리가 어떤 문제를 푸는지 연결하기 위함.
+- [5] ROI 문서와 코드가 따로 놀지 않도록 문서의 결과표를 코드가 생성한 마크다운과 글자 단위로 비교하는 테스트를 둠. 문서 수정 = 가정값 수정.
+- [5] 가장 큰 효과(AS-02 비가동 감소, 약 1.1억)가 불확실한 가정(감소율·공헌이익)에 의존 → 민감도 표를 코드로 생성. 해당 효과를 0으로 둬도 순효과 양수임을 테스트로 고정.
+- [5] AS-10/11/13 은 금액 환산 근거가 약하고 AS-04 와 이중 계산 위험이 있어 정성 효과로만 둠.
