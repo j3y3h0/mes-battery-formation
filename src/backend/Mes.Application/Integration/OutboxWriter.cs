@@ -18,7 +18,7 @@ public static class OutboxWriter
 {
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 
-    public static OutboxMessage Enqueue<T>(IMesDbContext db, IIdGenerator ids, string type, string messageKey, T payload, DateTimeOffset now)
+    public static OutboxMessage Enqueue<T>(IMesDbContext db, IIdGenerator ids, string type, string messageKey, T payload, DateTimeOffset now, string? orderingKey = null)
     {
         var m = new OutboxMessage
         {
@@ -28,6 +28,7 @@ public static class OutboxWriter
             PayloadJson = JsonSerializer.Serialize(payload, Json),
             CreatedAt = now,
             NextAttemptAt = now,
+            OrderingKey = orderingKey,
         };
         db.OutboxMessages.Add(m);
         return m;

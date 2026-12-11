@@ -16,11 +16,14 @@ public enum OutboxStatus
     Sent = 2,
     Failed = 3,       // 재시도 대기
     DeadLetter = 4,   // 실패 큐(사람 확인 필요)
+    Resolved = 5,     // 실패 큐에서 사람이 '보내지 않고 해결'로 처리(예: ERP 에서 직접 조정)
 }
 
 /// <summary>아웃박스(27단계). 업무 데이터와 같은 트랜잭션으로 저장되고, 디스패처가 ERP 로 보낸다.</summary>
 public sealed class OutboxMessage
 {
+    /// <summary>DB 가 매기는 순번(PK). 같은 순서 그룹 안에서 '생성 순서'의 기준.</summary>
+    public long Seq { get; set; }
     public Guid Id { get; set; }
     public string Type { get; set; } = "";
     public string MessageKey { get; set; } = ""; // 멱등 키(ERP 측 MessageId)
@@ -31,6 +34,27 @@ public sealed class OutboxMessage
     public DateTimeOffset? NextAttemptAt { get; set; }
     public DateTimeOffset? SentAt { get; set; }
     public string? LastError { get; set; }
+    /// <summary>순서 보장 그룹(재고 이동은 품목별). 같은 그룹은 생성 순서대로만 보내고, 앞의 메시지가 실패 큐에 있으면 뒤는 막힌다.</summary>
+    public string? OrderingKey { get; set; }
+    /// <summary>ERP 응답 상태(ACCEPTED/DUPLICATE/STALE/REJECTED)와 오류 코드.</summary>
+    public string? AckStatus { get; set; }
+    public string? AckErrorCode { get; set; }
+}
+
+/// <summary>일일 재고 대사 결과 한 줄(27단계). MES 현재고 vs ERP 재고(IF-04), 전송 중 차이 반영.</summary>
+public sealed class StockReconciliationLine
+{
+    public long Id { get; set; }
+    public DateTimeOffset RunAt { get; set; }
+    public string ItemCode { get; set; } = "";
+    public string Location { get; set; } = "";
+    public int MesQty { get; set; }
+    public int ErpQty { get; set; }
+    /// <summary>아직 ERP 에 반영 안 된 MES 이동(대기·재시도·실패 큐)의 효과.</summary>
+    public int InFlightQty { get; set; }
+    /// <summary>MES − (ERP + 전송 중). 0 이 아니면 설명 안 되는 차이.</summary>
+    public int UnexplainedQty { get; set; }
+    public string Status { get; set; } = "";
 }
 
 /// <summary>처리한 설비 이벤트 멱등 키. PK 충돌 = 중복.</summary>

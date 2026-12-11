@@ -43,6 +43,7 @@ public interface IMesDbContext : IAsyncDisposable
     DbSet<DailyProductionSummary> DailyProductionSummaries { get; }
     DbSet<CellTraceSummary> CellTraceSummaries { get; }
     DbSet<IntegrationState> IntegrationStates { get; }
+    DbSet<StockReconciliationLine> StockReconciliationLines { get; }
     DbSet<SpcCharacteristic> SpcCharacteristics { get; }
     DbSet<SpcSample> SpcSamples { get; }
     DbSet<HoldRecommendation> HoldRecommendations { get; }

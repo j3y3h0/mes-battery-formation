@@ -99,7 +99,8 @@ public sealed class WorkOrderService : AppServiceBase
     internal void EnqueueProductionReport(WorkOrder w)
     {
         if (w.ErpOrderNo is null) return;
-        var key = $"PRD:{w.No}:{w.GoodQty}:{w.DefectQty}";
+        // 완료 시각까지 키에 넣는다: 재개 → 같은 수량으로 재완료해도 새 보고가 나가야 디스패처가 마감할 수 있다(27단계에서 발견)
+        var key = string.Create(System.Globalization.CultureInfo.InvariantCulture, $"PRD:{w.No}:{w.GoodQty}:{w.DefectQty}:{Now.UtcTicks}");
         OutboxWriter.Enqueue(Db, _ids, OutboxTypes.ProductionReport, key,
             new ErpProductionReportDto(key, w.ErpOrderNo, w.No, w.ItemCode, w.GoodQty, w.DefectQty, new Dictionary<string, int>(), Now), Now);
     }

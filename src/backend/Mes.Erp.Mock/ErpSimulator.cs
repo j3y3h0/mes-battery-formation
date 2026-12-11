@@ -148,7 +148,7 @@ public sealed class ErpSimulator
                 _production[r.ErpOrderNo] = r;
                 ack = new(r.MessageId, "ACCEPTED");
             }
-            _acks[r.MessageId] = ack;
+            if (ack.Status != "REJECTED") _acks[r.MessageId] = ack; // 거절은 기억하지 않는다 → 원인 해결 후 같은 MessageId 재전송이 다시 평가됨(27단계)
             return Log(ack, "IF-02", $"{r.ErpOrderNo} 양품 {r.GoodQty} 불량 {r.DefectQty}");
         }
     }
@@ -183,7 +183,7 @@ public sealed class ErpSimulator
                 if (to != "EXT") _stock[(m.ItemCode, to)] = _stock.GetValueOrDefault((m.ItemCode, to)) + m.Quantity;
                 ack = new(m.MessageId, "ACCEPTED");
             }
-            _acks[m.MessageId] = ack;
+            if (ack.Status != "REJECTED") _acks[m.MessageId] = ack;
             return Log(ack, "IF-03", $"{m.MovementType} {m.Quantity} {m.FromLocation}→{m.ToLocation}");
         }
     }

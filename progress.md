@@ -4,7 +4,7 @@
 > 환경 준비: `scripts/dev-env.sh` (dotnet 8 SDK 경로, MSSQL 컨테이너) 참고.
 
 ## 다음에 할 것
-- 27단계: 아웃박스 디스패처(생성 순서, 재시도·지수 백오프, 실패 큐, 재처리 API), 일일 재고 대사 리포트(MES vs ERP IF-04)
+- 28단계: ASP.NET Core API(JWT+역할 정책, ProblemDetails, OpenAPI, SignalR, WebApplicationFactory 테스트). 수집기 경로(Mes.Contracts EquipmentRoutes) 404/422/409 = 거부. 호스트 서비스: ErpWorkOrderSync, OutboxDispatcher, 일일 StockReconciliation. 실패 큐 API(OutboxAdminService)
 
 ## 끝난 것
 | 단계 | 내용 | 해결한 AS-IS 문제 | 커밋 |
@@ -34,6 +34,7 @@
 | 24 | 역추적·대량 이력 실측(MSSQL, 이력 346만 행): S0 인덱스 없음 → S1 초기 인덱스 → S1+ INCLUDE·쿼리 개선 → S2 셀 추적 요약 테이블(CellTraceSummary, SaveChanges 시점 투영 + 백필 SP). 역추적 213ms→0.8ms, 30일 등급 분포 187ms→33ms(읽기 59,713→961p). 마이그레이션 3개(AddCellTraceSummary, CoverCellHistoryIndexes, TuneTraceIndexes). 정방향 추적 SQL ≡ 도메인 규칙(시드 무작위 200조건), 요약 ≡ 원본 재계산, 백필 SP ≡ C# 투영(MsSql). 리워크 재고 결함 수정. docs/perf/TRACE_QUERY.md | **AS-10 대량 이력 조회 느림**(→ AS-04): 셀 역추적 213ms→0.8ms, 리콜 목록 102ms→7ms(실측, 합성 346만 행) | |
 | 25 | 레거시 마이그레이션: 일부러 만든 레거시 등급 모듈(db/legacy, SP·함수·실적 SP·일보 SP에 규칙 분산) → 규칙 목록 R1~R8 → GradingEmulator(차이별 on/off) 특성화(레거시 SP ≡ 모든 차이 켠 에뮬레이터, MsSql) → Parallel Run(1만 셀: 일치 98.79%, 불일치 121건 전부 설명, 미해명 0) → 결정 표. LegacyGradingRunner(그림자 모드 어댑터), PerfLab parallel-run. docs/MIGRATION.md | **AS-09 SP 에 흩어진 규칙·테스트 불가**: 규칙 8개가 도메인+테스트로, 레거시 결함 5개(OCV 상한 누락으로 프로브 불량 셀 A 출하 등) 문서화 | |
 | 26 | 가상 ERP(Mes.Erp.Mock): IF-01 생산오더(커서 pull, 취소), IF-02 실적(누적 스냅샷, MessageId 멱등, STALE), IF-03 재고 이동(저장위치 매핑, 음수 재고 거절), IF-04 재고 조회, 관리 API(오더 발행·장애 주입·수동 조정·수신 로그). MES: IErpClient/HttpErpClient(일시 장애 vs 업무 거절 구분), ErpWorkOrderSync(커서 DB 저장, 실패 감사 기록 후 진행). docs/ERP_INTERFACE.md. 테스트 5개(TestServer) | **AS-07 ERP 정합**의 기반: 오더·실적·재고 계약과 책임 경계 명시 | |
+| 27 | ERP 연동 신뢰성: OutboxDispatcher(Seq 순서, 품목별 순서 그룹 head-of-line, 지수 백오프+결정적 지터, 재시도 한도 → 실패 큐, 업무 거절·계약 위반 4xx → 실패 큐, ERP 장애 시 회차 중단, 메시지별 저장, 실적 반영 후 작업지시 자동 마감), OutboxAdminService(목록·BlockedBy·Requeue·Resolve·상태 통계, 사유+감사), StockReconciliationService(MES vs ERP, 전송 중 반영, OK/IN_FLIGHT/MISMATCH, 결과 테이블+마크다운). 마이그레이션 OutboxOrderingAndReconciliation. 결함 2개 수정(가상 ERP 가 거절을 기억해 재처리가 DUPLICATE 로 끝나던 문제, 재개 후 같은 수량 재완료 시 실적 키 충돌). 테스트 15개 | **AS-07 ERP 수기 정합**: ERP 장애·거절에도 메시지 유실 0, 차이는 매일 자동으로 '전송 중/설명 안 됨'으로 분류(테스트로 확인) | |
 | 5 | ROI.md + Mes.BusinessCase(계산 코드·테스트 11개). 문서 표 = 코드 출력 강제 테스트, 민감도 표 | (효과 정의) | |
 
 ## 판단 기록
@@ -119,3 +120,11 @@
 - [26] HTTP 상태를 '일시 장애(재시도)'와 '업무 거절(실패 큐)'로 나누는 해석을 클라이언트 한 곳에 둠(수집기 19단계의 MesRejectedException 과 같은 원칙).
 - [26] 수신 실패한 ERP 오더(MES 에 없는 품목)는 커서를 멈추지 않고 감사 로그로 남김. 한 건 때문에 전체 동기화가 멈추는 것보다 낫고, ERP 에서 오더를 고치면 버전이 바뀌어 다시 내려온다.
 - [26] 가상 ERP 는 인증 없음(시크릿 없이 실행 요구). 운영 인증 방식은 report 제안으로.
+- [27] 아웃박스 PK 를 Guid → DB 순번(Seq)으로 바꿈. Guid 는 순서가 없고 CreatedAt 은 같은 시각 충돌이 있어 '생성 순서'의 기준이 될 수 없음. Id(Guid)는 외부 참조용 유니크 인덱스로 유지.
+- [27] 순서 보장 범위를 '전체'가 아니라 '품목별 그룹'으로 좁힘: 전체 순서면 한 품목의 실패가 모든 ERP 전송을 멈춘다. 재고 차분이 의미를 갖는 단위가 품목이라 그룹 키 = 품목(ADR 후보).
+- [27] ERP 일시 장애면 그 회차를 바로 중단: 남은 100건도 같은 이유로 실패하고 ERP 복구 직후 몰려드는 것만 키움. 다른 그룹을 계속 시도하는 것보다 단순하고 백오프가 그대로 회로 차단기 역할을 함.
+- [27] 지터는 Random 대신 Seq 기반 결정적 값(±20%): 테스트 재현성(아키텍처 테스트의 new Random 금지와 일관) + 동시 실패 메시지 분산이라는 목적은 유지.
+- [27] 테스트로 발견한 결함 ①: 가상 ERP 가 REJECTED 응답도 MessageId 로 기억 → 원인 해결 후 재처리하면 DUPLICATE(=성공 처리)로 끝나 ERP 재고에는 영영 반영 안 됨. 멱등 저장은 '반영된 것'만 한다는 계약으로 정정하고 ERP_INTERFACE.md 에 명시.
+- [27] 결함 ②: 실적 키가 PRD:{WO}:{양품}:{불량} 이라 재개 → 같은 수량 재완료 시 유니크 충돌. 완료 시각(ticks)을 키에 포함. 마감은 '보고 시점 수량 = 현재 수량 + 상태 Completed' 일 때만(재개된 WO 를 잘못 닫지 않게).
+- [27] 대사에서 '전송 중'을 따로 계산: 단순 MES≠ERP 비교는 ERP 장애·실패 큐가 있을 때마다 가짜 불일치를 만들어 결국 아무도 리포트를 안 보게 됨. 설명 안 되는 차이만 MISMATCH.
+- [27] 디스패처 다중 인스턴스(행 점유)는 하지 않음 — 가상 공장 규모(분당 수십 건)에 불필요. 전제를 문서에 적고 report 후속 과제로.

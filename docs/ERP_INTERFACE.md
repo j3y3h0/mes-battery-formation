@@ -30,7 +30,7 @@
 
 ### IF-03 재고 이동 = **이벤트(차분)**
 - 이동 한 건 = 메시지 한 건. 순서가 바뀌면 ERP 재고가 일시적으로 음수가 될 수 있어 ERP 가 거절(`NEGATIVE_STOCK`) → MES 아웃박스는 **생성 순서대로** 보낸다(27단계 디스패처).
-- 같은 MessageId 재전송은 `DUPLICATE`(200) — ERP 재고는 한 번만 바뀐다.
+- 같은 MessageId 재전송은 `DUPLICATE`(200) — ERP 재고는 한 번만 바뀐다. 단 **거절(REJECTED)된 MessageId 는 기억하지 않는다** → 원인 해결 후 재처리하면 다시 평가된다(27단계에서 발견한 결함의 정정).
 
 ### 응답 코드
 | HTTP | ErpAck.Status | 의미 | MES 처리(27단계) |
@@ -94,6 +94,38 @@ sequenceDiagram
 
 인증: 가상 ERP 는 인증이 없다(데모용, 시크릿 없이 실행). 운영이라면 mTLS 또는 클라이언트 자격 증명 + 허용 IP — 범위 밖, report 에 기록.
 
+## 6-1. 아웃박스 디스패처와 실패 큐(27단계)
+코드: `Mes.Application/Integration/OutboxDispatcher.cs`, `OutboxAdminService.cs`, `StockReconciliationService.cs`.
+
+| 상황 | 처리 |
+|---|---|
+| 대상 | `Pending`/`Failed` 이고 `NextAttemptAt ≤ now`, `Seq`(DB 순번 = 생성 순) 순서, 한 회차 최대 100건 |
+| 순서 그룹 | 재고 이동은 `OrderingKey = INV:{품목}`. 그룹의 **가장 오래된 미완료 메시지만** 보낸다. 앞 메시지가 재시도 대기·실패 큐면 뒤는 막힌다(head-of-line). 실적 보고는 누적 스냅샷이라 그룹 없음 |
+| 일시 장애 | `Attempts+1`, `Failed`, 다음 시도 = 10s·2^(n−1)(상한 10분) × 결정적 지터 ±20%. 10회 넘으면 실패 큐. ERP 가 죽었으면 **그 회차는 중단**(남은 메시지도 실패할 것이므로) |
+| 업무 거절·계약 위반 4xx | 바로 실패 큐(`DeadLetter`) + `AckErrorCode`. 같은 그룹 뒤 메시지는 막힘 |
+| ACCEPTED·DUPLICATE·STALE | `Sent`. 메시지마다 저장 → 보낸 직후 죽어도 다음 회차에 `DUPLICATE` 로 끝남 |
+| 실적 반영 후 | 작업지시가 아직 `Completed` 이고 수량이 보고값과 같으면 **자동 마감**(감사 actor `system.outbox`). 재개·수정됐으면 마감 안 함 |
+
+실패 큐 운영(권한 `ManageIntegration`, 사유 필수, 감사 기록):
+- **Requeue**: 원인(예: ERP 마스터)을 고친 뒤 같은 MessageId 로 다시 보냄. 가상 ERP 는 거절을 기억하지 않으므로 다시 평가된다.
+- **Resolve**: 보내지 않고 닫음(ERP 에서 직접 조정한 경우). 같은 그룹 뒤 메시지가 풀린다.
+- 목록 화면은 막힌 메시지에 `BlockedBy`(막은 실패 큐 메시지 Id)를 보여 준다. `StatsAsync` = 상태별 건수 + 가장 오래된 미전송 나이(32단계 지표).
+
+전제: 디스패처는 한 인스턴스. 여러 인스턴스로 늘리면 행 점유(MSSQL `UPDLOCK, READPAST`)가 필요 — 후속 과제.
+
+## 6-2. 일일 재고 대사(IF-04)
+`설명 안 되는 차이 = MES − (ERP + 전송 중)`, 전송 중 = 미완료(대기·재시도·실패 큐) 재고 이동의 효과. `OUTSIDE` 제외.
+
+| 상태 | 뜻 | 조치 |
+|---|---|---|
+| `OK` | MES = ERP | — |
+| `IN_FLIGHT` | 차이가 전부 미전송 메시지로 설명됨 | 기다리거나 실패 큐 처리 |
+| `MISMATCH` | 한쪽만 바뀜(ERP 수기 조정 등) | 조사 → ERP 조정 또는 MES 재고 보정 |
+
+결과는 `StockReconciliationLine` 테이블에 남고(추세), 마크다운 표로도 렌더링된다. ERP 장애면 아무것도 저장하지 않는다.
+
 ## 7. 테스트
 `tests/Mes.Erp.Tests/ErpMockTests.cs` — 가상 ERP 를 TestServer 로 띄우고 MES 의 실제 `HttpErpClient` 로 호출:
 멱등·STALE·업무 거절·음수 재고·저장위치 매핑·일시 장애 구분·실적 있는 오더 취소 금지·커서 동기화(신규/취소/실패 기록).
+
+`tests/Mes.Erp.Tests/OutboxTests.cs`(27단계) — 정상 흐름 + 대사 OK + 자동 마감, ERP 다운 → 백오프 → 복구 후 순서 보존, 순서 그룹 막힘 중 다른 그룹 진행, 업무 거절 → 실패 큐 + 뒤 메시지 막힘 + 대사 IN_FLIGHT → Requeue, ERP 수기 조정 + Resolve, 재시도 한도, 백오프 범위·결정성, 재개된 작업지시 마감 안 함, 전송 후 크래시 → DUPLICATE, ERP 수기 조정 → MISMATCH, 4xx 계약 위반 해석.

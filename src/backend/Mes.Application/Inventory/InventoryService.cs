@@ -46,7 +46,8 @@ public sealed class InventoryService
             if (!ledger.Post(m)) continue;
             posted++;
             OutboxWriter.Enqueue(_db, _ids, OutboxTypes.InventoryMovement, $"INV:{m.MovementKey}",
-                new ErpInventoryMovementDto($"INV:{m.MovementKey}", m.Type.ToString(), m.ItemCode, m.Quantity, m.From, m.To, m.At, erpOrderNo), m.At);
+                new ErpInventoryMovementDto($"INV:{m.MovementKey}", m.Type.ToString(), m.ItemCode, m.Quantity, m.From, m.To, m.At, erpOrderNo), m.At,
+                orderingKey: "INV:" + m.ItemCode); // ERP 재고는 차분 → 품목별 순서 보장
         }
         foreach (var tx in ledger.Transactions)
         {

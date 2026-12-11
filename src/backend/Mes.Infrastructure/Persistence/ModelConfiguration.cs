@@ -196,9 +196,11 @@ internal static class ModelConfiguration
         m.Entity<OutboxMessage>(e =>
         {
             e.ToTable("OutboxMessage");
-            e.HasKey(x => x.Id);
+            e.HasKey(x => x.Seq); // 27단계: 생성 순서 = DB 순번(Guid 는 순서가 없다)
+            e.HasIndex(x => x.Id).IsUnique();
             e.HasIndex(x => x.MessageKey).IsUnique();
             e.HasIndex(x => new { x.Status, x.NextAttemptAt });
+            e.HasIndex(x => new { x.OrderingKey, x.Status, x.CreatedAt });
             e.Property(x => x.PayloadJson).HasMaxLength(8000);
             e.Property(x => x.LastError).HasMaxLength(2000);
         });
@@ -239,6 +241,13 @@ internal static class ModelConfiguration
             e.HasIndex(x => new { x.RecipeCode, x.RecipeVersion, x.FormationStartedAt }).IncludeProperties(x => new { x.FormationEquipmentId }); // 24단계 실측: 키 조회 제거
             e.HasIndex(x => new { x.FormationTrayId, x.FormationStartedAt });
             e.HasIndex(x => x.WorkOrderNo).IncludeProperties(x => new { x.Grade, x.Status });
+        });
+
+        m.Entity<StockReconciliationLine>(e =>
+        {
+            e.ToTable("StockReconciliationLine");
+            e.HasKey(x => x.Id);
+            e.HasIndex(x => new { x.RunAt, x.Status });
         });
 
         m.Entity<IntegrationState>(e =>

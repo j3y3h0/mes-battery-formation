@@ -50,6 +50,7 @@ public sealed class MesDbContext : DbContext, IMesDbContext
     public DbSet<DailyProductionSummary> DailyProductionSummaries => Set<DailyProductionSummary>();
     public DbSet<CellTraceSummary> CellTraceSummaries => Set<CellTraceSummary>();
     public DbSet<IntegrationState> IntegrationStates => Set<IntegrationState>();
+    public DbSet<StockReconciliationLine> StockReconciliationLines => Set<StockReconciliationLine>();
     public DbSet<SpcCharacteristic> SpcCharacteristics => Set<SpcCharacteristic>();
     public DbSet<SpcSample> SpcSamples => Set<SpcSample>();
     public DbSet<HoldRecommendation> HoldRecommendations => Set<HoldRecommendation>();
