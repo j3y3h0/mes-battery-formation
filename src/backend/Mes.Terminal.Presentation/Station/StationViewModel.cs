@@ -74,8 +74,8 @@ public static class StationViewModelBuilder
         var downtime = s.PendingDowntime.Select(d =>
         {
             var end = d.EndedAt is null ? "진행 중" : Local(d.EndedAt.Value);
-            var overdue = d.IsOverdue ? "\n⏰ 입력 기한 지남" : ""; // 둘째 줄(단말 버튼 폭 300px 에서 잘리지 않게)
-            return new DowntimeRow(d.Id, $"{Local(d.StartedAt)} ~ {end}  {d.DurationMinutes.ToString("0.#", CultureInfo.InvariantCulture)}분  ({Cause(d.Cause)}){overdue}",
+            var overdue = d.IsOverdue ? "⏰ 기한 지남 · " : ""; // 맨 앞: 단말 버튼 폭이 모자라면 끝(원인)부터 잘림. 둘째 줄(\n)은 WinForms 버튼이 그리지 않음(CI 캡처)
+            return new DowntimeRow(d.Id, $"{overdue}{Local(d.StartedAt)} ~ {end}  {d.DurationMinutes.ToString("0.#", CultureInfo.InvariantCulture)}분  ({Cause(d.Cause)})",
                 d.IsOverdue, d.Id == sel);
         }).ToList();
 

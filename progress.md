@@ -50,7 +50,7 @@
 | 40 | docs/career: PROJECT_SUMMARY(문제→해결→검증 표, 실측·시뮬레이션 출처 표시, 하지 않은 것), TRANSITION_STORY(옮겨 가는 것/새로 배운 것/모르는 것, 개인 경력은 `[ ]` 빈칸 — 지어내지 않음), INTERVIEW_QA(30문항, 답마다 근거). docs/blog 초안 8편 + 목차(게시하지 않음). 문서 참조 검사 대상에 career 문서 추가 | (경력 전환 자료) | b9ad1a4 |
 | 41 | 최종 점검: Release 빌드 경고 0, .NET 531 테스트(MSSQL 포함) 통과, 웹 lint/typecheck/test/build/e2e(37단계 실행 후 웹 변경 없음), 커버리지 Domain 90.5 %·Application 97.4 %, CI 4잡 통과(4c66fc0), 마크다운 상대 링크 전수 검사 테스트, report.md | (마무리) | f68c428 |
 | 다듬기-화면 | 단말 잘림 수정: 줄 폭을 목록 폭에 맞춤(FitWidth), AutoEllipsis, 알람 줄 Panel+확인 버튼, 캡처를 폼 전체 크기로 | (화면) | 544201d, e1a7ace |
-| 다듬기-화면 2 | e1a7ace 캡처 확인: 잘림 해소. 남은 2곳 — 데모인데 상태줄이 "서버 연결됨"(머리줄과 모순) → `OperatorMessages.StatusLine`, 비가동 "입력 기…" 잘림 → 기한 지남 표시를 둘째 줄로 | (화면) | 0cfd807 |
+| 다듬기-화면 2 | e1a7ace 캡처 확인: 잘림 해소. 남은 2곳 — 데모인데 상태줄이 "서버 연결됨"(머리줄과 모순) → `OperatorMessages.StatusLine`, 비가동 "입력 기…" 잘림 → 기한 지남 표시를 문구 맨 앞으로 | (화면) | 0cfd807 |
 | 다듬기-장애 | 수집기 버퍼 독점 잠금(state/collector.lock): 실행 중 `--requeue-dead`·중복 수집기 종료 코드 75, RUNBOOK §1 갱신 | AS-12 보강(33단계 후속 과제) | d50d0ce |
 | 다듬기-장애 2 | 버퍼 디스크 부족: 기록 실패 시 임시 파일 즉시 삭제, 잠금 쥔 쪽만 시작 때 남은 임시 파일 정리, ACK 보류·복구 후 이어 보내기 테스트, RUNBOOK §1 항목 | AS-12 보강 | |
 | 5 | ROI.md + Mes.BusinessCase(계산 코드·테스트 11개). 문서 표 = 코드 출력 강제 테스트, 민감도 표 | (효과 정의) | |
@@ -219,6 +219,6 @@
 - [41] coverage.runsettings 의 ExcludeByAttribute 에 CompilerGeneratedAttribute 를 넣었더니 async 상태 머신·람다가 통째로 빠져 Application 측정 대상이 2,007 → 562줄로 줄고 수치가 99 % 로 부풀었음 → 제외. '좋아 보이는 숫자'를 의심해서 잡음.
 - [41] 문서 링크 전수 검사를 테스트로: 마크다운 상대 링크(코드 블록 제외) 전부 존재 확인. report.md 없을 때 RUNBOOK·AGENT_WORKFLOW·career 의 링크 5개가 실패하는 것을 먼저 확인.
 - [41] windows CI 산출물 PNG 를 내려받아 처음으로 단말 화면을 봄 → 잘림 4곳. 테스트·빌드는 통과해도 화면은 봐야 안다(AGENT_WORKFLOW §7 의 사례). 다듬기 첫 항목으로.
-- [다듬기-화면] e1a7ace windows 캡처: 잘림은 풀렸지만 데모 모드에서 머리줄 "데모(서버 없음)"과 상태줄 "● 서버 연결됨"이 모순. 데모의 내장 API 는 실패하지 않아 online 이 늘 true 였음 → 상태줄 문구를 Presentation 의 순수 함수로 옮겨 테스트(WinForms 는 리눅스에서 실행 불가라 문구 결정은 net8.0 쪽에). a2c7875 캡처로 상태줄 확인. 비가동 버튼은 AutoEllipsis 가 텍스트를 한 줄로 잘라 "(알…"까지만 보여 오히려 악화 → 그 버튼만 AutoEllipsis 끔(68px 에 두 줄). 다음 캡처로 재확인.
+- [다듬기-화면] e1a7ace windows 캡처: 잘림은 풀렸지만 데모 모드에서 머리줄 "데모(서버 없음)"과 상태줄 "● 서버 연결됨"이 모순. 데모의 내장 API 는 실패하지 않아 online 이 늘 true 였음 → 상태줄 문구를 Presentation 의 순수 함수로 옮겨 테스트(WinForms 는 리눅스에서 실행 불가라 문구 결정은 net8.0 쪽에). a2c7875 캡처로 상태줄 확인. 비가동 버튼은 AutoEllipsis 가 텍스트를 한 줄로 잘라 "(알…"까지만 보여 오히려 악화 → AutoEllipsis 를 꺼도(26cda7a) 둘째 줄이 그려지지 않음 → 줄바꿈을 포기하고 "⏰ 기한 지남" 을 문구 맨 앞으로(잘리면 끝의 원인부터). 다음 캡처로 재확인.
 - [다듬기-장애] 33단계에서 미룬 requeue 잠금 파일: 실행 중 수집기가 `state/collector.lock` 을 FileShare.None 으로 잡고, `--requeue-dead`·두 번째 수집기는 잠금을 못 얻으면 종료 코드 75(EX_TEMPFAIL). 잠금은 버퍼 순번을 읽기(DiskBufferSink 생성) 전에 잡음 — 뒤에 잡으면 requeue 가 끝나기 전에 읽은 순번으로 충돌 가능. `--status` 는 읽기 전용이라 잠금 없이(장애 중에도 상태를 볼 수 있어야 함). 리눅스에서 프로세스 두 개로 실측: 실행 중 requeue 75, 두 번째 수집기 75, status 0, 멈춘 뒤 requeue 0. pid 파일 대신 OS 잠금을 쓴 이유: 프로세스가 죽으면 OS 가 풀어 줘서 '남은 잠금' 정리 절차가 필요 없음.
 - [다듬기-장애] 디스크 부족 재현: 디스크를 실제로 채우는 대신 rename 충돌(쓰기는 끝난 뒤 실패)과 IOException 을 던지는 싱크로 재현. Agent 쪽(ACK 보류·Offline 오판 없음·복구 후 전송)은 이미 맞게 동작해 특성 테스트로 고정만, 구현이 필요했던 건 임시 파일 누수 2곳. 시작 때 정리를 생성자에 넣었다가 되돌림 — 잠금 없이 버퍼를 여는 `--status` 가 실행 중 수집기의 쓰는 중 파일을 지울 수 있어서, 잠금을 쥔 쪽만 `RemoveStaleTempFiles()` 호출.

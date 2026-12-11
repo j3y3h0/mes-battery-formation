@@ -18,7 +18,7 @@ public class ViewModelAndLoginTests
         Assert.Equal(("TD009  ◷ 시작 대기  (32셀 · 보류 2)", Tone.Serious), (vm.Trays[1].Text, vm.Trays[1].Tone));
         Assert.Equal(("⛔ 치명  CHG_OVERTEMP  챔버 과온 ×3", "11:25", true), (vm.Alarms[0].Text, vm.Alarms[0].Since, vm.Alarms[0].CanAcknowledge));
         Assert.Equal(("⚠ 경고  DOOR_OPEN  도어 열림 · 확인됨", false), (vm.Alarms[1].Text, vm.Alarms[1].CanAcknowledge));
-        Assert.Equal("11:25 ~ 진행 중  35분  (알람)\n⏰ 입력 기한 지남", vm.Downtime[0].Text); // 둘째 줄: 단말 버튼 폭에서 잘리지 않게(다듬기-화면)
+        Assert.Equal("⏰ 기한 지남 · 11:25 ~ 진행 중  35분  (알람)", vm.Downtime[0].Text); // 맨 앞: 폭이 모자라면 끝(원인)부터 잘리게(다듬기-화면, windows 캡처)
         Assert.Equal("11:40 ~ 11:48  8분  (대기)", vm.Downtime[1].Text);
         Assert.True(vm.Downtime[0].Selected);
         Assert.True(vm.ReasonsEnabled);
