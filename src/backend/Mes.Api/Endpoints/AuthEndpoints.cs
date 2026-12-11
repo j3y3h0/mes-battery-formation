@@ -10,7 +10,7 @@ public static class AuthEndpoints
     {
         var g = app.MapGroup("/api/v1/auth").WithTags("인증");
 
-        // 데모 로그인: 계정 선택만으로 토큰 발급. 운영에서는 Mes:Auth:DemoLogin=false + 사내 IdP(OIDC) — ADR
+        // 데모 로그인: 계정 선택만으로 토큰 발급. 운영에서는 Mes:Auth:DemoLogin=false + 사내 IdP(OIDC) — ADR-013
         g.MapPost("/token", (LoginRequest req, MesAuthOptions o, TokenIssuer issuer) =>
         {
             if (!o.DemoLogin) return Results.NotFound();

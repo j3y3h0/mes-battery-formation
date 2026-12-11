@@ -71,7 +71,7 @@ public static class DependencyInjection
             sp.GetRequiredService<IMesDbContext>(), sp.GetRequiredService<Mes.Domain.Common.IClock>(), sp.GetService<Mes.Application.Insights.InsightOptions>()));
         if (provider == DatabaseProvider.SqlServer)
         {
-            // MSSQL: 집합 집계는 SP, 측정 원본은 SqlBulkCopy(22·23단계 실측 근거, ADR).
+            // MSSQL: 집합 집계는 SP, 측정 원본은 SqlBulkCopy(22·23단계 실측 근거, ADR-009).
             s.AddScoped<IDailySummaryBuilder, SqlServerDailySummaryBuilder>();
             s.AddScoped<IMeasurementWriter, SqlBulkMeasurementWriter>();
         }

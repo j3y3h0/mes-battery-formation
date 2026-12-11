@@ -124,7 +124,7 @@ public sealed class SpcMonitor
         }
     }
 
-    /// <summary>신호 → 자동 홀드 권고(품질 담당이 승인해야 실제 홀드. 자동 홀드가 아니라 '권고'인 이유는 ADR 참고).</summary>
+    /// <summary>신호 → 자동 홀드 권고(품질 담당이 승인해야 실제 홀드. 자동 홀드가 아니라 '권고'인 이유는 ADR-007).</summary>
     public AutoHoldRecommended ToHoldRecommendation(SpcSignal sig, DateTimeOffset now)
     {
         ArgumentNullException.ThrowIfNull(sig);

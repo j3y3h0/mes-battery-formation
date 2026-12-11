@@ -21,6 +21,17 @@ CI([.github/workflows/ci.yml](.github/workflows/ci.yml), 시크릿 없음): 백�
   └─ 가상 ERP 연동 (아웃박스)
 ```
 
+## 문서 지도
+| 알고 싶은 것 | 문서 |
+|---|---|
+| 공장·문제·목표·효과 | [business/FACTORY](docs/business/FACTORY.md) · [AS_IS](docs/business/AS_IS.md) · [TO_BE](docs/business/TO_BE.md) · [ROI(가정)](docs/business/ROI.md) · [RESULTS(시뮬레이션)](docs/business/RESULTS.md) |
+| 구조와 결정 | [ARCHITECTURE](docs/ARCHITECTURE.md) · [DECISIONS(ADR)](docs/DECISIONS.md) · [DOMAIN](docs/DOMAIN.md) |
+| 설비·연동 | [PLC_MAP](docs/PLC_MAP.md) · [PROTOCOLS](docs/PROTOCOLS.md) · [ERP_INTERFACE](docs/ERP_INTERFACE.md) · [API](docs/API.md) |
+| 화면 | [WEB](docs/WEB.md) · [TERMINAL](docs/TERMINAL.md) · [TERMINAL_DEPLOYMENT](docs/TERMINAL_DEPLOYMENT.md) |
+| 데이터·성능·전환 | [MEASUREMENT_INGEST](docs/perf/MEASUREMENT_INGEST.md) · [TRACE_QUERY](docs/perf/TRACE_QUERY.md) · [PARTITIONING](docs/db/PARTITIONING.md) · [MIGRATION](docs/MIGRATION.md) |
+| 운영 | [OBSERVABILITY](docs/ops/OBSERVABILITY.md) · [RUNBOOK](docs/ops/RUNBOOK.md) · [DEMO](docs/DEMO.md) |
+| 인사이트·AI | [AI](docs/AI.md) |
+
 ## 저장소 구조
 | 경로 | 설명 |
 |---|---|

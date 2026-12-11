@@ -35,7 +35,7 @@ public sealed record OutboxDispatchResult(int Sent, int Retrying, int DeadLetter
 ///  - 업무 거절(REJECTED): 재시도해도 같으므로 바로 실패 큐 → 사람이 원인 해결 후 재처리(OutboxAdminService)
 ///  - ACCEPTED/DUPLICATE/STALE: 완료. 메시지마다 저장 → '보냈는데 저장 전 크래시' 는 다음 회차에 DUPLICATE 로 끝난다(ERP 멱등)
 ///  - 실적 보고가 반영되면 작업지시 자동 마감(완료 상태이고 수량이 그대로일 때만)
-/// 전제: 디스패처는 한 인스턴스(ADR). 여러 인스턴스면 MSSQL UPDLOCK/READPAST 로 행 점유가 필요 — 후속 과제.
+/// 전제: 디스패처는 한 인스턴스(ADR-005). 여러 인스턴스면 MSSQL UPDLOCK/READPAST 로 행 점유가 필요 — 후속 과제.
 /// </summary>
 public sealed class OutboxDispatcher
 {

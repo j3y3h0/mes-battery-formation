@@ -18,7 +18,7 @@ public sealed class MesAuthOptions
     public string Issuer { get; set; } = "mes-formation";
     public string Audience { get; set; } = "mes-formation";
     public int TokenMinutes { get; set; } = 12 * 60; // 한 교대 + 여유
-    /// <summary>데모 로그인(비밀번호 없이 데모 계정 선택). 운영에서는 끄고 사내 IdP(OIDC)를 쓴다 — ADR.</summary>
+    /// <summary>데모 로그인(비밀번호 없이 데모 계정 선택). 운영에서는 끄고 사내 IdP(OIDC)를 쓴다 — ADR-013.</summary>
     public bool DemoLogin { get; set; } = true;
 }
 
