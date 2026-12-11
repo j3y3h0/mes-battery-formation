@@ -47,7 +47,7 @@
 | 37 | CI(.github/workflows/ci.yml, 시크릿 없음): backend(build Release·test·커버리지 기준 Domain/Application ≥ 80 % — scripts/coverage.py 라인 합집합, coverage.runsettings 로 EF 마이그레이션 제외) · mssql(실행마다 임시 SA 비밀번호 컨테이너, 건너뜀 0 검사) · web(lint·typecheck·vitest·build·Playwright) · winforms(windows: 빌드·단말 테스트·`--demo --capture` 스테이션/차단 화면 PNG 산출물). README 배지. 미사용 FlaUI 선언 정리 | AS-09(배포 전 검증 수작업) · AS-08(단말 빌드 산출물) | 31756db |
 | 38 | docs/ARCHITECTURE.md(C4 컨텍스트·컨테이너·컴포넌트 mermaid, ISA-95 L0~L4 매핑, 시퀀스: 시작 허가·결과 ACK·ERP 아웃박스, 배포, 품질 속성) + docs/DECISIONS.md(ADR 17개, 기존 코드 참조 ADR-003/005/008 번호 유지). 번호 없는 ADR 참조 8곳 번호 부여. 아키텍처 테스트 2개(ADR 번호 존재·소스의 번호 없는 ADR 금지, 문서가 근거로 든 테스트 클래스 존재). README 문서 지도 | (설계 판단의 추적 가능성) | 6fbf5ea |
 | 39 | docs/AGENT_WORKFLOW.md: 사람/에이전트/자동 검사 역할 나눔, 단계 루프, 규칙→테스트 강제 표, 테스트가 에이전트 실수를 잡은 사례 14건, 환경 제약 우회, 사람이 확인할 것, 한계 | (작업 방식의 투명성) | 97456eb |
-| 40 | docs/career: PROJECT_SUMMARY(문제→해결→검증 표, 실측·시뮬레이션 출처 표시, 하지 않은 것), TRANSITION_STORY(옮겨 가는 것/새로 배운 것/모르는 것, 개인 경력은 `[ ]` 빈칸 — 지어내지 않음), INTERVIEW_QA(30문항, 답마다 근거). docs/blog 초안 8편 + 목차(게시하지 않음). 문서 참조 검사 대상에 career 문서 추가 | (경력 전환 자료) | |
+| 40 | docs/career: PROJECT_SUMMARY(문제→해결→검증 표, 실측·시뮬레이션 출처 표시, 하지 않은 것), TRANSITION_STORY(옮겨 가는 것/새로 배운 것/모르는 것, 개인 경력은 `[ ]` 빈칸 — 지어내지 않음), INTERVIEW_QA(30문항, 답마다 근거). docs/blog 초안 8편 + 목차(게시하지 않음). 문서 참조 검사 대상에 career 문서 추가 | (경력 전환 자료) | b9ad1a4 |
 | 5 | ROI.md + Mes.BusinessCase(계산 코드·테스트 11개). 문서 표 = 코드 출력 강제 테스트, 민감도 표 | (효과 정의) | |
 
 ## 판단 기록
