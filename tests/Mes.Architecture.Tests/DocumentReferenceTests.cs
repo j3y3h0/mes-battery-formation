@@ -34,7 +34,7 @@ public class DocumentReferenceTests
     public void ADR과_아키텍처_문서가_근거로_든_테스트_클래스는_존재한다()
     {
         var tests = Files("tests", "*.cs").Select(File.ReadAllText).ToList();
-        foreach (var doc in new[] { "DECISIONS.md", "ARCHITECTURE.md", "AI.md" })
+        foreach (var doc in new[] { "DECISIONS.md", "ARCHITECTURE.md", "AI.md", "AGENT_WORKFLOW.md", "career/INTERVIEW_QA.md", "career/PROJECT_SUMMARY.md" })
         {
             var text = File.ReadAllText(Path.Combine(Root, "docs", doc));
             var names = Regex.Matches(text, @"`([A-Z][A-Za-z]+Tests)(?:[`.(])").Select(m => m.Groups[1].Value).Distinct().ToList();

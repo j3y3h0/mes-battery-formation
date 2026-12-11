@@ -4,7 +4,7 @@
 > 환경 준비: `scripts/dev-env.sh` (dotnet 8 SDK 경로, MSSQL 컨테이너) 참고.
 
 ## 다음에 할 것
-- 40단계: docs/career/PROJECT_SUMMARY.md, TRANSITION_STORY.md, INTERVIEW_QA.md(30문항), docs/blog/ 8편(게시 금지, 초안). 모두 '개인 프로젝트 / 가상 공장', 경력처럼 꾸미지 않음, 에이전트 사용 사실 명시
+- 41단계: 최종 점검 — 경고 0, 전체 테스트(MSSQL 포함), 웹 lint/test/build/e2e, Domain/Application 커버리지 ≥ 80 %, CI 결과 확인, 문서 링크 전수 검사(RUNBOOK 의 ../../report.md 포함), report.md 작성(단계별 표, AS-IS 해결·KPI 전/후(시뮬레이션), 테스트 수·커버리지·성능, 못 한 일, 사용자가 할 일, 면접 전 읽을 목록). 이후 다듬기: 경계 사례 → 장애 → 성능 → 화면 → 문서
 
 ## 끝난 것
 | 단계 | 내용 | 해결한 AS-IS 문제 | 커밋 |
@@ -47,6 +47,7 @@
 | 37 | CI(.github/workflows/ci.yml, 시크릿 없음): backend(build Release·test·커버리지 기준 Domain/Application ≥ 80 % — scripts/coverage.py 라인 합집합, coverage.runsettings 로 EF 마이그레이션 제외) · mssql(실행마다 임시 SA 비밀번호 컨테이너, 건너뜀 0 검사) · web(lint·typecheck·vitest·build·Playwright) · winforms(windows: 빌드·단말 테스트·`--demo --capture` 스테이션/차단 화면 PNG 산출물). README 배지. 미사용 FlaUI 선언 정리 | AS-09(배포 전 검증 수작업) · AS-08(단말 빌드 산출물) | 31756db |
 | 38 | docs/ARCHITECTURE.md(C4 컨텍스트·컨테이너·컴포넌트 mermaid, ISA-95 L0~L4 매핑, 시퀀스: 시작 허가·결과 ACK·ERP 아웃박스, 배포, 품질 속성) + docs/DECISIONS.md(ADR 17개, 기존 코드 참조 ADR-003/005/008 번호 유지). 번호 없는 ADR 참조 8곳 번호 부여. 아키텍처 테스트 2개(ADR 번호 존재·소스의 번호 없는 ADR 금지, 문서가 근거로 든 테스트 클래스 존재). README 문서 지도 | (설계 판단의 추적 가능성) | 6fbf5ea |
 | 39 | docs/AGENT_WORKFLOW.md: 사람/에이전트/자동 검사 역할 나눔, 단계 루프, 규칙→테스트 강제 표, 테스트가 에이전트 실수를 잡은 사례 14건, 환경 제약 우회, 사람이 확인할 것, 한계 | (작업 방식의 투명성) | 97456eb |
+| 40 | docs/career: PROJECT_SUMMARY(문제→해결→검증 표, 실측·시뮬레이션 출처 표시, 하지 않은 것), TRANSITION_STORY(옮겨 가는 것/새로 배운 것/모르는 것, 개인 경력은 `[ ]` 빈칸 — 지어내지 않음), INTERVIEW_QA(30문항, 답마다 근거). docs/blog 초안 8편 + 목차(게시하지 않음). 문서 참조 검사 대상에 career 문서 추가 | (경력 전환 자료) | |
 | 5 | ROI.md + Mes.BusinessCase(계산 코드·테스트 11개). 문서 표 = 코드 출력 강제 테스트, 민감도 표 | (효과 정의) | |
 
 ## 판단 기록
@@ -208,3 +209,5 @@
 - [38] ADR 문서를 쓰며 근거로 든 테스트 클래스 3개가 실제로는 다른 이름(ErpSyncTests→ErpMockTests 등)이었음 → 런북과 같은 방식으로 '문서가 든 테스트 클래스가 존재하는가'를 아키텍처 테스트로 검사. 없는 ADR·테스트를 넣어 둘 다 실패하는 것 확인.
 - [38] C4 는 GitHub 의 C4 mermaid 지원이 불완전해 flowchart 로 C4 수준(컨텍스트·컨테이너·컴포넌트)을 표현. ISA-95 는 레벨 표 + Part 3 활동 모델과의 대응만(과장하지 않음).
 - [39] AGENT_WORKFLOW 는 '에이전트가 만들었다'를 숨기지 않는 쪽으로: 포트폴리오 가치는 코드 양이 아니라 문제 정의·규칙 설계·검증 방식에 있다고 판단. 사례 표는 progress 판단 기록에서만 뽑음(새로 지어내지 않음).
+- [40] 전환 스토리의 개인 경력(연차·도메인·경험)은 에이전트가 알 수 없고 지어내면 안 되므로 `[ ]` 빈칸으로 남김. 블로그는 저장소 안 초안만(외부 게시 금지), 숫자는 모두 기존 실측·시뮬레이션 문서에서 인용.
+- [40] 면접 답변은 '실무 경험처럼' 들리지 않게: 30번에서 AI 에이전트 사용과 본인 역할을 직접 답함. 근거 열의 테스트 이름은 아키텍처 테스트가 존재를 검사.
