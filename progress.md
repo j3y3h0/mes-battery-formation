@@ -4,7 +4,7 @@
 > 환경 준비: `scripts/dev-env.sh` (dotnet 8 SDK 경로, MSSQL 컨테이너) 참고.
 
 ## 다음에 할 것
-- 39단계: docs/AGENT_WORKFLOW.md — 에이전트(이 저장소를 만든 방식) 작업 흐름: 단계 루프(테스트→구현→검증→기록→커밋), 막혔을 때 우회·기록, 사람 확인이 필요한 곳, 실제 사례(progress 판단 기록에서: 테스트가 잡은 결함, 문서가 코드보다 앞선 사례 등)
+- 40단계: docs/career/PROJECT_SUMMARY.md, TRANSITION_STORY.md, INTERVIEW_QA.md(30문항), docs/blog/ 8편(게시 금지, 초안). 모두 '개인 프로젝트 / 가상 공장', 경력처럼 꾸미지 않음, 에이전트 사용 사실 명시
 
 ## 끝난 것
 | 단계 | 내용 | 해결한 AS-IS 문제 | 커밋 |
@@ -46,6 +46,7 @@
 | 36 | IInsightProvider + RuleBasedInsightProvider(규칙·통계, 외부 API 없음): NG 급증(직전 7일 대비 단측 z), 원인 후보(설비·레시피·시간대 두 비율 z + 교락 표시), 비가동 패턴(파레토·24h 반복·MTTR/MTBF·기한 초과), 일일 리포트 문장(+마크다운). 문장마다 근거, InsightGuard(근거 없는 숫자 검출). API insights/*(조회 전용). docs/AI.md(LLM 자리·안전장치) | AS-02·AS-06 분석 공수(일보 검토를 사람이 엑셀로) | 3bef6e3 |
 | 37 | CI(.github/workflows/ci.yml, 시크릿 없음): backend(build Release·test·커버리지 기준 Domain/Application ≥ 80 % — scripts/coverage.py 라인 합집합, coverage.runsettings 로 EF 마이그레이션 제외) · mssql(실행마다 임시 SA 비밀번호 컨테이너, 건너뜀 0 검사) · web(lint·typecheck·vitest·build·Playwright) · winforms(windows: 빌드·단말 테스트·`--demo --capture` 스테이션/차단 화면 PNG 산출물). README 배지. 미사용 FlaUI 선언 정리 | AS-09(배포 전 검증 수작업) · AS-08(단말 빌드 산출물) | 31756db |
 | 38 | docs/ARCHITECTURE.md(C4 컨텍스트·컨테이너·컴포넌트 mermaid, ISA-95 L0~L4 매핑, 시퀀스: 시작 허가·결과 ACK·ERP 아웃박스, 배포, 품질 속성) + docs/DECISIONS.md(ADR 17개, 기존 코드 참조 ADR-003/005/008 번호 유지). 번호 없는 ADR 참조 8곳 번호 부여. 아키텍처 테스트 2개(ADR 번호 존재·소스의 번호 없는 ADR 금지, 문서가 근거로 든 테스트 클래스 존재). README 문서 지도 | (설계 판단의 추적 가능성) | 6fbf5ea |
+| 39 | docs/AGENT_WORKFLOW.md: 사람/에이전트/자동 검사 역할 나눔, 단계 루프, 규칙→테스트 강제 표, 테스트가 에이전트 실수를 잡은 사례 14건, 환경 제약 우회, 사람이 확인할 것, 한계 | (작업 방식의 투명성) | |
 | 5 | ROI.md + Mes.BusinessCase(계산 코드·테스트 11개). 문서 표 = 코드 출력 강제 테스트, 민감도 표 | (효과 정의) | |
 
 ## 판단 기록
@@ -206,3 +207,4 @@
 - [38] ADR 번호는 이미 코드 주석에 쓰인 003(멱등 키)·005(아웃박스)·008(Repository 생략)을 그대로 두고 나머지를 채움 — 문서를 위해 코드 참조를 바꾸지 않음. 번호 없는 'ADR' 주석 8곳은 해당 번호로.
 - [38] ADR 문서를 쓰며 근거로 든 테스트 클래스 3개가 실제로는 다른 이름(ErpSyncTests→ErpMockTests 등)이었음 → 런북과 같은 방식으로 '문서가 든 테스트 클래스가 존재하는가'를 아키텍처 테스트로 검사. 없는 ADR·테스트를 넣어 둘 다 실패하는 것 확인.
 - [38] C4 는 GitHub 의 C4 mermaid 지원이 불완전해 flowchart 로 C4 수준(컨텍스트·컨테이너·컴포넌트)을 표현. ISA-95 는 레벨 표 + Part 3 활동 모델과의 대응만(과장하지 않음).
+- [39] AGENT_WORKFLOW 는 '에이전트가 만들었다'를 숨기지 않는 쪽으로: 포트폴리오 가치는 코드 양이 아니라 문제 정의·규칙 설계·검증 방식에 있다고 판단. 사례 표는 progress 판단 기록에서만 뽑음(새로 지어내지 않음).
