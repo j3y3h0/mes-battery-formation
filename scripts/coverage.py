@@ -13,7 +13,7 @@ import xml.etree.ElementTree as ET
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("root")
-    ap.add_argument("--min", action="append", default=[], help="어셈블리=최소 라인 커버리지(%)")
+    ap.add_argument("--min", action="append", default=[], help="어셈블리=최소 라인 커버리지(%%)")
     ap.add_argument("--md", help="마크다운 표를 쓸 파일(예: $GITHUB_STEP_SUMMARY)")
     a = ap.parse_args()
 

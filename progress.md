@@ -200,6 +200,7 @@
 - [36] 일일 리포트는 급증일 때만 원인 후보 문장을 넣음(평소에 후보를 늘어놓으면 알람 피로와 같은 문제). 시간대 몰림 문장은 3건 이상일 때만(데모 데이터에서 긴 정지 1건이 '패턴'으로 나오는 것 확인 후 추가).
 - [37] MSSQL 잡은 services: 대신 스텝에서 docker run: 서비스 컨테이너 env 는 잡 시작 전에 고정돼 비밀번호를 커밋하거나 시크릿이 필요. 실행마다 openssl 로 만들고 ::add-mask::. 연결 문자열이 없으면 테스트가 '건너뜀'으로 초록이 되는 함정 → 요약 줄의 Skipped 0 을 검사.
 - [37] 커버리지는 coverlet 결과를 어셈블리별 '라인 합집합'으로 합침(같은 Application 을 Application·Api·Infrastructure 테스트가 나눠 덮음). reportgenerator 대신 60줄 파이썬 — 외부 도구 의존 줄이고 기준 검사까지 한 번에. 로컬 측정(MSSQL 제외): Domain 90.9 %, Application 96.2 %. Infrastructure 는 EF 마이그레이션 생성 코드 때문에 15 % 로 나와 runsettings 로 제외.
+- [37] (추가) 첫 CI 실행: 웹·MSSQL·windows WinForms 캡처는 통과, 백엔드는 커버리지 스크립트가 러너의 Python 3.14 에서 argparse help 의 `%` 를 형식 문자로 검사해 실패 → `%%` 로 수정. 로컬 Python 은 이전 버전이라 못 잡음.
 - [37] 워크플로 검증: actionlint 1.7.7(로컬, 커밋 안 함) 오류 0, 웹 잡 명령 전부 로컬 실행 통과(e2e 13개), MSSQL 잡의 필터·검사 정규식 로컬 확인. windows 잡(WinForms 캡처)은 여기서 실행 불가 → CI 결과 확인은 사용자 할 일(report.md).
 - [37] CREDITS 의 FlaUI 는 선언만 있고 쓰지 않았음(캡처는 Form.DrawToBitmap) → 버전 선언·CREDITS 행 제거, DEVEXPRESS_PLAN 의 'FlaUI 스모크(37단계)'를 미구현으로 정정. 문서가 코드보다 앞서 나간 사례.
 - [38] ADR 번호는 이미 코드 주석에 쓰인 003(멱등 키)·005(아웃박스)·008(Repository 생략)을 그대로 두고 나머지를 채움 — 문서를 위해 코드 참조를 바꾸지 않음. 번호 없는 'ADR' 주석 8곳은 해당 번호로.
