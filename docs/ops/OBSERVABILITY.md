@@ -74,7 +74,7 @@ curl -s -H "Authorization: Bearer $TOKEN" localhost:5000/metrics | grep -v '^#'
   - 의존성을 늘리지 않으려고 Prometheus 텍스트를 직접 만들었다(`PrometheusText`). 형식은 테스트가 한 줄씩 검사한다.
 - 수집기 프로세스 자체의 지표(버퍼 길이·재연결 횟수)는 MES 쪽 지연·stale 로 **간접** 관측한다.
   - 수집기 하트비트와 버퍼 지표 노출은 report 후속 과제로 남긴다.
-- 알림 규칙(Alertmanager)·대시보드(Grafana) 파일은 만들지 않았다. 임계값과 대응은 RUNBOOK 에 있다.
+- 알림 규칙(Alertmanager)·대시보드(Grafana) 파일은 만들지 않았다. 임계값과 대응은 [RUNBOOK.md](RUNBOOK.md)에 있다.
 - 지표 조회 비용(15분 창 이벤트 전체 로드)은 **미측정**이다.
   - 가상 공장 기준 15분 이벤트는 수백 건 수준(가정)이다.
   - 규모가 커지면 DB 집계나 수신 시점 히스토그램으로 바꿔야 한다.

@@ -9,7 +9,7 @@ import { Empty, ErrorBox, Loading, Panel, StatusBadge, useAction, useLoad } from
 
 const STATE: Record<string, string> = { Active: "발생", Acknowledged: "확인됨", Cleared: "해제(미확인)" };
 
-/** 알람: 근본 원인만 표시(연쇄 알람은 자식 수로 묶음, ISA-18.2). 확인·조치 기록. AS-05 알람 홍수 대응. */
+/** 알람: 근본 원인만 표시(연쇄 알람은 자식 수로 묶음, ISA-18.2). 확인·조치 기록. AS-03 알람 홍수 대응. */
 export default function AlarmsPage() {
   const { session } = useSession();
   const alarms = useLoad(() => api<Alarm[]>("/api/v1/alarms/active"), []);

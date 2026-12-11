@@ -11,7 +11,7 @@ const STATUS: Record<string, { label: string; tone: "good" | "warning" | "neutra
   Approved: { label: "승인(활성)", tone: "good" }, Superseded: { label: "대체됨", tone: "neutral" }, Rejected: { label: "반려", tone: "serious" },
 };
 
-/** 레시피 승인: 작성(설비)·승인(품질) 분리, 이전 승인본과 파라미터 차이를 보여 주고 결정. AS-08 레시피 변경 통제. */
+/** 레시피 승인: 작성(설비)·승인(품질) 분리, 이전 승인본과 파라미터 차이를 보여 주고 결정. AS-05 레시피 변경 통제. */
 export default function RecipesPage() {
   const { session } = useSession();
   const recipes = useLoad(() => api<Recipe[]>("/api/v1/recipes"), []);

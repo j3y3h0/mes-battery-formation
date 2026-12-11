@@ -109,6 +109,24 @@ public class ReliabilityTests
     }
 
     [Fact]
+    public async Task 운영명령_status는_실패큐_사유와_설비를_보여준다()
+    {
+        var mes = new RejectingMes(rejectSequence: 2);
+        var dir = NewDir("status");
+        var buf = new DiskBufferSink(dir, mes, new BufferOptions());
+        for (var i = 1; i <= 3; i++) await buf.SubmitAsync(Evt(i), default);
+        await buf.DrainAsync(default);
+        var text = CollectorOps.Status(buf, dir);
+        Assert.Contains("pending=0 dead=1", text, StringComparison.Ordinal);
+        Assert.Contains("dead ", text, StringComparison.Ordinal);
+        Assert.Contains("CHG-01 StateChanged", text, StringComparison.Ordinal);
+        Assert.Contains("key=CHG-01:StateChanged:2@0", text, StringComparison.Ordinal);
+        Assert.Contains("422", text, StringComparison.Ordinal);
+        Assert.Contains("checkpoint=(없음)", text, StringComparison.Ordinal);
+        Assert.Equal(1, text.Split('\n').Count(l => l.StartsWith("  dead ", StringComparison.Ordinal)));
+    }
+
+    [Fact]
     public async Task 버퍼가_가득_차면_수락을_거부해_설비_쪽으로_배압이_걸린다()
     {
         var mes = new FakeMes { Down = true };

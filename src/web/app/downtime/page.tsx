@@ -7,7 +7,7 @@ import type { Downtime, ReasonCode } from "@/lib/types";
 import { useSession } from "@/components/session";
 import { Empty, ErrorBox, Loading, Panel, StatusBadge, useAction, useLoad } from "@/components/ui";
 
-/** 비가동 사유 입력: 기한(기본 30분) 안에 표준 코드로. 기한 지남은 강조. AS-03 수기 비가동 사유 대응. */
+/** 비가동 사유 입력: 기한(기본 30분) 안에 표준 코드로. 기한 지남은 강조. AS-02 수기 비가동 사유 대응. */
 export default function DowntimePage() {
   const { session } = useSession();
   const pending = useLoad(() => api<Downtime[]>("/api/v1/downtime/pending"), []);

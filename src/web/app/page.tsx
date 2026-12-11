@@ -9,7 +9,7 @@ import type { Dashboard } from "@/lib/types";
 import { useSession } from "@/components/session";
 import { ErrorBox, Loading, Panel, StatTile, StatusBadge, useLoad } from "@/components/ui";
 
-/** 현황판: 첫 로드는 GET /dashboard, 이후 SignalR 로 갱신(재연결 시 전체 재조회). AS-02 현황 파악 지연 대응. */
+/** 현황판: 첫 로드는 GET /dashboard, 이후 SignalR 로 갱신(재연결 시 전체 재조회). AS-01 현황 파악 지연 대응. */
 export default function DashboardPage() {
   const { session } = useSession();
   const { data, error, loading, reload, setData } = useLoad(() => api<Dashboard>("/api/v1/dashboard"), []);

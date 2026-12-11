@@ -5,9 +5,13 @@ using Mes.Collector.MesApi;
 using Mes.Collector.Reliability;
 using Mes.Domain.Common;
 
-// 수집기(EAP, 19·20단계). 사용: dotnet run --project src/backend/Mes.Collector -- [설정 파일 경로]
+// 수집기(EAP, 19·20단계). 사용: dotnet run --project src/backend/Mes.Collector -- [설정 파일 경로] [--status | --requeue-dead]
+//   --status       : 버퍼 대기·실패 큐(사유 포함)·체크포인트 출력 후 종료(RUNBOOK '수집기 끊김')
+//   --requeue-dead : 실패 큐를 본 큐 뒤로 옮기고 종료. 실행 중인 수집기를 멈춘 뒤 실행(33단계)
 // 흐름: 설비 폴링 → 디스크 버퍼(저장=수락, 설비 ACK) → 전송 루프(순서 보장, 실패 큐) → MES
-var path = args.Length > 0 ? args[0] : Path.Combine(AppContext.BaseDirectory, "config", "collector.F1.json");
+var command = args.FirstOrDefault(a => a.StartsWith("--", StringComparison.Ordinal));
+var positional = args.Where(a => !a.StartsWith("--", StringComparison.Ordinal)).ToArray();
+var path = positional.Length > 0 ? positional[0] : Path.Combine(AppContext.BaseDirectory, "config", "collector.F1.json");
 var cfg = CollectorConfig.Load(path);
 var mesUrl = Environment.GetEnvironmentVariable("MES_BASE_URL") ?? cfg.MesBaseUrl;
 using var http = new HttpClient { BaseAddress = new Uri(mesUrl), Timeout = TimeSpan.FromMilliseconds(cfg.RequestTimeoutMs) };
@@ -16,6 +20,21 @@ if (!string.IsNullOrEmpty(token)) http.DefaultRequestHeaders.Authorization = new
 var mes = new HttpMesGateway(http);
 var bufferDir = Environment.GetEnvironmentVariable("COLLECTOR_BUFFER_DIR") ?? cfg.BufferDirectory;
 var buffer = new DiskBufferSink(bufferDir, mes, new BufferOptions { MaxPending = cfg.MaxPending });
+if (command == "--status")
+{
+    Console.Write(CollectorOps.Status(buffer, bufferDir));
+    return buffer.DeadLetters > 0 ? 2 : 0;
+}
+if (command == "--requeue-dead")
+{
+    Console.WriteLine($"requeued={await buffer.RequeueDeadLettersAsync(CancellationToken.None)}");
+    return 0;
+}
+if (command is not null)
+{
+    Console.Error.WriteLine($"알 수 없는 옵션 {command} (--status, --requeue-dead)");
+    return 64;
+}
 var checkpoints = new FileCheckpointStore(Path.Combine(bufferDir, "checkpoint.json"));
 var seed = Environment.ProcessId; // 지터용(재현 불필요)
 void Log(string m) => Console.WriteLine($"{DateTimeOffset.UtcNow:HH:mm:ss.fff} {m}");
@@ -82,4 +101,19 @@ loops.Add(Task.Run(async () =>
     {
     }
 }));
+
+// 상태 한 줄(1분마다): 로그 수집기에서 pending/dead 추이를 본다(32단계 관측성 — 수집기 쪽)
+loops.Add(Task.Run(async () =>
+{
+    using var timer = new PeriodicTimer(TimeSpan.FromMinutes(1));
+    try
+    {
+        while (await timer.WaitForNextTickAsync(cts.Token))
+            Log($"status pending={buffer.Pending} dead={buffer.DeadLetters} offline={agents.Count(a => a.IsOffline)}");
+    }
+    catch (OperationCanceledException)
+    {
+    }
+}));
 await Task.WhenAll(loops);
+return 0;

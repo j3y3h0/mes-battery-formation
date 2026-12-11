@@ -77,6 +77,29 @@ public class ArchitectureTests
         Assert.DoesNotContain("Mes.Collector", csproj, StringComparison.Ordinal);
     }
 
+    /// <summary>33단계: 런북의 '관련 테스트'가 실제 테스트를 가리킨다(이름이 바뀌면 문서가 낡았다는 신호로 실패).</summary>
+    [Theory]
+    [InlineData("docs/ops/RUNBOOK.md")]
+    public void 런북이_가리키는_테스트는_모두_존재한다(string doc)
+    {
+        var root = RepoRoot();
+        var text = File.ReadAllText(Path.Combine(root, doc));
+        var refs = Regex.Matches(text, @"`([A-Za-z]+Tests)\.([^`\s(]+)`").Select(m => (Class: m.Groups[1].Value, Method: m.Groups[2].Value)).Distinct().ToList();
+        Assert.True(refs.Count >= 20, $"테스트 참조가 너무 적음: {refs.Count}");
+        var sources = Directory.EnumerateFiles(Path.Combine(root, "tests"), "*.cs", SearchOption.AllDirectories)
+            .Where(f => !f.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}", StringComparison.Ordinal))
+            .Select(File.ReadAllText).ToList();
+        var missing = refs.Where(r => !sources.Any(src =>
+        {
+            var i = src.IndexOf($"class {r.Class}", StringComparison.Ordinal);
+            if (i < 0) return false;
+            var next = src.IndexOf("\npublic ", i + 1, StringComparison.Ordinal); // 같은 파일의 다음 최상위 클래스 전까지
+            var body = next < 0 ? src[i..] : src[i..next];
+            return Regex.IsMatch(body, $@"\b{Regex.Escape(r.Method)}\s*\(");
+        })).Select(r => $"{r.Class}.{r.Method}").ToList();
+        Assert.True(missing.Count == 0, "없는 테스트: " + string.Join(", ", missing));
+    }
+
     internal static string RepoRoot()
     {
         var d = new DirectoryInfo(AppContext.BaseDirectory);
