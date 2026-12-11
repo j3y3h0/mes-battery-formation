@@ -94,6 +94,13 @@ if (cfg.GetValue("Mes:Database:InitializeOnStartup", true))
             app.Services.GetRequiredService<IClock>().UtcNow, cfg.GetValue("Mes:Demo:RandomSeed", 34));
         if (r is not null) app.Logger.LogInformation("데모 이력 생성: 트레이 {Trays}, 셀 {Cells}, 설비 이벤트 {Events}", r.Trays, r.Cells, r.Events);
     }
+    // 데모 모드(34단계): 가상 라인 시뮬레이터가 투입할 트레이(T0001…)를 미리 입고(앞 공정 대신). scripts/demo.sh 가 켠다
+    if (cfg.GetValue("Mes:Demo:LiveTrays", 0) is var live and > 0)
+    {
+        var f = await DemoLineFeed.EnsureAsync(app.Services.GetRequiredService<Func<MesDbContext>>(), app.Services.GetRequiredService<IClock>(),
+            app.Services.GetRequiredService<IIdGenerator>(), cfg.GetValue("Mes:Demo:LiveTrayStart", 1), live);
+        app.Logger.LogInformation("데모 라이브 투입분 입고: {WorkOrder} 신규 {Received}, 기존 {Skipped}", f.WorkOrderNo, f.Received, f.Skipped);
+    }
 }
 
 app.UseMesRequestLogging();

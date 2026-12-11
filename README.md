@@ -1,5 +1,11 @@
 # 2차전지 화성(Formation) 공장 MES 현대화 — 개인 포트폴리오 프로젝트
 
+```bash
+scripts/demo.sh            # 가상 PLC → 수집기 → MES API → 웹 (.NET 8 SDK + Node 20+, 옵션: --seed 34 --speed 60 --no-web)
+```
+웹 http://localhost:3000 에 `sv.choi`(반장)·`op.park`(작업자)·`qa.lee`(품질)·`admin.it`(관리자)로 로그인, API http://localhost:5000/swagger.
+Docker 만 있으면 `docker compose up --build`. 자세히: [docs/DEMO.md](docs/DEMO.md)
+
 > **개인 프로젝트 / 가상 공장.** 실제 회사·실제 데이터가 아니다. 모든 수치는 측정값·가정값·시뮬레이션 값 중 무엇인지 출처를 표시한다.
 
 (초안 — 단계별로 채워 나간다. 진행 상황은 [progress.md](progress.md))

@@ -4,7 +4,7 @@
 > 환경 준비: `scripts/dev-env.sh` (dotnet 8 SDK 경로, MSSQL 컨테이너) 참고.
 
 ## 다음에 할 것
-- 34단계: 데모 모드 — 스크립트 하나(scripts/demo.sh, 가능하면 docker compose)로 가상 PLC(시뮬레이터)+수집기+API(Mes:Demo:Seed)+웹 실행, 시드·배속 옵션. README 맨 위 3줄. 수집기 서비스 토큰 발급 방법 확인 필요(데모 로그인 svc.collector)
+- 35단계: 전/후 효과 시뮬레이션 — 같은 시드로 AS-IS 모드(수기 입력 지연·사유 미기록·알람 미필터·레시피 인터록 없음) vs TO-BE 30일, KPI 표(OEE 신뢰도, 비가동 기록률, 불량 조기 발견 시간, 역추적 시간, 재고 차이 건수) → docs/business/RESULTS.md(시뮬레이션 명시, 4단계 KPI 연결). Mes.BusinessCase 의 기존 ROI 가정과 연결 검토
 
 ## 끝난 것
 | 단계 | 내용 | 해결한 AS-IS 문제 | 커밋 |
@@ -41,6 +41,7 @@
 | 31 | 단말 배포: 도메인 TerminalVersion·TerminalUpdatePolicy(최소 미만·회수→필수, 단계 배포 링 FNV-1a)·ReleaseRules. TerminalService + /api/v1/terminals(익명 버전 확인, 체크인=버전 기록+원격 설정, 미등록 거절, 설정 변경·등록·단계 배포·최소 상향·회수 — 사유·감사). 테이블 TerminalProfile·TerminalCheckIn + TerminalRelease 컬럼(마이그레이션 TerminalDeployment). 단말: UpdateGate(시작 차단/작업 중 안내), 체크인 시 스캐너 기준·주기 즉시 반영, SHA-256 패키지 검증, BlockedForm. 웹 /terminals(구버전 단말 비율). 시드 단말 7대, DemoScenario 체크인. docs/TERMINAL_DEPLOYMENT.md | AS-08(구버전 단말 비율 측정 가능 + 최소 버전 강제 + 결함 배포 롤백) | |
 | 32 | 관측성: OpsMetricsService(수집 지연 p50/p95/max = 수신−발생, 처리량, 설비 통신, 아웃박스 실패 큐·가장 오래된 미전송, 치명 알람, 사유 기한, 단말) + OpsHealth(구성요소 5개 판정, 임계값 설정). /api/v1/ops/metrics·/api/v1/ops/health(인증), /metrics Prometheus 텍스트(직접 포매터, 익명 옵션), HTTP 요청 히스토그램(경로 템플릿 라벨). Serilog(콘솔/CLEF JSON, 요청 로그 TraceId·UserId·Route, 본문·헤더 미기록), ProblemDetails traceId 를 W3C 추적 ID 로 통일. docs/ops/OBSERVABILITY.md. 테스트 7개 | AS-12·AS-07 장애를 '사람이 알아채기 전에' 지표로: 수집 지연·실패 큐가 숫자로 보임 | |
 | 33 | docs/ops/RUNBOOK.md: 공통 확인 순서(live→ready→ops/health→지표→traceId 로그) + 상황 5개(수집기 끊김·API/DB 지연·ERP 연동 실패·잘못된 레시피 배포·잘못된 단말 배포) 각각 증상→확인→조치→복구 확인→재발 방지→관련 테스트 표, 사후 기록 템플릿. 수집기 운영 명령 `--status`(대기·실패 큐 사유·체크포인트, 실패 큐 있으면 종료 코드 2)·`--requeue-dead` + 1분 상태 로그. 런북이 가리키는 테스트 존재를 아키텍처 테스트로 강제. AS 번호 오기 수정(웹 주석 4곳, progress 18·19·21·28행) | **AS-12 장애 대응 절차 없음**: 절차 + 각 절차의 재현 테스트 | |
+| 34 | 데모 모드: scripts/demo.sh(빌드 → API 데모 이력+라이브 투입분 → 가상 PLC → 수집기(서비스 토큰) → 웹, --seed/--speed/--trays/--no-web/--reset, 30초 상태 출력, 신호 즉시 정리), Dockerfile.demo + docker-compose.yml, DemoLineFeed(시뮬레이터 트레이 T0001… 사전 입고, 멱등), README 맨 위 실행 3줄, docs/DEMO.md. 데모 실행으로 결함 3개 발견·수정(체크포인트가 버퍼 큐로 전송, 업무 거절 Error 중복 로그, 결정적 ID 구간 충돌) | 시연 가능(전 단계 산출물을 한 화면 흐름으로) | |
 | 5 | ROI.md + Mes.BusinessCase(계산 코드·테스트 11개). 문서 표 = 코드 출력 강제 테스트, 민감도 표 | (효과 정의) | |
 
 ## 판단 기록
@@ -177,3 +178,9 @@
 - [33] 잘못된 레시피 배포 절차의 핵심은 '인터록이 못 막는 경우'(범위 안 + 4-eyes 통과)를 인정하는 것. 롤백 API 를 따로 만들지 않고 '이전 값으로 새 Draft → 다른 사람 승인'으로 되돌림: 되돌리기도 변경이라 같은 통제·감사를 거쳐야 함. 영향 셀은 정방향 추적(레시피 버전 조건) → 홀드.
 - [33] 수집기 실패 큐 재처리를 런북에 쓰려다 운영 명령이 없다는 것을 발견 → `--status`/`--requeue-dead` 추가. requeue 는 실행 중 수집기와 버퍼 순번이 충돌할 수 있어 '멈추고 실행'으로 명시(잠금 파일은 후속 과제).
 - [33] AS_IS.md 와 대조하다 AS 번호 오기 발견: AS-12 는 '장애 대응 절차 없음'인데 18·19·21행에서 '설비 데이터 단절'로 씀, 웹 화면 주석 4곳 번호 밀림. 원문 기준으로 수정.
+- [34] 시뮬레이터 트레이는 MES 입고가 있어야 시작 허가가 나는 게 정상 → 인터록을 데모용으로 풀지 않고 '앞 공정 입고'를 대신하는 DemoLineFeed 로 미리 입고. 운영 코드 경로는 그대로.
+- [34] 데모를 처음 끝까지 돌려 본 것만으로 20단계 결함 발견: 체크포인트 파일을 버퍼 폴더에 두어 버퍼가 그것을 이벤트로 전송(체크포인트 유실·대기 수 음수·재시작 시 예외). 테스트는 체크포인트를 다른 폴더에 둬서 못 잡음 → 큐 파일 이름 규칙(12자리 순번)으로 거르고 체크포인트는 state/ 로, 회귀 테스트 먼저(빨강 확인 후 수정).
+- [34] docker compose 는 백엔드 한 컨테이너(demo.sh 재사용) + 웹 컨테이너. 컨테이너마다 서비스를 쪼개지 않은 이유: 수집기 설정의 설비 주소가 127.0.0.1 이고 토큰 발급을 스크립트가 함 — 쪼개려면 설정 템플릿·토큰 주입이 늘어남. 데모 목적엔 '명령 하나'가 우선.
+- [34] 컨테이너 빌드 검증은 프록시 CA 를 넣은 검증용 사본 Dockerfile 로(스크래치패드, 커밋 안 함). 커밋한 Dockerfile 에는 환경 전용 설정 없음. node 이미지는 Docker Hub 429 로 못 받아 web 서비스는 미확인.
+- [34] docker stop 이 20초 타임아웃까지 걸리는 것 확인 → bash 가 전경 sleep 중엔 trap 을 못 돌림. `sleep & wait` 로 바꾸고 0.3초 종료 확인.
+- [34] 결정적 ID 생성기(SequentialIdGenerator)에 구간(space) 추가: 데모 이력과 이후 쓰기가 같은 GUID 를 만들 수 있었음(테스트에서 OutboxMessage PK 충돌로 발견). 운영은 GuidIdGenerator 라 영향 없었음.

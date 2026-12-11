@@ -9,6 +9,9 @@ namespace Mes.Collector.Reliability;
 /// </summary>
 public static class CollectorOps
 {
+    /// <summary>체크포인트 위치: 버퍼 폴더 아래 state/(버퍼 큐 파일과 섞이지 않게 — 34단계 결함 수정).</summary>
+    public static string CheckpointPath(string bufferDir) => Path.Combine(bufferDir, "state", "checkpoint.json");
+
     public static string Status(DiskBufferSink buffer, string bufferDir, int maxDead = 20)
     {
         ArgumentNullException.ThrowIfNull(buffer);
@@ -18,7 +21,7 @@ public static class CollectorOps
         foreach (var d in dead.Take(maxDead))
             sb.Append(System.Globalization.CultureInfo.InvariantCulture, $"  dead {d.File} {d.Event.EquipmentId} {d.Event.Type} {d.Event.OccurredAt:O} key={d.Event.IdempotencyKey} error={OneLine(d.Error)}\n");
         if (dead.Count > maxDead) sb.Append(System.Globalization.CultureInfo.InvariantCulture, $"  … 외 {dead.Count - maxDead}건\n");
-        var cp = Path.Combine(bufferDir, "checkpoint.json");
+        var cp = CheckpointPath(bufferDir);
         sb.Append("checkpoint=").Append(File.Exists(cp) ? OneLine(File.ReadAllText(cp)) : "(없음)").Append('\n');
         return sb.ToString();
     }

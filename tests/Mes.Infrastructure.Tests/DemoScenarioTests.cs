@@ -48,4 +48,35 @@ public class DemoScenarioTests : IDisposable
             db.CellMeasurements.AsNoTracking().OrderBy(m => m.CellId).Select(m => m.CellId + ":" + m.IrMilliOhm + ":" + m.CapacityAh).ToListAsync();
         Assert.Equal(await Sig(a), await Sig(b));
     }
+
+    /// <summary>34단계 데모 모드: 시뮬레이터가 투입할 트레이를 미리 입고. 멱등이고, 데모 이력 뒤에도 충방전기 시작 허가가 난다(라이브 실행에서 거부 0).</summary>
+    [Fact]
+    public async Task 데모_라이브_투입분은_시뮬레이터_트레이번호로_입고되고_멱등이다()
+    {
+        await DemoScenario.RunIfEmptyAsync(_f.NewDb, End);
+        _f.Clock.Set(End);
+        var ids = new GuidIdGenerator();
+        var first = await DemoLineFeed.EnsureAsync(_f.NewDb, _f.Clock, ids, startNumber: 1, count: 5);
+        Assert.Equal((5, 0), (first.Received, first.Skipped));
+        var again = await DemoLineFeed.EnsureAsync(_f.NewDb, _f.Clock, ids, startNumber: 1, count: 6);
+        Assert.Equal((1, 5), (again.Received, again.Skipped));
+        Assert.Equal(first.WorkOrderNo, again.WorkOrderNo);
+        Assert.Equal(Mes.Equipment.Protocols.RegisterMap.TrayIdOf(42), DemoLineFeed.TrayId(42));
+
+        await using (var db = _f.NewDb())
+        {
+            var cells = await db.Cells.AsNoTracking().Where(c => c.Id.StartsWith("CL")).Select(c => c.Id).ToListAsync();
+            Assert.Equal(6 * 32, cells.Count);
+            Assert.All(cells, c => Assert.Matches("^C[A-Z][0-9]{6,}$", c)); // 단말 바코드 규칙(30단계)
+            Assert.Equal(Mes.Domain.WorkOrders.WorkOrderStatus.Released, (await db.WorkOrders.SingleAsync(w => w.No == first.WorkOrderNo)).Status);
+        }
+
+        // 데모 이력이 충방전기 4대를 쓰고 있어도(화성 중/완료) 라이브 트레이 시작은 인터록을 통과
+        {
+            var permit = await _f.Events().StartPermitAsync(new Mes.Contracts.StartPermitRequest("CHG-01", "T0001", FactorySeed.FormationRecipe, 1,
+                Mes.Domain.MasterData.FormationRecipeParameters.StandardP55().ToDictionary(p => p.Name, p => p.Target)));
+            Assert.True(permit.Allowed, string.Join(", ", permit.Violations));
+        }
+        Assert.Throws<ArgumentOutOfRangeException>(() => DemoLineFeed.EnsureAsync(_f.NewDb, _f.Clock, ids, 9_990, 20).GetAwaiter().GetResult());
+    }
 }

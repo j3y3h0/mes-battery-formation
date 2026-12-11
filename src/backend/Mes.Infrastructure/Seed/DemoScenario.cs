@@ -33,7 +33,7 @@ public static class DemoScenario
         public ManualClock Clock { get; } = clock;
         public Random Rnd { get; } = rnd;
         public FixedCurrentUser User { get; } = new(UserContext.System);
-        public SequentialIdGenerator Ids { get; } = new();
+        public SequentialIdGenerator Ids { get; } = new(space: 0xD);  // 데모 이력 전용 ID 구간(이후 다른 생성기와 충돌 없음)
         public int Events { get; set; }
         private int _seq;
 

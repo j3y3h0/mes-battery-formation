@@ -1,0 +1,16 @@
+# 데모 모드 컨테이너(34단계) — 개인 프로젝트 / 가상 공장.
+# 가상 PLC + 수집기 + MES API 를 한 컨테이너에서 scripts/demo.sh 로 실행(웹은 docker-compose.yml 의 web 서비스).
+# 빌드 중 NuGet 복원에 인터넷이 필요. 비밀 없음(서명 키는 실행마다 임시 생성).
+FROM mcr.microsoft.com/dotnet/sdk:8.0
+WORKDIR /src
+# 복원 → 빌드(데모 실행 때 demo.sh 의 빌드는 증분이라 빠름)
+COPY Directory.Build.props Directory.Packages.props Mes.sln ./
+COPY src/backend/ src/backend/
+COPY tests/ tests/
+COPY tools/ tools/
+RUN dotnet restore Mes.sln
+COPY scripts/ scripts/
+RUN dotnet build Mes.sln -v q -nologo
+ENV DEMO_BIND=0.0.0.0
+EXPOSE 5000
+ENTRYPOINT ["bash", "scripts/demo.sh", "--no-web"]

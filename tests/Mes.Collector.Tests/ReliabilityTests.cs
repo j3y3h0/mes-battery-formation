@@ -108,6 +108,24 @@ public class ReliabilityTests
         Assert.Equal(0, buf.DeadLetters);
     }
 
+    /// <summary>34단계 데모 실행에서 발견: 체크포인트 파일을 버퍼 폴더에 두자 버퍼가 그것을 '보낼 이벤트'로 읽어 MES 에 보냄(404 → 실패 큐로 옮겨져 체크포인트 유실, 대기 수 음수), 재시작 때는 파일 이름 파싱 예외.</summary>
+    [Fact]
+    public async Task 버퍼_폴더의_이벤트가_아닌_파일은_보내지도_세지도_않는다()
+    {
+        var dir = NewDir("foreign");
+        await File.WriteAllTextAsync(Path.Combine(dir, "checkpoint.json"), "{\"CHG-01\":48}");
+        await File.WriteAllTextAsync(Path.Combine(dir, "notes.json"), "{}");
+        var mes = new FakeMes();
+        var buf = new DiskBufferSink(dir, mes, new BufferOptions()); // 재시작 상황: 생성자에서 예외 없어야
+        Assert.Equal(0, buf.Pending);
+        await buf.SubmitAsync(Evt(1), default);
+        Assert.Equal(1, await buf.DrainAsync(default));
+        Assert.Equal((0, 0), (buf.Pending, buf.DeadLetters));
+        Assert.Equal(new long[] { 1 }, mes.Events.Select(e => e.Sequence));
+        Assert.True(File.Exists(Path.Combine(dir, "checkpoint.json")));
+        Assert.Equal(Path.Combine(dir, "state", "checkpoint.json"), CollectorOps.CheckpointPath(dir));
+    }
+
     [Fact]
     public async Task 운영명령_status는_실패큐_사유와_설비를_보여준다()
     {

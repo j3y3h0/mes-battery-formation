@@ -1,0 +1,11 @@
+# 데모 컨테이너 빌드 컨텍스트에서 제외(34단계)
+**/bin/
+**/obj/
+**/node_modules/
+**/.next/
+.demo/
+.demo.*/
+.git/
+**/test-results/
+**/playwright-report/
+**/*.db

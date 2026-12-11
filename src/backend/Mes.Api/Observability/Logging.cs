@@ -20,6 +20,9 @@ public static class Logging
             lc.ReadFrom.Configuration(ctx.Configuration)
                 .MinimumLevel.Override("Microsoft.AspNetCore", LogEventLevel.Warning)
                 .MinimumLevel.Override("Microsoft.EntityFrameworkCore", LogEventLevel.Warning)
+                // 예외 → ProblemDetails 변환은 ProblemMapping 이 기록한다(4xx = Information, 500 = Error + 예외).
+                // 미들웨어가 404·422 같은 업무 거절까지 'unhandled exception' Error 로 중복 기록하던 것을 끔(34단계 데모 실행에서 발견)
+                .MinimumLevel.Override("Microsoft.AspNetCore.Diagnostics.ExceptionHandlerMiddleware", LogEventLevel.Fatal)
                 .Enrich.FromLogContext()
                 .Enrich.WithProperty("App", "Mes.Api");
             if (json) lc.WriteTo.Console(new RenderedCompactJsonFormatter());

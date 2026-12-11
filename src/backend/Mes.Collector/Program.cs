@@ -35,7 +35,7 @@ if (command is not null)
     Console.Error.WriteLine($"알 수 없는 옵션 {command} (--status, --requeue-dead)");
     return 64;
 }
-var checkpoints = new FileCheckpointStore(Path.Combine(bufferDir, "checkpoint.json"));
+var checkpoints = new FileCheckpointStore(CollectorOps.CheckpointPath(bufferDir));
 var seed = Environment.ProcessId; // 지터용(재현 불필요)
 void Log(string m) => Console.WriteLine($"{DateTimeOffset.UtcNow:HH:mm:ss.fff} {m}");
 

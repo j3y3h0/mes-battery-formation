@@ -56,7 +56,7 @@ public sealed class DiskBufferSink : IEventSink
         var files = QueueFiles();
         _pending = files.Count;
         _next = files.Count == 0 ? 1 : SeqOf(files[^1]) + 1;
-        _dead = Directory.GetFiles(_deadDir, "*.json").Length;
+        _dead = Directory.GetFiles(_deadDir, "*.json").Count(IsQueueFile);
     }
 
     public int Pending => Volatile.Read(ref _pending);
@@ -140,7 +140,7 @@ public sealed class DiskBufferSink : IEventSink
     }
 
     public IReadOnlyList<DeadLetter> ListDeadLetters() =>
-        Directory.GetFiles(_deadDir, "*.json").Order(StringComparer.Ordinal)
+        Directory.GetFiles(_deadDir, "*.json").Where(IsQueueFile).Order(StringComparer.Ordinal)
             .Select(f => new DeadLetter(Path.GetFileName(f), Read(f)!, File.Exists(f + ".error") ? File.ReadAllText(f + ".error") : ""))
             .Where(d => d.Event is not null)
             .ToList();
@@ -152,7 +152,7 @@ public sealed class DiskBufferSink : IEventSink
         try
         {
             var n = 0;
-            foreach (var f in Directory.GetFiles(_deadDir, "*.json").Order(StringComparer.Ordinal))
+            foreach (var f in Directory.GetFiles(_deadDir, "*.json").Where(IsQueueFile).Order(StringComparer.Ordinal))
             {
                 string target;
                 lock (_gate)
@@ -182,8 +182,15 @@ public sealed class DiskBufferSink : IEventSink
         Interlocked.Increment(ref _dead);
     }
 
+    /// <summary>큐 파일 = 12자리 순번.json 만. 같은 폴더의 다른 파일(체크포인트 등)은 이벤트가 아니다(34단계 결함 수정).</summary>
     private List<string> QueueFiles() =>
-        Directory.GetFiles(_dir, "*.json").Order(StringComparer.Ordinal).ToList();
+        Directory.GetFiles(_dir, "*.json").Where(IsQueueFile).Order(StringComparer.Ordinal).ToList();
+
+    private static bool IsQueueFile(string path)
+    {
+        var name = Path.GetFileNameWithoutExtension(path);
+        return name.Length == 12 && name.All(char.IsAsciiDigit);
+    }
 
     private static long SeqOf(string file) => long.Parse(Path.GetFileNameWithoutExtension(file), System.Globalization.CultureInfo.InvariantCulture);
 

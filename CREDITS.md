@@ -20,7 +20,15 @@
 | **OPCFoundation.NetStandard.Opc.Ua.Core** 외 의존 패키지 | OPC UA 스택 | **OPC Foundation 비회원 GPL-2.0 / 회원 RCL** — `Mes.Equipment.OpcUa` 에만 격리(아키텍처 테스트로 강제). 배포 시 검토 필요 |
 | Newtonsoft.Json (OPC UA 의존) | JSON | MIT |
 
+## 데모 컨테이너 기반 이미지(34단계, 저장소에 포함하지 않고 실행 시 내려받음)
+
+| 이미지 | 용도 | 라이선스 |
+|---|---|---|
+| mcr.microsoft.com/dotnet/sdk:8.0 | `Dockerfile.demo` 빌드·실행 | MIT(.NET), 기반 OS 패키지는 각 배포판 라이선스 |
+| node:22-bookworm-slim (Docker 공식 이미지) | compose `web` 서비스 | Node.js MIT, 기반 OS 패키지는 Debian 라이선스 |
+
 ## 직접 구현한 것(라이브러리 미사용)
+- Prometheus 텍스트 노출 형식 포매터(32단계): `src/backend/Mes.Api/Observability/PrometheusText.cs`
 - Modbus TCP 프레임·서버·클라이언트(FC03/06/16): `src/backend/Mes.Equipment.Protocols/Modbus`
 - SPC 관리도 상수·Western Electric 규칙, OEE 계산, 시드 난수(Box–Muller): `src/backend/Mes.Domain`
 
