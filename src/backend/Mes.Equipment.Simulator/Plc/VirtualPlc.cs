@@ -67,6 +67,7 @@ public sealed class VirtualPlc
     private DateTimeOffset _nextMicroAt;
     private FormationSetpoints _setpoints;
     private ushort _heartbeat;
+    private TimeSpan _skew;
 
     private enum DownPhase
     {
@@ -84,6 +85,7 @@ public sealed class VirtualPlc
         _trays = trays;
         _now = start;
         _setpoints = options.Setpoints;
+        _skew = options.ClockSkew;
         _nextFaultAt = SampleNext(start, options.FaultRatePerHour);
         _nextMicroAt = SampleNext(start, options.MicroStopRatePerHour);
         Bank = new RegisterBank();
@@ -132,6 +134,13 @@ public sealed class VirtualPlc
         AdvanceTo(at);
         if (_down is DownPhase.Alarm or DownPhase.Maintenance) return;
         EnterAlarm(alarmNo, at, response, repair);
+    }
+
+    /// <summary>시나리오: 설비 시계 변경(정비원이 수동으로 잘못 맞춤 등).</summary>
+    public void SetClockSkew(TimeSpan skew)
+    {
+        _skew = skew;
+        PublishClock();
     }
 
     /// <summary>시나리오: 설비에서 직접 설정값 변경(정비원 실수 등).</summary>
@@ -527,7 +536,7 @@ public sealed class VirtualPlc
 
     private void PublishClock()
     {
-        var eq = _now + Options.ClockSkew;
+        var eq = _now + _skew;
         Bank.Set32(RegisterMap.EquipTimeSec, (uint)eq.ToUnixTimeSeconds());
         Bank.Set(RegisterMap.EquipTimeMs, (ushort)(eq.ToUnixTimeMilliseconds() % 1000));
     }
@@ -536,7 +545,7 @@ public sealed class VirtualPlc
     {
         _eventSeq++;
         var (sh, sl) = RegisterMap.Split((uint)_eventSeq);
-        var (th, tl) = RegisterMap.Split((uint)(at + Options.ClockSkew).ToUnixTimeSeconds());
+        var (th, tl) = RegisterMap.Split((uint)(at + _skew).ToUnixTimeSeconds());
         var tray = trayId is null ? (ushort)0 : (ushort)RegisterMap.TrayNumber(trayId);
         // 내용 먼저, 시퀀스 나중(읽는 쪽이 반쯤 쓰인 엔트리를 보지 않도록)
         Bank.SetRange(RegisterMap.EventAddress(_eventSeq), new[] { sh, sl, (ushort)type, tray, (ushort)arg, th, tl });

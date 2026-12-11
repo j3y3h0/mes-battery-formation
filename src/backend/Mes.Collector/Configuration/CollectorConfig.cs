@@ -14,6 +14,11 @@ public sealed record CollectorConfig
     public int RequestTimeoutMs { get; init; } = 3000;
     /// <summary>연속 실패 몇 번이면 MES 에 Offline 을 알릴지.</summary>
     public int OfflineAfterFailures { get; init; } = 3;
+    /// <summary>디스크 버퍼·체크포인트 위치(20단계).</summary>
+    public string BufferDirectory { get; init; } = "collector-buffer";
+    public int MaxPending { get; init; } = 100_000;
+    public int ReconnectInitialMs { get; init; } = 1000;
+    public int ReconnectMaxMs { get; init; } = 30_000;
     public List<EquipmentEndpoint> Equipment { get; init; } = new();
     /// <summary>프로토콜별 태그 맵 이름 → 맵.</summary>
     public Dictionary<string, TagMap> TagMaps { get; init; } = new();

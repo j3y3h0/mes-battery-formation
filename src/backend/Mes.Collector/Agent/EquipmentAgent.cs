@@ -1,5 +1,6 @@
 using Mes.Collector.Channels;
 using Mes.Collector.MesApi;
+using Mes.Collector.Reliability;
 using Mes.Contracts;
 using Mes.Domain.Common;
 using Mes.Domain.Monitoring;
@@ -32,6 +33,8 @@ public sealed record AgentStats
     public long PermitsRejected { get; set; }
     public long ResultsAcked { get; set; }
     public long Failures { get; set; }
+    public long ConnectAttempts { get; set; }
+    public long BackpressureStalls { get; set; }
     public DateTimeOffset? LastSuccessAt { get; set; }
 }
 
@@ -58,10 +61,14 @@ public sealed class EquipmentAgent
     private DateTimeOffset? _firstFailureAt;
     private bool _needResync;
     private bool _hasBaseline;
+    private readonly ICheckpointStore? _checkpoints;
+    private DateTimeOffset? _nextAttemptAt;
 
     public EquipmentAgent(string equipmentId, string equipmentType, IEquipmentChannel channel, IEventSink sink, IMesGateway mes, IClock clock,
-        int offlineAfterFailures = 3, long startAfterSeq = 0)
+        int offlineAfterFailures = 3, long startAfterSeq = 0, ICheckpointStore? checkpoints = null)
     {
+        _checkpoints = checkpoints;
+        if (startAfterSeq == 0 && checkpoints?.Load(equipmentId) is { } saved) startAfterSeq = saved;
         EquipmentId = equipmentId;
         EquipmentType = equipmentType;
         _channel = channel;
@@ -81,14 +88,22 @@ public sealed class EquipmentAgent
     public bool IsOffline => _offlineReported;
     public EquipmentSnapshot? LastSnapshot { get; private set; }
     public Action<string>? Log { get; set; }
+    /// <summary>재연결 백오프(없으면 매 폴링마다 재시도).</summary>
+    public BackoffPolicy? Backoff { get; set; }
+    public int ConsecutiveFailures => _consecutiveFailures;
 
     public async Task<bool> PollOnceAsync(CancellationToken ct)
     {
         Stats.Polls++;
+        if (_nextAttemptAt is { } wait && _clock.UtcNow < wait) return false; // 백오프 대기 중
         EquipmentSnapshot snap;
         try
         {
-            if (!_channel.IsConnected) await _channel.ConnectAsync(ct);
+            if (!_channel.IsConnected)
+            {
+                Stats.ConnectAttempts++;
+                await _channel.ConnectAsync(ct);
+            }
             snap = await _channel.ReadSnapshotAsync(ct);
         }
         catch (Exception ex) when (IsTransient(ex) && !ct.IsCancellationRequested)
@@ -101,11 +116,25 @@ public sealed class EquipmentAgent
         try
         {
             if (_offlineReported) await OnRecovered(snap, ct);
-            await ForwardEvents(snap, ct);
-            await RetryAckIfNeeded(snap, ct);
+            var stalled = false;
+            try
+            {
+                await ForwardEvents(snap, ct);
+                await RetryAckIfNeeded(snap, ct);
+            }
+            catch (BufferFullException ex)
+            {
+                // 배압: lastSeq 를 올리지 않고 ACK 도 쓰지 않는다 → PLC 가 결과를 붙들고 기다린다.
+                // 시작 허가는 버퍼와 무관(MES 직접 호출)하므로 계속 처리한다.
+                Stats.BackpressureStalls++;
+                stalled = true;
+                Log?.Invoke($"{EquipmentId}: {ex.Message} — 이벤트 수집 일시 중지");
+            }
             await HandleStartPermit(snap, ct);
+            if (stalled) return false;
             _consecutiveFailures = 0;
             _firstFailureAt = null;
+            _nextAttemptAt = null;
             Stats.LastSuccessAt = _clock.UtcNow;
             return true;
         }
@@ -165,8 +194,10 @@ public sealed class EquipmentAgent
                 }
             }
             _lastSeq = ev.Seq;
+            _checkpoints?.Save(EquipmentId, _lastSeq);
         }
         if (pending.Count == 0 && snap.EventSeq > _lastSeq) _lastSeq = snap.EventSeq;
+        _checkpoints?.Save(EquipmentId, _lastSeq);
         _hasBaseline = true;
     }
 
@@ -235,6 +266,7 @@ public sealed class EquipmentAgent
         _consecutiveFailures++;
         _firstFailureAt ??= _clock.UtcNow;
         await _channel.DisconnectAsync();
+        if (Backoff is not null) _nextAttemptAt = _clock.UtcNow + Backoff.Delay(_consecutiveFailures);
         Log?.Invoke($"{EquipmentId}: 설비 통신 실패 {_consecutiveFailures}회 — {ex.Message}");
         if (_consecutiveFailures >= _offlineAfter && !_offlineReported)
         {
@@ -264,6 +296,6 @@ public sealed class EquipmentAgent
     private static long Unix(DateTimeOffset t) => t.ToUnixTimeSeconds();
 
     internal static bool IsTransient(Exception ex) =>
-        ex is IOException or System.Net.Sockets.SocketException or HttpRequestException or TimeoutException or OperationCanceledException
+        ex is IOException or BufferFullException or System.Net.Sockets.SocketException or HttpRequestException or TimeoutException or OperationCanceledException
             or global::Mes.Equipment.Protocols.Modbus.ModbusProtocolException;
 }

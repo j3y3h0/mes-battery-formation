@@ -2,6 +2,7 @@ using Mes.Collector.Agent;
 using Mes.Collector.Channels;
 using Mes.Collector.Configuration;
 using Mes.Collector.MesApi;
+using Mes.Collector.Reliability;
 using Mes.Contracts;
 using Mes.Domain.Common;
 using Mes.Equipment.Protocols.Modbus;
@@ -51,11 +52,11 @@ public sealed class SimHarness : IAsyncDisposable
     public Dictionary<string, EquipmentAgent> Agents { get; } = new();
     public List<string> Logs { get; } = new();
 
-    public EquipmentAgent NewAgent(string equipmentId, long startAfterSeq = 0)
+    public EquipmentAgent NewAgent(string equipmentId, long startAfterSeq = 0, ICheckpointStore? checkpoints = null)
     {
         var ep = Config.Equipment.Single(e => e.Id == equipmentId) with { Port = Servers[equipmentId].Port };
         var ch = new ModbusEquipmentChannel(ep, Config.TagMapFor(ep));
-        return new EquipmentAgent(ep.Id, ep.Type, ch, Sink, Mes, Clock, Config.OfflineAfterFailures, startAfterSeq)
+        return new EquipmentAgent(ep.Id, ep.Type, ch, Sink, Mes, Clock, Config.OfflineAfterFailures, startAfterSeq, checkpoints)
         {
             Log = m => { lock (Logs) Logs.Add(m); },
         };

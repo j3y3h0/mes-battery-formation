@@ -4,6 +4,10 @@
   "pollIntervalMs": 500,
   "requestTimeoutMs": 3000,
   "offlineAfterFailures": 3,
+  "bufferDirectory": "collector-buffer",
+  "maxPending": 100000,
+  "reconnectInitialMs": 1000,
+  "reconnectMaxMs": 30000,
   "equipment": [
     { "id": "CHG-01", "type": "Charger",   "protocol": "modbus", "host": "127.0.0.1", "port": 5021 },
     { "id": "CHG-02", "type": "Charger",   "protocol": "modbus", "host": "127.0.0.1", "port": 5022 },
