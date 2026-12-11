@@ -43,7 +43,7 @@
 | 33 | docs/ops/RUNBOOK.md: 공통 확인 순서(live→ready→ops/health→지표→traceId 로그) + 상황 5개(수집기 끊김·API/DB 지연·ERP 연동 실패·잘못된 레시피 배포·잘못된 단말 배포) 각각 증상→확인→조치→복구 확인→재발 방지→관련 테스트 표, 사후 기록 템플릿. 수집기 운영 명령 `--status`(대기·실패 큐 사유·체크포인트, 실패 큐 있으면 종료 코드 2)·`--requeue-dead` + 1분 상태 로그. 런북이 가리키는 테스트 존재를 아키텍처 테스트로 강제. AS 번호 오기 수정(웹 주석 4곳, progress 18·19·21·28행) | **AS-12 장애 대응 절차 없음**: 절차 + 각 절차의 재현 테스트 | |
 | 34 | 데모 모드: scripts/demo.sh(빌드 → API 데모 이력+라이브 투입분 → 가상 PLC → 수집기(서비스 토큰) → 웹, --seed/--speed/--trays/--no-web/--reset, 30초 상태 출력, 신호 즉시 정리), Dockerfile.demo + docker-compose.yml, DemoLineFeed(시뮬레이터 트레이 T0001… 사전 입고, 멱등), README 맨 위 실행 3줄, docs/DEMO.md. 데모 실행으로 결함 3개 발견·수정(체크포인트가 버퍼 큐로 전송, 업무 거절 Error 중복 로그, 결정적 ID 구간 충돌) | 시연 가능(전 단계 산출물을 한 화면 흐름으로) | |
 | 35 | 전/후 효과 시뮬레이션: ImpactSimulation(같은 시드의 '진실' 1개 → AS-IS 가정 평가 vs TO-BE 실제 도메인 코드 평가, 30일), KPI 18행 표, PerfLab `impact` 명령, docs/business/RESULTS.md(표 = 코드 출력 강제 테스트), 아웃박스 실패 큐 판정 개선(330c893, 시뮬레이션 모델링 중 발견) | 효과 검증(AS-02~07 전/후, 시뮬레이션) | 3e24d04 |
-| 36 | IInsightProvider + RuleBasedInsightProvider(규칙·통계, 외부 API 없음): NG 급증(직전 7일 대비 단측 z), 원인 후보(설비·레시피·시간대 두 비율 z + 교락 표시), 비가동 패턴(파레토·24h 반복·MTTR/MTBF·기한 초과), 일일 리포트 문장(+마크다운). 문장마다 근거, InsightGuard(근거 없는 숫자 검출). API insights/*(조회 전용). docs/AI.md(LLM 자리·안전장치) | AS-02·AS-06 분석 공수(일보 검토를 사람이 엑셀로) | |
+| 36 | IInsightProvider + RuleBasedInsightProvider(규칙·통계, 외부 API 없음): NG 급증(직전 7일 대비 단측 z), 원인 후보(설비·레시피·시간대 두 비율 z + 교락 표시), 비가동 패턴(파레토·24h 반복·MTTR/MTBF·기한 초과), 일일 리포트 문장(+마크다운). 문장마다 근거, InsightGuard(근거 없는 숫자 검출). API insights/*(조회 전용). docs/AI.md(LLM 자리·안전장치) | AS-02·AS-06 분석 공수(일보 검토를 사람이 엑셀로) | 3bef6e3 |
 | 5 | ROI.md + Mes.BusinessCase(계산 코드·테스트 11개). 문서 표 = 코드 출력 강제 테스트, 민감도 표 | (효과 정의) | |
 
 ## 판단 기록
