@@ -60,6 +60,7 @@ builder.Services.AddExceptionHandler<ProblemMapping>();
 // 헬스체크: ready 는 DB 만(ERP 장애로 재시작되지 않게). 업무 구성요소 상태는 /api/v1/ops/health(인증)
 builder.Services.AddHealthChecks().AddDbContextCheck<MesDbContext>("db", tags: ["ready"]);
 builder.Services.AddSingleton(cfg.GetSection("Mes:Ops:Thresholds").Get<OpsThresholds>() ?? OpsThresholds.Default);
+builder.Services.AddSingleton(cfg.GetSection("Mes:Insights").Get<Mes.Application.Insights.InsightOptions>() ?? new Mes.Application.Insights.InsightOptions());
 builder.Services.AddSingleton<RequestMetrics>();
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen(o =>
@@ -121,6 +122,7 @@ app.MapAuth();
 app.MapEquipmentIngress();
 app.MapShopfloor();
 app.MapOps();
+app.MapInsights();
 app.MapHub<ShopfloorHub>(ShopfloorHub.Path);
 
 app.Run();

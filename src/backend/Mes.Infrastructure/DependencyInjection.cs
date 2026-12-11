@@ -67,6 +67,8 @@ public static class DependencyInjection
         s.AddScoped<Mes.Application.Shopfloor.StationService>();
         s.AddScoped<Mes.Application.Terminals.TerminalService>();
         s.AddScoped<OpsMetricsService>();
+        s.AddScoped<Mes.Application.Insights.IInsightProvider>(sp => new Mes.Application.Insights.RuleBasedInsightProvider(
+            sp.GetRequiredService<IMesDbContext>(), sp.GetRequiredService<Mes.Domain.Common.IClock>(), sp.GetService<Mes.Application.Insights.InsightOptions>()));
         if (provider == DatabaseProvider.SqlServer)
         {
             // MSSQL: 집합 집계는 SP, 측정 원본은 SqlBulkCopy(22·23단계 실측 근거, ADR).
