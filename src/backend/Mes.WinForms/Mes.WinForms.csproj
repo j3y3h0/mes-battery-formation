@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- 현장 단말. 리눅스에서는 EnableWindowsTargeting 으로 빌드만, 실행은 windows CI 에서. -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
+    <RootNamespace>Mes.WinForms</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../Mes.Terminal.Presentation/Mes.Terminal.Presentation.csproj" />
+  </ItemGroup>
+</Project>

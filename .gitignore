@@ -55,3 +55,23 @@ CodeCoverage/
 *.VisualState.xml
 TestResult.xml
 nunit-*.xml
+
+# ---- project additions ----
+node_modules/
+.next/
+out/
+coverage/
+playwright-report/
+test-results/
+*.db
+*.db-shm
+*.db-wal
+collector-buffer/
+BenchmarkDotNet.Artifacts/
+.idea/
+.vs/
+*.user
+# DevExpress / license keys (never commit)
+licenses.licx
+DevExpress.*.key
+nuget.config.local

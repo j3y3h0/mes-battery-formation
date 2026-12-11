@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <RootNamespace>Mes.Architecture.Tests</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" />
+    <PackageReference Include="xunit" />
+    <PackageReference Include="xunit.runner.visualstudio" PrivateAssets="all" />
+    <PackageReference Include="coverlet.collector" PrivateAssets="all" />
+  </ItemGroup>
+  <ItemGroup>
+    <Using Include="Xunit" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../src/backend/Mes.Domain/Mes.Domain.csproj" />
+    <ProjectReference Include="../../src/backend/Mes.Application/Mes.Application.csproj" />
+    <ProjectReference Include="../../src/backend/Mes.BusinessCase/Mes.BusinessCase.csproj" />
+    <ProjectReference Include="../../src/backend/Mes.Terminal.Presentation/Mes.Terminal.Presentation.csproj" />
+  </ItemGroup>
+</Project>
