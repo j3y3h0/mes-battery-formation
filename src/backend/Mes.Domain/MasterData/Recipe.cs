@@ -117,7 +117,8 @@ public sealed class Recipe : AggregateRoot
     {
         if (InProgressVersion is not null)
             throw new DomainException("recipe_draft_exists", $"레시피 {Code} 에 진행 중인 버전(v{InProgressVersion.Version})이 있습니다.");
-        var ps = (parameters ?? ActiveVersion?.Parameters ?? Array.Empty<RecipeParameter>()).ToList();
+        // 값 복사(새 인스턴스): 소유 엔터티 인스턴스를 두 버전이 공유하면 ORM 이 소유자 변경으로 해석한다.
+        var ps = (parameters ?? ActiveVersion?.Parameters ?? Array.Empty<RecipeParameter>()).Select(p => p with { }).ToList();
         EnsureUniqueNames(ps);
         var next = _versions.Count == 0 ? 1 : _versions.Max(v => v.Version) + 1;
         var v = new RecipeVersion(Code, next, ps, author, changeNote, at);

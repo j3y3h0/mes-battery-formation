@@ -5,5 +5,6 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../Mes.Domain/Mes.Domain.csproj" />
+    <ProjectReference Include="../Mes.Contracts/Mes.Contracts.csproj" />
   </ItemGroup>
 </Project>

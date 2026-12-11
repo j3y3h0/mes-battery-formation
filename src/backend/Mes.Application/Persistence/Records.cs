@@ -1,0 +1,143 @@
+namespace Mes.Application.Persistence;
+
+/// <summary>현재고(원장 합계의 물질화). RowVersion 으로 동시 갱신 충돌 감지.</summary>
+public sealed class StockBalance
+{
+    public string ItemCode { get; set; } = "";
+    public string Location { get; set; } = "";
+    public int Quantity { get; set; }
+    public DateTimeOffset UpdatedAt { get; set; }
+    public byte[]? RowVersion { get; set; }
+}
+
+public enum OutboxStatus
+{
+    Pending = 1,
+    Sent = 2,
+    Failed = 3,       // 재시도 대기
+    DeadLetter = 4,   // 실패 큐(사람 확인 필요)
+}
+
+/// <summary>아웃박스(27단계). 업무 데이터와 같은 트랜잭션으로 저장되고, 디스패처가 ERP 로 보낸다.</summary>
+public sealed class OutboxMessage
+{
+    public Guid Id { get; set; }
+    public string Type { get; set; } = "";
+    public string MessageKey { get; set; } = ""; // 멱등 키(ERP 측 MessageId)
+    public string PayloadJson { get; set; } = "";
+    public DateTimeOffset CreatedAt { get; set; }
+    public OutboxStatus Status { get; set; } = OutboxStatus.Pending;
+    public int Attempts { get; set; }
+    public DateTimeOffset? NextAttemptAt { get; set; }
+    public DateTimeOffset? SentAt { get; set; }
+    public string? LastError { get; set; }
+}
+
+/// <summary>처리한 설비 이벤트 멱등 키. PK 충돌 = 중복.</summary>
+public sealed class ProcessedEquipmentEvent
+{
+    public string IdempotencyKey { get; set; } = "";
+    public string EquipmentId { get; set; } = "";
+    public DateTimeOffset OccurredAt { get; set; }
+    public DateTimeOffset ReceivedAt { get; set; }
+}
+
+/// <summary>설비 사이클 완료 카운트(OEE 성능·품질 입력).</summary>
+public sealed class ProductionCountRecord
+{
+    public string EventId { get; set; } = "";
+    public string EquipmentId { get; set; } = "";
+    public DateTimeOffset At { get; set; }
+    public int Total { get; set; }
+    public int Good { get; set; }
+    public string? TrayId { get; set; }
+}
+
+/// <summary>셀별 측정 요약(그레이딩 입력 + 원본 곡선 통계, 22단계).</summary>
+public sealed class CellMeasurementSummary
+{
+    public string CellId { get; set; } = "";
+    public double? CapacityAh { get; set; }
+    public double? Ocv0V { get; set; }
+    public double? Ocv1V { get; set; }
+    public double? IrMilliOhm { get; set; }
+    public DateTimeOffset? FormationEndAt { get; set; }
+    public DateTimeOffset? OcvMeasuredAt { get; set; }
+    public int PointCount { get; set; }
+    public float? MaxTemperatureC { get; set; }
+    public float? MinVoltageV { get; set; }
+    public float? MaxVoltageV { get; set; }
+}
+
+/// <summary>원시 측정 포인트(대용량, 보관 정책 대상 — 22단계).</summary>
+public sealed class MeasurementPoint
+{
+    public long Id { get; set; }
+    public string CellId { get; set; } = "";
+    public string EquipmentId { get; set; } = "";
+    public DateTimeOffset At { get; set; }
+    public float VoltageV { get; set; }
+    public float CurrentA { get; set; }
+    public float TemperatureC { get; set; }
+    public float CapacityAh { get; set; }
+}
+
+/// <summary>SPC 관리 특성과 관리한계.</summary>
+public sealed class SpcCharacteristic
+{
+    public string Code { get; set; } = "";       // 예: IR@OCV-01
+    public string Measure { get; set; } = "";    // IrMilliOhm
+    public string EquipmentId { get; set; } = "";
+    public int SubgroupSize { get; set; }
+    public double? CenterX { get; set; }
+    public double? UclX { get; set; }
+    public double? LclX { get; set; }
+    public double? CenterR { get; set; }
+    public double? UclR { get; set; }
+    public double? LclR { get; set; }
+}
+
+public sealed class SpcSample
+{
+    public long Id { get; set; }
+    public string CharacteristicCode { get; set; } = "";
+    public DateTimeOffset At { get; set; }
+    public string ValuesCsv { get; set; } = "";
+    public double Mean { get; set; }
+    public double Range { get; set; }
+    public string? Source { get; set; }
+    public string? Signals { get; set; }
+}
+
+public enum HoldRecommendationStatus
+{
+    Open = 1,
+    Accepted = 2,
+    Dismissed = 3,
+}
+
+public sealed class HoldRecommendation
+{
+    public Guid Id { get; set; }
+    public string CharacteristicCode { get; set; } = "";
+    public string? Source { get; set; }
+    public string Rule { get; set; } = "";
+    public string Description { get; set; } = "";
+    public DateTimeOffset FirstAt { get; set; }
+    public DateTimeOffset At { get; set; }
+    public HoldRecommendationStatus Status { get; set; } = HoldRecommendationStatus.Open;
+    public string? DecidedBy { get; set; }
+    public DateTimeOffset? DecidedAt { get; set; }
+    public int AffectedCells { get; set; }
+}
+
+/// <summary>현장 단말 배포 정보(31단계).</summary>
+public sealed class TerminalRelease
+{
+    public string Version { get; set; } = "";
+    public bool IsMinimum { get; set; }
+    public bool IsLatest { get; set; }
+    public string DownloadUrl { get; set; } = "";
+    public string ReleaseNotes { get; set; } = "";
+    public DateTimeOffset ReleasedAt { get; set; }
+}

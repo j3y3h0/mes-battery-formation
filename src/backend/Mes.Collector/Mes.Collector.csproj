@@ -6,6 +6,7 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../Mes.Domain/Mes.Domain.csproj" />
+    <ProjectReference Include="../Mes.Contracts/Mes.Contracts.csproj" />
     <ProjectReference Include="../Mes.Equipment.Simulator/Mes.Equipment.Simulator.csproj" />
     <PackageReference Include="Microsoft.Extensions.Hosting" />
     <PackageReference Include="Microsoft.Extensions.Http" />

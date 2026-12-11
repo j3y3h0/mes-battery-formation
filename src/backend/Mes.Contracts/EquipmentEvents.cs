@@ -1,0 +1,52 @@
+namespace Mes.Contracts;
+
+/// <summary>수집기(EAP)가 MES 로 보내는 설비 이벤트 종류.</summary>
+public enum EquipmentEventType
+{
+    StateChanged = 1,
+    TrayLoaded = 2,
+    CycleCompleted = 3,
+    AlarmRaised = 4,
+    AlarmCleared = 5,
+    Measurement = 6,
+}
+
+/// <summary>
+/// 설비 이벤트. IdempotencyKey = {설비}:{종류}:{설비 시퀀스/사이클 카운터} — 재전송·중복 폴링이 와도 MES 는 한 번만 처리한다(ADR-003).
+/// OccurredAt 은 수집기가 설비 시계 오차를 보정한 시각, EquipmentTime 은 설비가 보고한 원래 시각.
+/// </summary>
+public sealed record EquipmentEventDto(
+    string IdempotencyKey,
+    string EquipmentId,
+    EquipmentEventType Type,
+    DateTimeOffset OccurredAt,
+    DateTimeOffset? EquipmentTime = null,
+    long Sequence = 0,
+    int? State = null,
+    string? AlarmCode = null,
+    long? CycleCounter = null,
+    string? TrayId = null,
+    IReadOnlyList<CellValues>? Cells = null);
+
+/// <summary>셀(채널) 단위 측정값. 키 예: CapacityAh, Ocv0V, Ocv1V, IrMilliOhm.</summary>
+public sealed record CellValues(int Slot, IReadOnlyDictionary<string, double> Values);
+
+public enum EventHandleOutcome
+{
+    Processed = 1,
+    Duplicate = 2,
+    Ignored = 3,
+}
+
+public sealed record EquipmentEventResult(string IdempotencyKey, EventHandleOutcome Outcome, string? Message = null);
+
+/// <summary>설비가 공정 시작 전에 요청하는 시작 허가(레시피 인터록).</summary>
+public sealed record StartPermitRequest(
+    string EquipmentId, string TrayId, string? RecipeCode, int? RecipeVersion, IReadOnlyDictionary<string, double> Setpoints);
+
+public sealed record StartPermitResponse(bool Allowed, IReadOnlyList<string> Violations, int? AppliedRecipeVersion);
+
+/// <summary>설비 원시 측정 포인트(충방전 곡선) 배치 업로드.</summary>
+public sealed record MeasurementBatchDto(string EquipmentId, string TrayId, IReadOnlyList<MeasurementPointDto> Points);
+
+public sealed record MeasurementPointDto(string CellId, DateTimeOffset At, float VoltageV, float CurrentA, float TemperatureC, float CapacityAh);

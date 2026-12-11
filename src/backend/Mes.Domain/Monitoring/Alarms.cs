@@ -119,11 +119,12 @@ public sealed class AlarmManager
     private readonly Func<Guid> _newId;
     private readonly List<Alarm> _alarms = new();
 
-    public AlarmManager(IEnumerable<AlarmDefinition> definitions, AlarmPolicy policy, Func<Guid> newId)
+    public AlarmManager(IEnumerable<AlarmDefinition> definitions, AlarmPolicy policy, Func<Guid> newId, IEnumerable<Alarm>? existing = null)
     {
         _defs = definitions.ToDictionary(d => d.Code);
         _policy = policy;
         _newId = newId;
+        if (existing is not null) _alarms.AddRange(existing.OrderBy(a => a.RaisedAt));
     }
 
     public IReadOnlyList<Alarm> Alarms => _alarms;

@@ -164,6 +164,19 @@ public sealed class WorkOrder : AggregateRoot
         DefectQty += defect;
     }
 
+    /// <summary>실적 수정(반장 권한, 감사 로그 필수). 마감 후에는 불가 — ERP 에 이미 보고됨.</summary>
+    public (int Good, int Defect) CorrectOutput(int good, int defect)
+    {
+        if (Status is not (WorkOrderStatus.InProgress or WorkOrderStatus.Completed))
+            throw new DomainException("wo_correct_state", $"{Status} 상태에서는 실적을 수정할 수 없습니다.");
+        Guard.NotNegative(good, "양품");
+        Guard.NotNegative(defect, "불량");
+        var before = (GoodQty, DefectQty);
+        GoodQty = good;
+        DefectQty = defect;
+        return before;
+    }
+
     private void Apply(WorkOrderAction action, DateTimeOffset at)
     {
         if (!WorkOrderTransitions.TryNext(Status, action, out var to))

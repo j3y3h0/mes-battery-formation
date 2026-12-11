@@ -84,6 +84,15 @@ public sealed class InventoryLedger : AggregateRoot
 
     public IReadOnlyList<InventoryTransaction> Transactions => _transactions;
 
+    /// <summary>저장된 현재고와 이미 처리된 키로 원장을 복원(영속화 계층용). 이후 Post 된 것만 Transactions 에 쌓인다.</summary>
+    public static InventoryLedger Restore(IEnumerable<KeyValuePair<(string Item, string Location), int>> balances, IEnumerable<string> processedKeys)
+    {
+        var l = new InventoryLedger();
+        foreach (var kv in balances) l._onHand[kv.Key] = kv.Value;
+        foreach (var k in processedKeys) l._keys.Add(k);
+        return l;
+    }
+
     public int OnHand(string item, string location) => _onHand.GetValueOrDefault((item, location));
 
     public IReadOnlyDictionary<(string Item, string Location), int> Snapshot => _onHand;
