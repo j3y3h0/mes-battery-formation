@@ -57,20 +57,35 @@ internal static class Ui
         Font = Big,
         ForeColor = Ink,
         AutoSize = false,
-        Height = 44,
+        Height = 38,
         Dock = DockStyle.Top,
         TextAlign = ContentAlignment.MiddleLeft,
     };
 
-    public static FlowLayoutPanel Stack() => new()
+    /// <summary>세로 목록. 줄 폭은 목록 폭에 맞춘다(고정 폭이면 1024px 화면에서 가로로 잘림 — 41단계 windows 캡처로 발견).</summary>
+    public static FlowLayoutPanel Stack()
     {
-        Dock = DockStyle.Fill,
-        FlowDirection = FlowDirection.TopDown,
-        WrapContents = false,
-        AutoScroll = true,
-        BackColor = Color.White,
-        Padding = new Padding(6),
-    };
+        var p = new FlowLayoutPanel
+        {
+            Dock = DockStyle.Fill,
+            FlowDirection = FlowDirection.TopDown,
+            WrapContents = false,
+            AutoScroll = true,
+            BackColor = Color.White,
+            Padding = new Padding(6),
+        };
+        p.ClientSizeChanged += (_, _) => FitWidth(p);
+        p.ControlAdded += (_, _) => FitWidth(p);
+        return p;
+    }
+
+    /// <summary>자식 폭 = 목록 안쪽 폭(세로 스크롤바가 생기면 ClientSize 가 줄어 자동 반영).</summary>
+    public static void FitWidth(FlowLayoutPanel p)
+    {
+        var w = p.ClientSize.Width - p.Padding.Horizontal;
+        if (w <= 0) return;
+        foreach (Control c in p.Controls) c.Width = Math.Max(120, w - c.Margin.Horizontal);
+    }
 
     public static void Replace(Control host, IEnumerable<Control> children)
     {

@@ -118,10 +118,15 @@ internal static class Program
         return v is null ? "0.0.0" : $"{v.Major}.{v.Minor}.{v.Build}";
     }
 
+    /// <summary>
+    /// 창 전체(제목 표시줄 포함)를 PNG 로. DrawToBitmap 은 Form 의 비클라이언트 영역까지 그리므로 비트맵은 창 크기(Size)여야 한다 —
+    /// ClientSize 로 만들면 아래·오른쪽이 잘린다(41단계 windows CI 캡처로 발견).
+    /// </summary>
     private static void Capture(Form form, string path)
     {
-        using var bmp = new Bitmap(form.ClientSize.Width, form.ClientSize.Height);
-        form.DrawToBitmap(bmp, new Rectangle(Point.Empty, form.ClientSize));
+        form.PerformLayout();
+        using var bmp = new Bitmap(form.Width, form.Height);
+        form.DrawToBitmap(bmp, new Rectangle(Point.Empty, form.Size));
         Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(path))!);
         bmp.Save(path, System.Drawing.Imaging.ImageFormat.Png);
         form.Close();

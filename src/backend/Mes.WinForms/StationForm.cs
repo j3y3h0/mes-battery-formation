@@ -14,9 +14,9 @@ internal sealed class StationForm : Form, IStationView
     private readonly Label _user = new() { Dock = DockStyle.Right, Width = 300, Font = Ui.Small, ForeColor = Color.White, TextAlign = ContentAlignment.MiddleRight, Padding = new Padding(0, 0, 12, 0) };
     private readonly Button _in;
     private readonly Button _out;
-    private readonly Panel _feedback = new() { Dock = DockStyle.Top, Height = 150, Padding = new Padding(18, 10, 18, 10), AccessibleName = "처리 결과" };
-    private readonly Label _fbTitle = new() { Dock = DockStyle.Top, Height = 56, Font = Ui.Huge, AutoSize = false, Name = "FeedbackTitle" };
-    private readonly Label _fbDetail = new() { Dock = DockStyle.Fill, Font = Ui.Body, AutoSize = false, Name = "FeedbackDetail" };
+    private readonly Panel _feedback = new() { Dock = DockStyle.Top, Height = 128, Padding = new Padding(18, 10, 18, 10), AccessibleName = "처리 결과" };
+    private readonly Label _fbTitle = new() { Dock = DockStyle.Top, Height = 54, Font = Ui.Huge, AutoSize = false, AutoEllipsis = true, Name = "FeedbackTitle" };
+    private readonly Label _fbDetail = new() { Dock = DockStyle.Fill, Font = Ui.Body, AutoSize = false, AutoEllipsis = true, Name = "FeedbackDetail" };
     private readonly FlowLayoutPanel _trays = Ui.Stack();
     private readonly FlowLayoutPanel _alarms = Ui.Stack();
     private readonly FlowLayoutPanel _downtime = Ui.Stack();
@@ -146,12 +146,18 @@ internal sealed class StationForm : Form, IStationView
             ? new Control[] { Line("✔ 활성 알람 없음", Tone.Neutral) }
             : m.Alarms.Select(a =>
             {
-                var row = new FlowLayoutPanel { AutoSize = true, WrapContents = false, Margin = new Padding(0, 2, 0, 2) };
-                row.Controls.Add(Line($"{a.Since}  {a.Text}", a.Tone, 430));
+                // 줄 = [알람 글자(남는 폭, 넘치면 …)][확인 버튼]. 폭은 목록이 맞춘다(Ui.FitWidth).
+                var row = new Panel { Height = 48, Margin = new Padding(0, 2, 0, 2) };
+                var text = Line($"{a.Since}  {a.Text}", a.Tone);
+                text.Dock = DockStyle.Fill;
+                text.Margin = Padding.Empty;
+                row.Controls.Add(text);
                 if (a.CanAcknowledge)
                 {
-                    var b = Ui.BigButton("확인", async (_, _) => { if (Presenter is not null) await Presenter.AcknowledgeAsync(a.Id); }, 110, 56);
+                    var b = Ui.BigButton("확인", async (_, _) => { if (Presenter is not null) await Presenter.AcknowledgeAsync(a.Id); }, 110, 48);
                     b.Name = $"Ack_{a.Id:N}";
+                    b.Dock = DockStyle.Right;
+                    b.Margin = Padding.Empty;
                     row.Controls.Add(b);
                 }
                 return (Control)row;
@@ -161,8 +167,9 @@ internal sealed class StationForm : Form, IStationView
             ? new Control[] { Line("✔ 사유 입력 대기 없음", Tone.Neutral) }
             : m.Downtime.Select(d =>
             {
-                var b = Ui.BigButton((d.Selected ? "● " : "○ ") + d.Text, (_, _) => Presenter?.SelectDowntime(d.Id), 600, 60);
+                var b = Ui.BigButton((d.Selected ? "● " : "○ ") + d.Text, (_, _) => Presenter?.SelectDowntime(d.Id), 300, 56);
                 b.Font = Ui.Body;
+                b.AutoEllipsis = true;
                 b.TextAlign = ContentAlignment.MiddleLeft;
                 b.BackColor = d.Selected ? Color.FromArgb(0xDC, 0xEB, 0xFB) : Color.White;
                 if (d.Overdue) b.ForeColor = Ui.Fill(Tone.Critical);
@@ -179,11 +186,12 @@ internal sealed class StationForm : Form, IStationView
         }).ToArray());
     }
 
-    private static Label Line(string text, Tone tone, int width = 520) => new()
+    private static Label Line(string text, Tone tone) => new()
     {
         Text = text,
         AutoSize = false,
-        Size = new Size(width, 48),
+        AutoEllipsis = true, // 좁은 화면에서 잘리지 않고 … 로 끝남
+        Size = new Size(300, 44), // 폭은 목록이 맞춘다(Ui.FitWidth)
         Font = Ui.Body,
         TextAlign = ContentAlignment.MiddleLeft,
         Padding = new Padding(8, 0, 0, 0),
