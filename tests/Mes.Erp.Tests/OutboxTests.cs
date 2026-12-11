@@ -183,11 +183,40 @@ public class OutboxTests : IDisposable
         Assert.Equal(1, (await Admin().StatsAsync()).Resolved);
     }
 
+    /// <summary>
+    /// 35단계(전/후 시뮬레이션 모델링 중 발견): 횟수 한도(10회)만 있으면 백오프 상한(10분) 때문에 ERP 가 약 51분만 멈춰도
+    /// 메시지가 실패 큐로 가고, 순서 그룹 전체가 막혀 사람이 재처리해야 했다. 일시 장애는 '시간 창(기본 24h)'이 지나야 실패 큐.
+    /// </summary>
+    [Fact]
+    public async Task ERP가_세시간_멈춰도_하루_창_안이면_실패큐로_가지_않고_복구후_모두_나간다()
+    {
+        await RunTrayAsync();
+        _h.Erp.SetFaults(new ErpFaults { Down = true });
+        for (var i = 0; i < 180; i++) // 3시간, 1분마다 회차
+        {
+            await _d.DispatchAsync();
+            _f.Clock.Advance(TimeSpan.FromMinutes(1));
+        }
+        Assert.DoesNotContain(await OutboxAsync(), m => m.Status == OutboxStatus.DeadLetter);
+        Assert.True((await OutboxAsync())[0].Attempts >= 10); // 횟수로는 예전 한도를 넘었다
+        Assert.InRange(OutboxDispatcher.DeadLetterAttempts(new OutboxDispatchOptions()), 140, 160); // 기본: 누적 백오프 ≈ 24h
+        Assert.Equal(3, OutboxDispatcher.DeadLetterAttempts(new OutboxDispatchOptions { MaxAttempts = 3, MinRetryWindow = TimeSpan.Zero }));
+
+        _h.Erp.SetFaults(new ErpFaults());
+        for (var i = 0; i < 3; i++)
+        {
+            _f.Clock.Advance(TimeSpan.FromMinutes(10)); // 백오프 상한
+            await _d.DispatchAsync();
+        }
+        Assert.All(await OutboxAsync(), m => Assert.Equal(OutboxStatus.Sent, m.Status));
+        Assert.Equal(0, (await Reconciler().RunAsync()).Mismatch);
+    }
+
     [Fact]
     public async Task 재시도_한도를_넘으면_실패큐로_간다()
     {
         await RunTrayAsync();
-        var d = new OutboxDispatcher(_h.Client, _f.NewDb, _f.Clock, new OutboxDispatchOptions { MaxAttempts = 3 });
+        var d = new OutboxDispatcher(_h.Client, _f.NewDb, _f.Clock, new OutboxDispatchOptions { MaxAttempts = 3, MinRetryWindow = TimeSpan.Zero });
         _h.Erp.SetFaults(new ErpFaults { Down = true });
         for (var i = 0; i < 3; i++)
         {

@@ -11,8 +11,15 @@ namespace Mes.Application.Integration;
 public sealed record OutboxDispatchOptions
 {
     public int BatchSize { get; init; } = 100;
-    /// <summary>일시 장애 재시도 한도. 넘으면 실패 큐(DeadLetter).</summary>
+    /// <summary>일시 장애 재시도 횟수 한도. MinRetryWindow 도 지나야 실패 큐(DeadLetter).</summary>
     public int MaxAttempts { get; init; } = 10;
+    /// <summary>
+    /// 일시 장애(ERP 다운)로는 재시도가 이 시간만큼 이어지기 전엔 실패 큐로 보내지 않는다(35단계).
+    /// 기준은 생성 시각이 아니라 '누적 백오프' — 오래 쌓여 있다 처음 보내는 메시지가 첫 실패에 바로 실패 큐로 가지 않게(테스트가 잡음).
+    /// 횟수만 보면 백오프 상한 10분 × 10회 ≈ 51분 장애에도 실패 큐 → 순서 그룹 전체가 막혀 사람이 재처리해야 했음.
+    /// 업무 거절(REJECTED)은 이 창과 무관하게 바로 실패 큐.
+    /// </summary>
+    public TimeSpan MinRetryWindow { get; init; } = TimeSpan.FromHours(24);
     public TimeSpan BaseDelay { get; init; } = TimeSpan.FromSeconds(10);
     public TimeSpan MaxDelay { get; init; } = TimeSpan.FromMinutes(10);
 }
@@ -24,7 +31,7 @@ public sealed record OutboxDispatchResult(int Sent, int Retrying, int DeadLetter
 ///  - 대상: Pending/Failed 이고 NextAttemptAt ≤ now, Seq(생성 순) 순서
 ///  - 순서 그룹(OrderingKey, 재고는 품목별): 그룹의 '가장 오래된 미완료 메시지'만 보낼 수 있다(head-of-line).
 ///    앞 메시지가 재시도 대기거나 실패 큐에 있으면 뒤 메시지는 막힌다 — ERP 재고는 차분이라 순서가 바뀌면 음수 재고로 거절된다
-///  - 일시 장애(ErpUnavailableException): 지수 백오프 + 결정적 지터, 한도 초과 시 실패 큐. ERP 가 죽었으면 이번 회차는 거기서 중단
+///  - 일시 장애(ErpUnavailableException): 지수 백오프 + 결정적 지터, 횟수 한도와 시간 창(기본 24h)을 모두 넘으면 실패 큐. ERP 가 죽었으면 이번 회차는 거기서 중단
 ///  - 업무 거절(REJECTED): 재시도해도 같으므로 바로 실패 큐 → 사람이 원인 해결 후 재처리(OutboxAdminService)
 ///  - ACCEPTED/DUPLICATE/STALE: 완료. 메시지마다 저장 → '보냈는데 저장 전 크래시' 는 다음 회차에 DUPLICATE 로 끝난다(ERP 멱등)
 ///  - 실적 보고가 반영되면 작업지시 자동 마감(완료 상태이고 수량이 그대로일 때만)
@@ -45,6 +52,23 @@ public sealed class OutboxDispatcher
         _newDb = newDb;
         _clock = clock;
         _opt = options ?? new OutboxDispatchOptions();
+        _deadLetterAttempts = DeadLetterAttempts(_opt);
+    }
+
+    private readonly int _deadLetterAttempts;
+
+    /// <summary>일시 장애 실패 큐 기준 횟수 = max(MaxAttempts, 누적 백오프(지터 제외)가 MinRetryWindow 를 덮는 횟수). 기본값이면 ≈ 150회(약 24h).</summary>
+    public static int DeadLetterAttempts(OutboxDispatchOptions o)
+    {
+        ArgumentNullException.ThrowIfNull(o);
+        var n = 0;
+        var total = 0.0;
+        while (total < o.MinRetryWindow.TotalSeconds)
+        {
+            n++;
+            total += Math.Min(o.BaseDelay.TotalSeconds * Math.Pow(2, n - 1), o.MaxDelay.TotalSeconds);
+        }
+        return Math.Max(o.MaxAttempts, n);
     }
 
     public async Task<OutboxDispatchResult> DispatchAsync(CancellationToken ct = default)
@@ -82,7 +106,7 @@ public sealed class OutboxDispatcher
             {
                 m.Attempts++;
                 m.LastError = e.Message;
-                if (m.Attempts >= _opt.MaxAttempts)
+                if (m.Attempts >= _deadLetterAttempts)
                 {
                     m.Status = OutboxStatus.DeadLetter;
                     dead++;
