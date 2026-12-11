@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- 설비 통신 프로토콜(Modbus TCP 프레이밍, 레지스터 맵). 시뮬레이터(서버)와 수집기(클라이언트)가 공유. -->
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+  </PropertyGroup>
+</Project>

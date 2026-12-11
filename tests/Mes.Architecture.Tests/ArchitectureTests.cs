@@ -15,6 +15,12 @@ public class ArchitectureTests
         "Mes.Domain", "Mes.Application", "Mes.BusinessCase", "Mes.Terminal.Presentation",
     };
 
+    /// <summary>결정성이 필요한 소스(순수 라이브러리 + 같은 시드 재현이 핵심인 시뮬레이터).</summary>
+    public static TheoryData<string> DeterministicSources => new()
+    {
+        "Mes.Domain", "Mes.Application", "Mes.BusinessCase", "Mes.Terminal.Presentation", "Mes.Equipment.Simulator",
+    };
+
     private static readonly string[] ForbiddenReferences =
     {
         "System.Windows.Forms", "PresentationFramework", "PresentationCore", "WindowsBase", "DevExpress",
@@ -31,7 +37,7 @@ public class ArchitectureTests
     }
 
     [Theory]
-    [MemberData(nameof(PureAssemblies))]
+    [MemberData(nameof(DeterministicSources))]
     public void 순수_라이브러리는_시스템_시계와_비결정적_난수를_직접_쓰지_않는다(string assemblyName)
     {
         var dir = Path.Combine(RepoRoot(), "src", "backend", assemblyName);
