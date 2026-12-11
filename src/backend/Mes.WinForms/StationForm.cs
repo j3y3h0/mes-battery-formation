@@ -171,7 +171,7 @@ internal sealed class StationForm : Form, IStationView
             {
                 var b = Ui.BigButton((d.Selected ? "● " : "○ ") + d.Text, (_, _) => Presenter?.SelectDowntime(d.Id), 300, 68); // 두 줄까지(기한 지남 표시가 보이게)
                 b.Font = Ui.Body;
-                b.AutoEllipsis = true;
+                b.AutoEllipsis = false; // 켜면 첫 줄에서 잘려 둘째 줄(기한 지남)이 사라짐 — CI 캡처(a2c7875)로 확인
                 b.TextAlign = ContentAlignment.MiddleLeft;
                 b.BackColor = d.Selected ? Color.FromArgb(0xDC, 0xEB, 0xFB) : Color.White;
                 if (d.Overdue) b.ForeColor = Ui.Fill(Tone.Critical);
