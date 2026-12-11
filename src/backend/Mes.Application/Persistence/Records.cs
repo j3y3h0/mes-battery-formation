@@ -141,3 +141,20 @@ public sealed class TerminalRelease
     public string ReleaseNotes { get; set; } = "";
     public DateTimeOffset ReleasedAt { get; set; }
 }
+
+/// <summary>
+/// 일별 생산 요약(23단계, 리포트·ERP 대사용 집계 테이블). 생산일 = KST 08:00 ~ 다음날 08:00(주간 교대 시작 기준, FACTORY.md).
+/// MSSQL 은 저장 프로시저(usp_BuildDailyProductionSummary), 그 외는 LINQ 로 같은 값을 만든다(동등성 테스트).
+/// </summary>
+public sealed class DailyProductionSummary
+{
+    public DateOnly Day { get; set; }
+    public string EquipmentId { get; set; } = "";
+    public int Cycles { get; set; }
+    public int GoodCycles { get; set; }
+    public int DowntimeEvents { get; set; }
+    public int DowntimeSeconds { get; set; }
+    /// <summary>사유가 아직 없는 비가동 시간(초) — 기록률 지표.</summary>
+    public int NoReasonDowntimeSeconds { get; set; }
+    public DateTimeOffset BuiltAt { get; set; }
+}

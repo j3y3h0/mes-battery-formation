@@ -27,7 +27,8 @@ namespace Mes.Application.Tests;
 public sealed class MesFixture : IDisposable
 {
     public static readonly DateTimeOffset Start = new(2026, 12, 1, 0, 0, 0, TimeSpan.Zero); // KST 09:00 (주간)
-    private readonly SqliteConnection _conn;
+    private readonly SqliteConnection? _conn;
+    private readonly string? _sqlServer;
 
     public MesFixture()
     {
@@ -38,6 +39,19 @@ public sealed class MesFixture : IDisposable
         FactorySeed.EnsureSeededAsync(db, Start).GetAwaiter().GetResult();
     }
 
+    /// <summary>MSSQL(23단계): 연결 문자열의 DB 를 마이그레이션으로 만든다(EnsureCreated 아님). Dispose 에서 DB 삭제.</summary>
+    private MesFixture(string sqlServerConnection)
+    {
+        _sqlServer = sqlServerConnection;
+        using var db = NewDb();
+        db.Database.Migrate();
+        FactorySeed.EnsureSeededAsync(db, Start).GetAwaiter().GetResult();
+    }
+
+    public static MesFixture ForSqlServer(string connectionString) => new(connectionString);
+
+    public bool IsSqlServer => _sqlServer is not null;
+
     public ManualClock Clock { get; } = new(Start);
     public SequentialIdGenerator Ids { get; } = new();
     public FixedCurrentUser User { get; } = new(Users.Supervisor);
@@ -45,7 +59,8 @@ public sealed class MesFixture : IDisposable
     public MesDbContext NewDb()
     {
         var o = new DbContextOptionsBuilder<MesDbContext>();
-        DependencyInjection.ConfigureSqlite(o, _conn);
+        if (_sqlServer is not null) DependencyInjection.ConfigureDb(o, DatabaseProvider.SqlServer, _sqlServer);
+        else DependencyInjection.ConfigureSqlite(o, _conn!);
         return new MesDbContext(o.Options);
     }
 
@@ -72,7 +87,15 @@ public sealed class MesFixture : IDisposable
     private TrackingService NewTracking(MesDbContext db) =>
         new(db, Clock, User, new InventoryService(db, Ids), new SpcService(db, Clock, User, Ids));
 
-    public void Dispose() => _conn.Dispose();
+    public void Dispose()
+    {
+        if (_sqlServer is not null)
+        {
+            using var db = NewDb();
+            db.Database.EnsureDeleted();
+        }
+        _conn?.Dispose();
+    }
 
     // ---- 시나리오 헬퍼 ----
     private int _evt;

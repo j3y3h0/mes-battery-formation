@@ -4,10 +4,13 @@ using Mes.Application.Inventory;
 using Mes.Application.MasterData;
 using Mes.Application.Monitoring;
 using Mes.Application.Performance;
+using Mes.Application.Measurements;
 using Mes.Application.Quality;
+using Mes.Application.Reporting;
 using Mes.Application.Shopfloor;
 using Mes.Application.Tracking;
 using Mes.Application.WorkOrders;
+using Mes.Infrastructure.Measurements;
 using Mes.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
@@ -55,6 +58,18 @@ public static class DependencyInjection
         s.AddScoped<AlarmService>();
         s.AddScoped<OeeService>();
         s.AddScoped<AuditQueryService>();
+        if (provider == DatabaseProvider.SqlServer)
+        {
+            // MSSQL: 집합 집계는 SP, 측정 원본은 SqlBulkCopy(22·23단계 실측 근거, ADR).
+            s.AddScoped<IDailySummaryBuilder, SqlServerDailySummaryBuilder>();
+            s.AddScoped<IMeasurementWriter, SqlBulkMeasurementWriter>();
+        }
+        else
+        {
+            s.AddScoped<IDailySummaryBuilder, LinqDailySummaryBuilder>();
+            s.AddScoped<IMeasurementWriter, EfMeasurementWriter>();
+        }
+        s.AddScoped<MeasurementIngestService>();
         return s;
     }
 }

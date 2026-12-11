@@ -47,6 +47,7 @@ public sealed class MesDbContext : DbContext, IMesDbContext
     public DbSet<ProductionCountRecord> ProductionCounts => Set<ProductionCountRecord>();
     public DbSet<CellMeasurementSummary> CellMeasurements => Set<CellMeasurementSummary>();
     public DbSet<MeasurementPoint> MeasurementPoints => Set<MeasurementPoint>();
+    public DbSet<DailyProductionSummary> DailyProductionSummaries => Set<DailyProductionSummary>();
     public DbSet<SpcCharacteristic> SpcCharacteristics => Set<SpcCharacteristic>();
     public DbSet<SpcSample> SpcSamples => Set<SpcSample>();
     public DbSet<HoldRecommendation> HoldRecommendations => Set<HoldRecommendation>();

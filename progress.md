@@ -4,7 +4,7 @@
 > 환경 준비: `scripts/dev-env.sh` (dotnet 8 SDK 경로, MSSQL 컨테이너) 참고.
 
 ## 다음에 할 것
-- 23단계: MSSQL(EF 마이그레이션, 파티션 전략 문서, 인덱스, 일별 집계 저장 프로시저, RowVersion, Category=MsSql 테스트)
+- 24단계: 역추적·대량 이력 조회 단계별 실측(인덱스 없음 → 인덱스/쿼리 개선 → 요약 테이블), BenchmarkDotNet 또는 측정 코드, 결과 문서
 
 ## 끝난 것
 | 단계 | 내용 | 해결한 AS-IS 문제 | 커밋 |
@@ -30,6 +30,7 @@
 | 20 | 수집기 신뢰성(장애 재현 테스트 12개를 먼저 작성): 디스크 버퍼(이벤트=파일, fsync+원자적 rename, 저장=수락→설비 ACK, 순서 보장, 크래시 후 재전송, 쓰다 만 파일 무시), 실패 큐(MES 4xx 거절 → dead/, 뒤 이벤트 막지 않음, 재처리), 배압(버퍼 상한 → 수락 거부 → ACK 중단 → PLC 가 결과 보유, 시작 허가는 계속), 지수 백오프+시드 지터 재연결, 체크포인트(lastSeq) 영속화, 설비 시계 점프 감지(연속 3회 이탈 시 표본 교체) | **AS-01·AS-12**: 통신·MES 장애에도 설비 데이터 유실 0(테스트로 확인) | |
 | 21 | OPC UA: Mes.Equipment.OpcUa(서버: 가상 PLC 레지스터를 공학 단위 노드로 노출·쓰기 노드, 클라이언트: 이름 일괄 Read/Write), OpcUaEquipmentChannel, 시뮬레이터 `--opcua-port`. Modbus·OPC UA 동등성 테스트(시드 고정 16h, 고장·순간정지·시계 오차 포함 → MES 이벤트 문자 단위 일치). docs/PROTOCOLS.md(6개 프로토콜 비교, 구현/미구현 구분), CREDITS.md | AS-12(설비별 프로토콜 차이로 데이터 단절) — 프로토콜이 달라도 같은 MES 데이터 | |
 | 22 | 대용량 측정: 충방전기 결과 파일(셀별 원시 곡선, 시드 재현) → 수집기 CurveFileIngestor(스트리밍 파싱, 배치 5,000, BatchId 멱등, processed/failed) → MES MeasurementIngestService(슬롯→셀 매핑, 셀 요약, IMeasurementWriter: EF / SqlBulkCopy) + 보관 정책(일·설비별 gzip CSV → DB 삭제, 요약 유지). tools/Mes.PerfLab 실측: 파싱 ~79만 pts/s, 저장 SQLite EF 2.7만 / MSSQL EF 1.1만 / MSSQL 벌크 9.0만 pts/s, 행당 181B. docs/perf/MEASUREMENT_INGEST.md | AS-06(품질 사후 대응): 불량 셀 곡선을 셀 ID 로 바로 조회 가능 | |
+| 23 | MSSQL: EF 마이그레이션(InitialCreate, AddDailySummaryProcedure), DesignTimeFactory(연결 문자열은 환경변수), 일별 요약(LINQ 기준 구현 + SP, DI 로 제공자별 선택), MeasurementPoint 월 파티션 스크립트(정렬 PK, PAGE 압축, SPLIT/SWITCH OUT/MERGE SP), tests/Mes.Infrastructure.Tests(MsSql 7개: 마이그레이션, RowVersion 동시성, SP≡LINQ, SqlBulkCopy, 72h TimeSpan 회귀, 종단 흐름, 파티션 SWITCH + 엔진 없이 3개: 마이그레이션 누락 감지, 요약 경계 사례, 생산일). docs/db/PARTITIONING.md | AS-09(SP 에만 있는 규칙·테스트 불가): 집계 규칙은 C# 이 기준, SP 는 동등성 테스트로 묶음. AS-01(일보 수작업): 일별 요약 자동 | |
 | 5 | ROI.md + Mes.BusinessCase(계산 코드·테스트 11개). 문서 표 = 코드 출력 강제 테스트, 민감도 표 | (효과 정의) | |
 
 ## 판단 기록
@@ -93,3 +94,9 @@
 - [22] 실제 MSSQL 로 처음 돌려 결함 2개 발견: ① TimeSpan → MSSQL time(24h 미만)에 에이징 72h 저장 실패 → 전 제공자 ticks(bigint) 변환, ② SqlClient 가 InvariantGlobalization 미지원 → MSSQL 에 붙는 실행 파일만 끔(ICU 사용). SQLite 테스트만으로는 못 잡는 종류 → 23단계 MsSql 테스트의 근거.
 - [22] 벌크 쓰기는 DbContext 트랜잭션 밖에서 바로 들어감 → 멱등 키 먼저 저장, 벌크 실패 시 키를 되돌려 '키만 있고 데이터 없음'(재전송이 중복으로 버려지는 유실)을 방지.
 - [22] 플랜트 시뮬레이터 결함 발견: 틱 한 번에 이미 도착한 트레이를 투입하지 못함(이전 테스트는 틱을 여러 번 돌려 가려져 있었음) → 틱 시작 시 투입 처리.
+- [23] 일별 집계는 C#(LINQ) 을 '기준 구현'으로, MSSQL SP 를 '빠른 복제본'으로 둔다. 둘이 같은 결과를 낸다는 것을 손계산 기대값 + MsSql 테스트로 고정. 레거시처럼 규칙이 SP 에만 있는 상태를 피하면서 대량 집합 연산은 DB 에 맡기는 절충(ADR 후보).
+- [23] 마이그레이션은 MSSQL 전용, SQLite 는 EnsureCreated. 대신 '모델 vs 스냅샷 차이' 테스트를 DB 없이 돌려 마이그레이션 누락을 CI 에서 잡는다.
+- [23] 파티션은 EF 마이그레이션이 아니라 운영 스크립트로 분리. 정렬 인덱스 때문에 물리 PK 가 (Id, At) 로 EF 키와 달라지는 트레이드오프를 문서화. 월 경계는 UTC(생산일 KST 08:00 과 다름) — 보관 단위가 월이라 무시 가능하다고 판단.
+- [23] MSSQL 테스트는 테스트마다 고유 DB(마이그레이션+시드) → 병렬·잔여 데이터 문제 없음. 10개 실행 약 7초. MesFixture 에 ForSqlServer 를 추가해 SQLite 테스트와 같은 헬퍼를 공유.
+- [23] 테스트 작성 중 내 기대값 오류 2건(생산 카운트 단위는 셀이 아니라 사이클, KST 07:59 는 전날 생산일)을 실패로 발견 → 도메인 규칙이 맞고 테스트를 고침. 시나리오 데이터도 실제 의미(사이클 단위)에 맞게 수정.
+- [23] EnableRetryOnFailure 를 켜 둠: 현재 서비스는 명시적 트랜잭션을 쓰지 않아 충돌 없음. 27단계 아웃박스에서 명시 트랜잭션이 필요하면 실행 전략으로 감싸야 함(메모).

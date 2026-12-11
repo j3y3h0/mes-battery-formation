@@ -229,6 +229,12 @@ internal static class ModelConfiguration
             e.HasIndex(x => new { x.CellId, x.At });
         });
 
+        m.Entity<DailyProductionSummary>(e =>
+        {
+            e.ToTable("DailyProductionSummary");
+            e.HasKey(x => new { x.Day, x.EquipmentId });
+        });
+
         m.Entity<SpcCharacteristic>(e =>
         {
             e.ToTable("SpcCharacteristic");
