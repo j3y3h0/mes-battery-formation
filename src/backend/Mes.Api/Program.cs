@@ -81,6 +81,13 @@ if (cfg.GetValue("Mes:Database:InitializeOnStartup", true))
     if (provider == DatabaseProvider.SqlServer) await db.Database.MigrateAsync();
     else await db.Database.EnsureCreatedAsync();
     await FactorySeed.EnsureSeededAsync(db, app.Services.GetRequiredService<IClock>().UtcNow);
+    // 데모 이력(가상 공장 시뮬레이션): 작업지시가 하나도 없을 때만 지난 5일치를 만든다
+    if (cfg.GetValue("Mes:Demo:Seed", false))
+    {
+        var r = await DemoScenario.RunIfEmptyAsync(app.Services.GetRequiredService<Func<MesDbContext>>(),
+            app.Services.GetRequiredService<IClock>().UtcNow, cfg.GetValue("Mes:Demo:RandomSeed", 34));
+        if (r is not null) app.Logger.LogInformation("데모 이력 생성: 트레이 {Trays}, 셀 {Cells}, 설비 이벤트 {Events}", r.Trays, r.Cells, r.Events);
+    }
 }
 
 app.UseExceptionHandler();

@@ -75,3 +75,5 @@ BenchmarkDotNet.Artifacts/
 licenses.licx
 DevExpress.*.key
 nuget.config.local
+*.tsbuildinfo
+src/web/e2e/screenshots-tmp/

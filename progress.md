@@ -4,7 +4,7 @@
 > 환경 준비: `scripts/dev-env.sh` (dotnet 8 SDK 경로, MSSQL 컨테이너) 참고.
 
 ## 다음에 할 것
-- 29단계: Next.js 화면(현황판·설비·작업지시·역추적·OEE/SPC/파레토·알람·비가동·레시피 승인·감사·ERP 모니터), API 는 docs/API.md. Vitest + Playwright + 데스크톱·태블릿 캡처
+- 30단계: WinForms MVP(Presenter 는 Mes.Terminal.Presentation net8.0), 키보드 웨지 스캐너, docs/DEVEXPRESS_PLAN.md
 
 ## 끝난 것
 | 단계 | 내용 | 해결한 AS-IS 문제 | 커밋 |
@@ -36,6 +36,7 @@
 | 26 | 가상 ERP(Mes.Erp.Mock): IF-01 생산오더(커서 pull, 취소), IF-02 실적(누적 스냅샷, MessageId 멱등, STALE), IF-03 재고 이동(저장위치 매핑, 음수 재고 거절), IF-04 재고 조회, 관리 API(오더 발행·장애 주입·수동 조정·수신 로그). MES: IErpClient/HttpErpClient(일시 장애 vs 업무 거절 구분), ErpWorkOrderSync(커서 DB 저장, 실패 감사 기록 후 진행). docs/ERP_INTERFACE.md. 테스트 5개(TestServer) | **AS-07 ERP 정합**의 기반: 오더·실적·재고 계약과 책임 경계 명시 | |
 | 27 | ERP 연동 신뢰성: OutboxDispatcher(Seq 순서, 품목별 순서 그룹 head-of-line, 지수 백오프+결정적 지터, 재시도 한도 → 실패 큐, 업무 거절·계약 위반 4xx → 실패 큐, ERP 장애 시 회차 중단, 메시지별 저장, 실적 반영 후 작업지시 자동 마감), OutboxAdminService(목록·BlockedBy·Requeue·Resolve·상태 통계, 사유+감사), StockReconciliationService(MES vs ERP, 전송 중 반영, OK/IN_FLIGHT/MISMATCH, 결과 테이블+마크다운). 마이그레이션 OutboxOrderingAndReconciliation. 결함 2개 수정(가상 ERP 가 거절을 기억해 재처리가 DUPLICATE 로 끝나던 문제, 재개 후 같은 수량 재완료 시 실적 키 충돌). 테스트 15개 | **AS-07 ERP 수기 정합**: ERP 장애·거절에도 메시지 유실 0, 차이는 매일 자동으로 '전송 중/설명 안 됨'으로 분류(테스트로 확인) | |
 | 28 | Mes.Api: JWT(HMAC, 키는 환경변수·없으면 임시 키) + 데모 개인 계정 로그인(끄기 가능), 역할-권한 표에서 생성한 권한 정책 + 서비스 내 2차 검사, 수집기 서비스 계정(scope=equipment) 경로 분리, ProblemDetails(403/404/409/422/503/500, code·traceId), OpenAPI(Bearer), SignalR 허브(4개 이벤트, 쿼리 토큰은 허브만), 현황판 집계(DashboardService), 헬스(live/ready), ERP 주기 작업(오더 동기화·아웃박스·일일 대사 KST 07:30, 놓친 날 보충), DbContext 옵션 싱글턴화(작업 단위 컨텍스트). docs/API.md. 테스트 14개(실제 HttpMesGateway 호환, SignalR 포함) | AS-02(현황 파악 지연)의 기반: 설비 상태가 실시간 푸시. AS-11(공용 계정): 개인 토큰만, 감사에 개인 ID | |
+| 29 | src/web Next.js 15: 화면 10개(현황판 SignalR·설비·작업지시·역추적·OEE/SPC/파레토·알람·비가동·레시피 승인·감사·ERP 모니터) + 로그인, SVG 차트 3종(검증된 팔레트, 툴팁, 표 보기), 권한 기반 메뉴. DemoScenario(실제 유스케이스로 5일치 결정적 이력, API 옵션 Mes:Demo:Seed). Vitest 20개, Playwright 13개(실제 API+next start, 데스크톱·태블릿 캡처 20장 docs/screenshots). 대시보드 통신 확인 오탐 수정. docs/WEB.md | AS-02~08·11 의 화면 쪽: 각 문제를 다루는 화면이 하나씩 | |
 | 5 | ROI.md + Mes.BusinessCase(계산 코드·테스트 11개). 문서 표 = 코드 출력 강제 테스트, 민감도 표 | (효과 정의) | |
 
 ## 판단 기록
@@ -137,3 +138,9 @@
 - [28] 컨트롤러 대신 최소 API: 엔드포인트가 서비스 호출 한 줄이라 컨트롤러 계층이 이득 없음. 묶음(MapGroup)별 태그·정책으로 정리.
 - [28] JSON 열거형은 숫자 그대로(문자열 변환기 미적용): 수집기가 기본 직렬화로 EquipmentEventResult.Outcome 을 읽으므로 바꾸면 호환이 깨진다. 화면용 DTO 는 이미 문자열 필드.
 - [28] 일일 대사 스케줄러는 cron 라이브러리 대신 '매분 확인 + 마지막 실행일 DB 저장'. 재시작·놓친 날 보충이 자연스럽고 의존성 0.
+- [29] 차트 라이브러리 없이 SVG 직접: 필요한 차트가 3종(가로 막대 2, 관리도 1)뿐이고 관리한계·이탈 표시처럼 도메인 표현이 많아, 라이브러리 설정보다 코드가 짧고 번들 크기 0. 계산(눈금·척도·파레토)은 순수 함수로 분리해 단위 테스트.
+- [29] 파레토 누적선은 이중 축이라 그리지 않고 표의 '누적' 열로 대신함. 상위 80% 안 항목만 진하게 그려 '먼저 볼 것'을 표시.
+- [29] 화면은 모두 클라이언트 렌더링(토큰은 sessionStorage, 탭을 닫으면 로그아웃): 공장 PC 공용 사용을 고려해 localStorage 대신 선택. SSR 이득(SEO 등)이 없는 사내 화면.
+- [29] E2E 데이터는 HTTP 로 하나씩 만들지 않고 백엔드 DemoScenario(실제 서비스 호출, 시드 고정)로 만듦. 같은 코드를 34단계 데모 실행에도 재사용. 화면 확인(읽기 전용) → 업무 흐름(쓰기) 순서는 Playwright 프로젝트 의존으로 고정.
+- [29] 화면 캡처를 직접 열어 보다 결함 발견: 충방전기는 6시간 사이클 중 이벤트가 없어 고정 5분 기준 '통신 확인'이 오탐 → 설비별 이상 사이클 시간 + 15분으로. 실제 통신 감시는 수집기 하트비트가 맞음(report 후속 과제).
+- [29] 태블릿 캡처 기기(Galaxy Tab S4 가로, 1138px)는 데스크톱 배치 구간. 1024px 미만 가로 메뉴·44px 터치 크기는 CSS 로만 확인했고 세로 태블릿 캡처는 하지 않음(report 후속 과제).

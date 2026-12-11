@@ -49,6 +49,7 @@ public static class DependencyInjection
         s.AddDbContext<MesDbContext>(o => ConfigureDb(o, provider, connectionString), optionsLifetime: ServiceLifetime.Singleton);
         s.AddScoped<IMesDbContext>(sp => sp.GetRequiredService<MesDbContext>());
         s.AddSingleton<Func<IMesDbContext>>(sp => () => new MesDbContext(sp.GetRequiredService<DbContextOptions<MesDbContext>>()));
+        s.AddSingleton<Func<MesDbContext>>(sp => () => new MesDbContext(sp.GetRequiredService<DbContextOptions<MesDbContext>>()));
         s.AddSingleton<IIdGenerator, GuidIdGenerator>();
         s.AddScoped<MasterDataService>();
         s.AddScoped<WorkOrderService>();

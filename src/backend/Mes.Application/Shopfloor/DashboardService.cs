@@ -19,8 +19,11 @@ public sealed record DashboardDto(DateTimeOffset At, IReadOnlyList<EquipmentBoar
 /// </summary>
 public sealed class DashboardService
 {
-    /// <summary>마지막 이벤트가 이보다 오래되면 '통신 확인 필요'로 표시(가동 중 설비 기준).</summary>
-    public static readonly TimeSpan StaleAfter = TimeSpan.FromMinutes(5);
+    /// <summary>
+    /// 가동 중인데 '이상 사이클 시간 + 이 여유' 동안 이벤트가 없으면 '통신 확인 필요'. 충방전기는 사이클(6h) 중 상태 이벤트가 없으므로
+    /// 고정 5분 기준은 오탐(29단계 화면 캡처에서 발견) → 설비별 사이클 기준으로.
+    /// </summary>
+    public static readonly TimeSpan StaleMargin = TimeSpan.FromMinutes(15);
     private readonly IMesDbContext _db;
     private readonly IClock _clock;
 
@@ -45,7 +48,7 @@ public sealed class DashboardService
             var s = status.GetValueOrDefault(e.Id);
             var state = s?.State ?? EquipmentState.Idle;
             var since = s?.Since ?? now;
-            var stale = s is not null && state == EquipmentState.Running && now - s.LastEventAt > StaleAfter;
+            var stale = s is not null && state == EquipmentState.Running && now - s.LastEventAt > e.IdealCycleTime + StaleMargin;
             return new EquipmentBoardDto(e.Id, e.Name, e.Type.ToString(), state.ToString(), since, now - since,
                 s?.LoadedRecipeCode is { } rc ? $"{rc} v{s.LoadedRecipeVersion}" : null, s?.CycleCount ?? 0,
                 alarms.GetValueOrDefault(e.Id), downs.Count(d => d.EquipmentId == e.Id), stale);

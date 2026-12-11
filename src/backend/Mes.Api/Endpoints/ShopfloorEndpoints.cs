@@ -112,7 +112,7 @@ public static class ShopfloorEndpoints
         spc.MapGet("/charts/{code}", (string code, SpcService s, int? last, CancellationToken ct) => s.GetChartAsync(code, last ?? 100, ct));
         spc.MapPost("/charts/{code}/samples", (string code, SpcSampleRequest r, SpcService s, CancellationToken ct) => s.AddSampleAsync(code, r.Values, r.Source, ct))
             .RequirePermission(Permission.HoldRelease);
-        spc.MapPost("/charts/{code}/limits", (string code, SpcService s, CancellationToken ct) => s.EstablishLimitsAsync(code, ct)).RequirePermission(Permission.HoldRelease);
+        spc.MapPost("/charts/{code}/limits", (string code, SpcService s, CancellationToken ct) => s.EstablishLimitsAsync(code, ct)).RequirePermission(Permission.ManageGradingCriteria);
         spc.MapGet("/recommendations", (SpcService s, bool? openOnly, CancellationToken ct) => s.GetRecommendationsAsync(openOnly ?? true, ct));
         spc.MapPost("/recommendations/{id:guid}/accept", (Guid id, SpcService s, CancellationToken ct) => s.AcceptAsync(id, ct)).RequirePermission(Permission.HoldRelease);
         spc.MapPost("/recommendations/{id:guid}/dismiss", (Guid id, ReasonRequest r, SpcService s, CancellationToken ct) => s.DismissAsync(id, r.Reason, ct))
