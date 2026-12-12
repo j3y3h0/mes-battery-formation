@@ -14,6 +14,7 @@
     <ProjectReference Include="../../src/backend/Mes.Equipment.Simulator/Mes.Equipment.Simulator.csproj" />
     <ProjectReference Include="../../src/backend/Mes.Collector/Mes.Collector.csproj" />
     <ProjectReference Include="../../src/backend/Mes.BusinessCase/Mes.BusinessCase.csproj" />
+    <ProjectReference Include="../../src/backend/Mes.Aps/Mes.Aps.csproj" />
   </ItemGroup>
   <ItemGroup>
     <None Include="../../db/legacy/*.sql" Link="sql/legacy/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />

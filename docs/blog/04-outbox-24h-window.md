@@ -16,4 +16,6 @@
 ## 대사는 '전송 중'을 빼고
 MES ≠ ERP 를 그대로 비교하면 장애 때마다 가짜 불일치가 쏟아진다. MES − (ERP + 전송 중)이 0 이 아닌 것만 불일치로 표시한다. 시뮬레이션에서 재고 차이 3.5 → 0.03건/일.
 
-참고: ADR-005, ERP_INTERFACE.md, business/RESULTS.md
+---
+출처: [DECISIONS(ADR-005)](../DECISIONS.md) · [ERP_INTERFACE](../ERP_INTERFACE.md) · [RESULTS](../business/RESULTS.md)
+저장소: <https://github.com/j3y3h0/mes-battery-formation> · 관련 커밋: `425fcdd`(27단계: 아웃박스) · `3e24d04`(35단계: 시뮬레이션이 찾은 결함)

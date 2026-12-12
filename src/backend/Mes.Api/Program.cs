@@ -26,6 +26,7 @@ var connection = cfg["Mes:Database:ConnectionString"] ?? Environment.GetEnvironm
 
 builder.Services.AddSingleton<IClock>(SystemClock.Instance);
 builder.Services.AddMesCore(provider, connection);
+builder.Services.AddSingleton<Mes.Domain.Planning.IApsPlanner>(new Mes.Aps.CpSatPlanner(builder.Configuration.GetValue("Mes:Aps:MaxDeterministicTime", 1.0)));
 builder.Services.AddSingleton<IRealtimeNotifier, SignalRNotifier>();
 builder.Services.AddSignalR();
 builder.AddMesAuth();
@@ -62,6 +63,7 @@ builder.Services.AddHealthChecks().AddDbContextCheck<MesDbContext>("db", tags: [
 builder.Services.AddSingleton(cfg.GetSection("Mes:Ops:Thresholds").Get<OpsThresholds>() ?? OpsThresholds.Default);
 builder.Services.AddSingleton(cfg.GetSection("Mes:Insights").Get<Mes.Application.Insights.InsightOptions>() ?? new Mes.Application.Insights.InsightOptions());
 builder.Services.AddSingleton<RequestMetrics>();
+builder.Services.AddSingleton(cfg.GetSection("Mes:Demo").Get<DemoModeOptions>() ?? new DemoModeOptions());
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen(o =>
 {
@@ -112,6 +114,8 @@ app.UseCors();
 app.UseSwagger();
 app.UseSwaggerUI();
 app.UseAuthentication();
+app.UseMiddleware<DemoReadOnlyMiddleware>(); // 공개 데모(Mes:Demo:ReadOnly): 인증 뒤·권한 검사 앞
+app.UseMiddleware<ReadScopeMiddleware>();    // 읽기 전용 토큰(scope=mes.read, B-3): GET 만
 app.UseAuthorization();
 app.UseMiddleware<RequestMetricsMiddleware>();
 app.MapGet("/", () => Results.Redirect("/swagger")).AllowAnonymous().ExcludeFromDescription();
@@ -123,6 +127,7 @@ app.MapEquipmentIngress();
 app.MapShopfloor();
 app.MapOps();
 app.MapInsights();
+app.MapDemo();
 app.MapHub<ShopfloorHub>(ShopfloorHub.Path);
 
 app.Run();

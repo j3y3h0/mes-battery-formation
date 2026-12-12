@@ -31,6 +31,11 @@ public static class PrometheusText
         Gauge(sb, "mes_terminals_active", "활성 단말 수(7일 내 체크인)", m.ActiveTerminals);
         Gauge(sb, "mes_terminals_outdated_ratio", "구버전 단말 비율(AS-08)", m.TerminalOutdatedRatio);
         Gauge(sb, "mes_terminals_required_update", "필수 업데이트 대상 단말 수", m.TerminalRequiredUpdate);
+        Gauge(sb, "mes_collectors", "하트비트를 보낸 수집기 수(report §5-4)", m.Collectors);
+        Gauge(sb, "mes_collectors_stale", "하트비트가 90 s 넘게 끊긴 수집기 수", m.CollectorsStale);
+        Gauge(sb, "mes_collector_buffer_pending", "수집기 디스크 버퍼 미전송 이벤트 합", m.CollectorBufferPending);
+        Gauge(sb, "mes_collector_dead_letters", "수집기 실패 큐 합", m.CollectorDeadLetters);
+        Gauge(sb, "mes_collector_oldest_pending_seconds", "수집기 버퍼의 가장 오래된 미전송 나이(초)", m.CollectorOldestPendingSeconds);
         Gauge(sb, "mes_health_status", "구성요소 상태(0 정상, 1 저하, 2 이상)",
             findings.Select(f => ($"component=\"{Escape(f.Component)}\"", (double?)(int)f.Status)).ToArray());
 

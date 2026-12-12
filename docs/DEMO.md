@@ -74,6 +74,56 @@
 2. API가 404·422 같은 업무 거절까지 'unhandled exception' Error로 중복 기록했습니다.
 3. 데모 이력과 이후 쓰기가 같은 결정적 ID 구간을 써서 아웃박스 ID가 충돌할 수 있었습니다(테스트에서 발견). 생성기마다 ID 구간을 나눴습니다.
 
+## 데모 영상
+README 의 GIF 는 Playwright 로 녹화했습니다. 화면 아래 자막이 장면을 설명합니다.
+
+```bash
+scripts/demo-video.sh   # 웹 빌드 → 녹화 → docs/screenshots/demo.webm + demo.gif
+```
+- 필요한 것: .NET 8 SDK, Node 20+, ffmpeg, Playwright Chromium. 포트 5000·3000 이 비어 있어야 합니다.
+- 구성: `src/web/playwright.demo.config.ts`(e2e 와 같은 데모 이력 시드 + 임시 SQLite)와 대본 `src/web/demo/demo-video.spec.ts`.
+- 재현성: 이력은 데모 시드로 만들고, '실시간 갱신' 장면은 스크립트가 설비 이벤트(OCV-01 정비, CHG-02 가동)를 API 로 직접 넣습니다. 가상 PLC 를 쓰지 않으므로 난수·타이밍과 무관하게 같은 장면이 나옵니다. 화면의 시각만 실행 시각에 따라 바뀝니다.
+- GIF: 960px, 8fps, 128색. 스크립트가 10 MB 이하인지 검사합니다.
+
+| 순서 | 장면 | 화면에서 보는 것 |
+|---|---|---|
+| 1 | 로그인 | 역할별 데모 계정(반장·작업자·품질·관리자) |
+| 2 | 현황판 | SignalR 로 OCV-01 카드가 새로 고침 없이 '정비'로 바뀜 |
+| 3 | 역추적 | 셀 CD02000005 의 공정 이력·측정값·등급 → 같은 트레이 정방향 추적 32셀 |
+| 4 | 레시피 승인 | 품질 담당이 승인 대기 버전을 승인(작성자는 승인 불가, 4-eyes) |
+| 5 | OEE·SPC | 교대 OEE, X̄ 관리도, 규칙 위반 시 홀드 권고(사람이 결정) |
+| 6 | 디지털 트윈 | 3D 라인 배치에서 CHG-02 가동 이벤트로 설비 색·글자가 바뀜 → 2D 평면도([TWIN.md](TWIN.md)) |
+
+녹화 중에 역추적 측정값이 `55.700999958278146Ah`처럼 부동소수 그대로 표시되는 결함을 발견해 고쳤습니다(`measure()`, 웹 단위 테스트).
+
+## 공개 데모(읽기 전용)와 배포 준비물
+clone 없이 보여 주기 위한 설정입니다. **실제 배포는 계정이 필요해 사용자가 합니다**([report.md](../report.md) §6).
+
+- 읽기 전용: `Mes__Demo__ReadOnly=true`로 켭니다.
+  - 사람의 쓰기 요청은 모두 403 `demo_read_only`입니다. 로그인, 조회, SignalR, 가상 라인(수집기)은 그대로 동작합니다.
+  - 로그인 화면에 **게스트로 둘러보기** 버튼이 나옵니다(`GET /api/v1/demo/mode`, 계정은 `Mes__Demo__GuestUserId`, 기본 `sv.choi`).
+  - 쓰기를 시도하면 화면에 "공개 데모에서는 조회만 할 수 있습니다"가 표시됩니다.
+- 데이터 초기화: DB는 컨테이너 안 `.demo/`에 있고 볼륨을 쓰지 않습니다. `docker compose up -d --force-recreate mes`로 새 컨테이너를 만들면 시드 이력이 처음 상태로 돌아갑니다. 주기 초기화는 호스트 cron 등으로 이 명령을 하루 한 번 실행합니다(예: `0 4 * * * cd /srv/mes && docker compose up -d --force-recreate mes`).
+- 확인한 것(2026-12-11, 이 저장소의 리눅스 컨테이너, 이미지는 프록시 CA 를 넣은 검증용 사본 Dockerfile 로 빌드):
+  - `Mes__Demo__ReadOnly=true`로 `mes` 컨테이너를 띄웠습니다. `/api/v1/demo/mode`가 `readOnly:true`를 돌려줍니다.
+  - 관리자 토큰으로 보낸 POST는 403이었습니다. 수집기의 설비 이벤트 POST는 200으로 들어가 가상 라인이 계속 돌았습니다.
+  - `web` 서비스(node 이미지)는 이 환경에서 다시 확인하지 않았습니다. 34단계에서도 Docker Hub 429로 확인하지 못했습니다.
+
+| 환경변수(compose) | 컨테이너 설정 | 설명 |
+|---|---|---|
+| `READ_ONLY` | `Mes__Demo__ReadOnly` | 공개 데모는 `true` |
+| `WEB_ORIGIN` | `Mes__Cors__Origins__0` | 웹이 열리는 주소(CORS). 예: `https://mes-demo.example` |
+| `PUBLIC_API_URL` | `NEXT_PUBLIC_MES_API` | 브라우저가 부를 API 주소. **웹 빌드 때 들어가므로** 바꾸면 웹을 다시 빌드 |
+| `SEED`, `SPEED` | `--seed`, `--speed` | 데모 이력 시드, 가상 설비 배속 |
+| (없음) | `Mes__Auth__SigningKey` | `demo.sh`가 실행마다 임시 키를 만듭니다. 컨테이너를 다시 만들면 로그인이 풀리는데, 데모에는 문제없습니다 |
+
+| 호스팅 후보 | 방식 | 맞는 점 | 주의 |
+|---|---|---|---|
+| 소형 VM 1대 | `docker compose up -d --build` 그대로 | 저장소 구성 그대로, cron 초기화 쉬움 | HTTPS 는 앞단 리버스 프록시(예: Caddy)로. 메모리·CPU 요구량 **미측정** |
+| 컨테이너 PaaS(예: Render, Fly.io, Railway) | 서비스 2개(`Dockerfile.demo`, 웹) | HTTPS·도메인 자동 | 무료 등급의 휴면·디스크 휘발 조건은 사업자마다 다르고 바뀜 → 사용 전에 확인. 휘발 디스크면 재시작 = 초기화 |
+
+요금·무료 한도는 이 문서에 적지 않습니다. 확인하지 않은 숫자를 쓰지 않기 위해서입니다.
+
 ## 한계(알고 보기)
 
 1. **배속과 MES 시각**

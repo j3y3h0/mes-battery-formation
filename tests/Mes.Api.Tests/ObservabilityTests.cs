@@ -22,7 +22,7 @@ public class ObservabilityTests
         var op = await f.ClientAs("op.park");
         var h = await op.GetFromJsonAsync<JsonElement>("/api/v1/ops/health");
         Assert.Equal("Healthy", h.GetProperty("status").GetString());
-        Assert.Equal(5, h.GetProperty("findings").GetArrayLength());
+        Assert.Equal(6, h.GetProperty("findings").GetArrayLength()); // B-4 에서 collector 추가
     }
 
     [Fact]

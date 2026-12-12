@@ -32,3 +32,18 @@ export function paretoRows<T extends { minutes: number }>(items: T[]): (T & { sh
     return { ...x, share: total ? x.minutes / total : 0, cumulative: total ? acc / total : 0 };
   });
 }
+
+/** Cpk 판정 색: 1.33 이상 양호, 1.00 이상 주의, 미만 위험(AIAG 관행). 값이 없으면 색 없음. */
+export function capabilityTone(cpk: number | null): "good" | "warning" | "critical" | undefined {
+  if (cpk === null) return undefined;
+  return cpk >= 1.33 ? "good" : cpk >= 1.0 ? "warning" : "critical";
+}
+
+/** 히스토그램 가로축: 구간과 규격선을 모두 담는다(규격이 멀면 막대가 좁아지지만, 규격과의 거리가 곧 정보). */
+export function histDomain(bins: { lower: number; upper: number }[], specs: (number | null)[]): [number, number] {
+  const xs = [...bins.flatMap((b) => [b.lower, b.upper]), ...specs.filter((x): x is number => x !== null)];
+  if (xs.length === 0) return [0, 1];
+  const lo = Math.min(...xs), hi = Math.max(...xs);
+  const pad = (hi - lo || Math.abs(hi) || 1) * 0.05;
+  return [lo - pad, hi + pad];
+}

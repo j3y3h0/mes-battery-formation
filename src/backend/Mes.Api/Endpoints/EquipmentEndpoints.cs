@@ -1,5 +1,6 @@
 using Mes.Api.Security;
 using Mes.Application.Measurements;
+using Mes.Application.Monitoring;
 using Mes.Application.Shopfloor;
 using Mes.Contracts;
 
@@ -13,6 +14,12 @@ public static class EquipmentEndpoints
         app.MapPost("/" + EquipmentRoutes.Events, (EquipmentEventDto e, EquipmentEventService s, CancellationToken ct) => s.HandleAsync(e, ct))
             .RequireAuthorization(AuthSetup.EquipmentPolicy).WithTags("설비 수집");
         app.MapPost("/" + EquipmentRoutes.StartPermit, (StartPermitRequest r, EquipmentEventService s, CancellationToken ct) => s.StartPermitAsync(r, ct))
+            .RequireAuthorization(AuthSetup.EquipmentPolicy).WithTags("설비 수집");
+        app.MapPost("/" + EquipmentRoutes.Heartbeat, async (CollectorHeartbeatDto hb, CollectorHeartbeatService s, CancellationToken ct) =>
+            {
+                await s.RecordAsync(hb, ct);
+                return Results.NoContent();
+            })
             .RequireAuthorization(AuthSetup.EquipmentPolicy).WithTags("설비 수집");
         app.MapPost("/" + EquipmentRoutes.Measurements, (MeasurementBatchDto b, MeasurementIngestService s, CancellationToken ct) => s.IngestAsync(b, ct))
             .RequireAuthorization(AuthSetup.EquipmentPolicy).WithTags("설비 수집");

@@ -173,6 +173,68 @@ public class ApiTests : IDisposable
     }
 
     [Fact]
+    public async Task 수집기_하트비트는_서비스_계정만_보내고_운영_지표와_Prometheus_에_보인다()
+    {
+        var hb = new CollectorHeartbeatDto("COL-F1", _f.Clock.UtcNow, 5, 1, 42.5, 8, 0, "1.0");
+        var op = await _f.ClientAs("op.park");
+        Assert.Equal(HttpStatusCode.Forbidden, (await op.PostAsJsonAsync("/" + EquipmentRoutes.Heartbeat, hb)).StatusCode);
+        var col = await _f.ClientAs("svc.collector");
+        Assert.Equal(HttpStatusCode.NoContent, (await col.PostAsJsonAsync("/" + EquipmentRoutes.Heartbeat, hb)).StatusCode);
+
+        var list = await op.GetFromJsonAsync<JsonElement>("/api/v1/ops/collectors");
+        Assert.Equal(5, list[0].GetProperty("bufferPending").GetInt32());
+        var health = await op.GetFromJsonAsync<JsonElement>("/api/v1/ops/health");
+        Assert.Contains(health.GetProperty("findings").EnumerateArray(), x => x.GetProperty("component").GetString() == "collector" && x.GetProperty("status").GetString() == "Degraded");
+        var prom = await (await op.GetAsync("/metrics")).Content.ReadAsStringAsync();
+        Assert.Contains("mes_collector_buffer_pending 5", prom, StringComparison.Ordinal);
+        Assert.Contains("mes_collector_dead_letters 1", prom, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task 정비_권고는_조회_권한으로_받고_구간이_틀리면_422()
+    {
+        var op = await _f.ClientAs("op.park");
+        var r = await op.GetFromJsonAsync<JsonElement>("/api/v1/maintenance/advice");
+        Assert.Equal("EWMA(λ 0.2, L 3.45)", r.GetProperty("method").GetString());
+        Assert.Equal(4, r.GetProperty("equipment").GetArrayLength()); // 충방전기 4대(데이터가 없어 기준 부족 표시)
+        Assert.Empty(r.GetProperty("advices").EnumerateArray());
+        var bad = await op.GetAsync("/api/v1/maintenance/advice?from=2026-10-01T00:00:00Z&to=2026-12-01T00:00:00Z");
+        Assert.Equal((HttpStatusCode)422, bad.StatusCode);
+        Assert.Equal("pdm_range", (await Problem(bad)).GetProperty("code").GetString());
+        Assert.Equal(HttpStatusCode.Unauthorized, (await _f.CreateClient().GetAsync("/api/v1/maintenance/advice")).StatusCode);
+    }
+
+    [Fact]
+    public async Task 디지털_트윈은_현황판_설비_상태와_트레이_위치를_한_번에_준다()
+    {
+        var op = await _f.ClientAs("op.park");
+        var twin = await op.GetFromJsonAsync<JsonElement>("/api/v1/twin");
+        var board = await op.GetFromJsonAsync<JsonElement>("/api/v1/dashboard");
+        Assert.Equal(board.GetProperty("equipment").GetArrayLength(), twin.GetProperty("equipment").GetArrayLength());
+        Assert.Equal(JsonValueKind.Array, twin.GetProperty("trays").ValueKind);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await _f.CreateClient().GetAsync("/api/v1/twin")).StatusCode);
+    }
+
+    [Fact]
+    public async Task APS_제안은_조회_권한으로_받고_CP_SAT_가_대기_트레이를_배정한다()
+    {
+        var wo = await NewErpWorkOrderAsync("PO-APS1");
+        var sv = await _f.ClientAs("sv.choi");
+        await sv.PostAsync($"/api/v1/work-orders/{wo}/release", null);
+        var op = await _f.ClientAs("op.park");
+        foreach (var t in new[] { "T0701", "T0702" })
+            Assert.Equal(HttpStatusCode.OK, (await op.PostAsJsonAsync("/api/v1/trays",
+                new { trayId = t, workOrderNo = wo, cellIds = Enumerable.Range(1, 4).Select(i => $"CF12612{t[3..]}{i:D6}").ToList() })).StatusCode);
+
+        var r = await sv.GetAsync("/api/v1/aps/proposal");
+        Assert.Equal(HttpStatusCode.OK, r.StatusCode);
+        var body = await r.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Equal(["T0701", "T0702"], body.GetProperty("lines").EnumerateArray().Select(l => l.GetProperty("trayId").GetString()).Order());
+        Assert.StartsWith("CP-SAT", body.GetProperty("note").GetString(), StringComparison.Ordinal);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await _f.CreateClient().GetAsync("/api/v1/aps/proposal")).StatusCode);
+    }
+
+    [Fact]
     public async Task 작업지시부터_화성시작까지_HTTP만으로_흐르고_감사에_개인계정이_남는다()
     {
         var wo = await NewErpWorkOrderAsync();

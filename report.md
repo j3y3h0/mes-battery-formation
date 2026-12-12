@@ -60,14 +60,14 @@
 | AS-05 | 레시피 오설정 발견 / 영향 셀 | 93 h / 7,296 | 0 h / 0 | 0 | 달성(범위 밖 오설정만 모델링) |
 | AS-06 | IR 드리프트 발견 | 14.7 h | 2.0 h (1.0~2.7) | ≤ 1 h | **미달** |
 | AS-06 | 품질 오경보(30일) | 1 | 20 (20~95) | — | SPC 의 비용 |
-| AS-04 | 시스템 역추적 가능 / 소요 | 0 % / 180 분 | 100 % / 5 분 | 수 초(조회) | 조회 0.63 ms 실측 + 확인 5분 가정 |
+| AS-04 | 시스템 역추적 가능 / 소요 | 0 % / 180 분 | 100 % / 5 분 | 수 초(조회) | 조회 0.8 ms 실측 + 확인 5분 가정 |
 | AS-07 | 재고 차이(일 평균) | 3.53 | 0.03 | 0 | 근접 |
 | AS-03 | 알람 10분 피크 / 홍수 비율 | 21 / 1.1 % | 3 / 0 % | ≤ 10 / ≤ 5 % | 달성(AS-IS 홍수 비율이 기준값 35 %보다 낮게 모델링됨) |
 
 AS-IS 의 기록률·미분류는 AS_IS.md 기준값(55 %/45 %)에 맞춰 보정한 **입력**이다. 금액 효과는 [docs/business/ROI.md](docs/business/ROI.md)(가정 기반, 민감도 포함).
 
 시뮬레이션 밖에서 해결을 보인 것:
-- **AS-09**(테스트 불가): 테스트 약 530개(.NET), Domain·Application 라인 커버리지 90.5 %·97.4 %, 레거시 SP 특성화.
+- **AS-09**(테스트 불가): 테스트 557개(.NET), Domain·Application 라인 커버리지 90.3 %·97.4 %, 레거시 SP 특성화.
 - **AS-08**(단말 배포): 최소 버전 강제·단계 배포·회수(테스트), windows CI 에서 단말 빌드·화면 캡처 산출물.
 - **AS-11**(권한·감사): 역할-권한 표 단일 원천, 기준정보 변경 감사(누가/언제/전·후).
 - **AS-12**(장애 대응): 런북 5개 상황, 구성요소 헬스, 수집기 운영 명령. MTTR 은 **미측정**.
@@ -75,33 +75,39 @@ AS-IS 의 기록률·미분류는 AS_IS.md 기준값(55 %/45 %)에 맞춰 보정
 
 ## 3. 테스트·커버리지·성능
 
-### 테스트(41단계 실행, 전부 통과, 빌드 경고 0)
+### 테스트(41단계 뒤 다듬기·A-1~A-4·B-1~B-5 반영해 2026-12-12 재실행, 전부 통과, 빌드 경고 0)
 | 프로젝트 | 테스트 |
 |---|---:|
-| Mes.Domain.Tests | 239 |
-| Mes.Application.Tests | 68 |
-| Mes.Terminal.Tests | 65 |
-| Mes.Collector.Tests | 34 |
-| Mes.Simulator.Tests | 30 |
-| Mes.BusinessCase.Tests | 22 |
+| Mes.Domain.Tests | 261 |
+| Mes.Application.Tests | 76 |
+| Mes.Terminal.Tests | 68 |
+| Mes.Collector.Tests | 39 |
+| Mes.Simulator.Tests | 33 |
+| Mes.BusinessCase.Tests | 26 |
 | Mes.Erp.Tests | 21 |
-| Mes.Architecture.Tests | 19 |
+| Mes.Architecture.Tests | 29 |
 | Mes.Infrastructure.Tests(MSSQL 11 포함) | 17 |
-| Mes.Api.Tests | 16 |
-| **.NET 합계** | **531** |
-| 웹 Vitest / Playwright E2E | 20 / 13 |
+| Mes.Api.Tests(MCP 6 포함) | 29 |
+| Mes.Aps.Tests | 4 |
+| **.NET 합계** | **603** |
+| 웹 Vitest / Playwright E2E | 33 / 17 |
 
-### 커버리지(coverlet, 테스트 프로젝트 간 라인 합집합, Release, MSSQL 포함, EF 마이그레이션 제외)
+### 커버리지(coverlet, 테스트 프로젝트 간 라인 합집합, Release, MSSQL 포함, EF 마이그레이션 제외, 2026-12-12 재측정)
 | 어셈블리 | 라인 | 분기 |
 |---|---:|---:|
-| **Mes.Domain** | **90.5 %** | 81.8 % |
-| **Mes.Application** | **97.4 %** | 84.3 % |
-| Mes.Infrastructure | 98.0 % | 90.7 % |
-| Mes.Api | 88.4 % | 66.1 % |
-| Mes.Collector | 81.8 % | 74.4 % |
-| Mes.Terminal.Presentation | 93.7 % | 86.4 % |
+| **Mes.Domain** | **91.2 %** | 83.2 % |
+| **Mes.Application** | **97.6 %** | 85.3 % |
+| Mes.Infrastructure | 98.2 % | 90.7 % |
+| Mes.Api | 89.7 % | 69.7 % |
+| Mes.Aps | 92.7 % | 79.1 % |
+| Mes.Mcp | 79.2 % | 60.6 % |
+| Mes.Collector | 79.7 % | 72.5 % |
+| Mes.Equipment.Simulator | 87.8 % | 74.1 % |
+| Mes.Terminal.Presentation | 93.7 % | 86.6 % |
 
 기준(Domain·Application ≥ 80 %)은 CI 에서 `scripts/coverage.py` 가 검사한다.
+Mes.Mcp 의 빠진 줄은 대부분 stdio 진입점(`Program.cs`)이다 — 테스트는 같은 서버를 메모리 파이프로 띄워 확인하고, 실행 파일은 실제 stdio 로 한 번 띄워 확인했다(progress 판단 기록 [B-3]).
+Mes.Collector 가 81.8 % → 79.7 % 로 내려간 것은 B-4 에서 실행 파일 진입점(`Program.cs`)에 하트비트 루프를 넣었기 때문이다 — 하트비트 내용은 `CollectorHeartbeat.Build` 로 빼서 테스트했다.
 
 ### CI(GitHub Actions)
 - 커밋 4c66fc0 에서 4개 잡 모두 통과: 백엔드(build·test·커버리지 기준), MSSQL(Category=MsSql 11개, 건너뜀 0), 웹(lint·typecheck·vitest·build·Playwright 13), windows(WinForms 빌드·단말 테스트·화면 캡처 2장).
@@ -113,9 +119,10 @@ AS-IS 의 기록률·미분류는 AS_IS.md 기준값(55 %/45 %)에 맞춰 보정
 |---|---|---|
 | 측정 원본 적재(MSSQL) | EF 11,445 pts/s → SqlBulkCopy 89,581 pts/s | [perf/MEASUREMENT_INGEST.md](docs/perf/MEASUREMENT_INGEST.md) |
 | 1일 장애 후 따라잡기(약 692만 포인트) | 약 10분 → 77초 | 같은 문서 |
-| 셀 역추적(이력 345만 행) | 213 ms → 0.63 ms(논리 읽기 107,178 → 46 페이지) | [perf/TRACE_QUERY.md](docs/perf/TRACE_QUERY.md) |
-| 정방향 리콜 / 30일 등급 분포 | 102 → 6.8 ms / 187 → 33.2 ms | 같은 문서 |
+| 셀 역추적(이력 346만 행 규모) | 213 ms → 0.8 ms(인덱스, 논리 읽기 107,178 → 150 페이지) | [perf/TRACE_QUERY.md](docs/perf/TRACE_QUERY.md) |
+| 정방향 리콜(원본 이력 + 인덱스) / 30일 등급 분포(요약 테이블) | 102 → 28.0 ms / 187 → 33.2 ms | 같은 문서. 리콜은 리워크 경로를 잃지 않으려 요약 테이블(6.8 ms)을 쓰지 않음 |
 | 레거시 등급 SP | 822셀/s(속도는 전환 이유 아님) | [MIGRATION.md](docs/MIGRATION.md) |
+| 디지털 트윈 렌더(설비 8대 + 트레이 48개, GPU 없는 소프트웨어 WebGL) | 1440×900×2배: 9.6 → 53.9 fps(적응형 해상도), 1280×720: 58.3 fps | [TWIN.md](docs/TWIN.md) §4 |
 | 콜드 캐시, 요약 테이블 쓰기 비용, 지표 조회 비용, API 부하 | **미측정** | 후속 과제 |
 
 ## 4. 못 한 일과 이유
@@ -126,7 +133,7 @@ AS-IS 의 기록률·미분류는 AS_IS.md 기준값(55 %/45 %)에 맞춰 보정
 | WinForms 실기 확인(터치·스캐너·배치) | 리눅스 환경 | windows CI 캡처만 |
 | 운영 인증(OIDC) | 사내 IdP 없음, 시크릿 금지 | 데모 로그인 + 설정 자리 |
 | 가상 ERP 인증 | 시크릿 없이 실행 조건 | 제안만 |
-| LLM 연동 | 외부 AI API 금지 | 자리·안전장치 설계([AI.md](docs/AI.md)) |
+| LLM 연동 | 외부 AI API 금지 | 자리·안전장치 설계([AI.md](docs/AI.md)), 조회 도구는 MCP 서버로 구현(B-3, [MCP.md](docs/MCP.md)) — 모델 정답률은 미측정 |
 | 업데이트 런처·MSIX·코드 서명 | 인증서·공장 PC 권한 없음 | 설계만([TERMINAL_DEPLOYMENT.md](docs/TERMINAL_DEPLOYMENT.md)) |
 | compose 의 web 서비스 실행 확인 | Docker Hub 429(node 이미지) | 미확인 |
 | 디스패처 다중 인스턴스 | 가상 공장 규모에 불필요 | 1 인스턴스 전제 문서화 |
@@ -135,22 +142,28 @@ AS-IS 의 기록률·미분류는 AS_IS.md 기준값(55 %/45 %)에 맞춰 보정
 
 ## 5. 범위 밖 제안(구현하지 않음)
 1. 사유 요청 에스컬레이션(30분 초과 시 반장 호출) — 미분류 10.5 % → 목표 5 %.
-2. SPC 규칙 선택·subgroup 조정 실험 — 오경보와 발견 시간의 교환 곡선.
+2. ~~SPC 규칙 선택·subgroup 조정 실험~~ → TODO B-1 에서 실험(`spc-arl`, [QUALITY_SPC §5](docs/QUALITY_SPC.md#5-규칙-선택부분군-크기-실험-spc-arl)). 남은 제안: 부분군 크기 5 → 8(측정 추가 비용 없음, 0.5σ 이동 발견 7.9 → 5.6 부분군, 시뮬레이션) — 같은 트레이 셀끼리의 상관(합리적 부분군)을 실제 데이터로 확인한 뒤 관리한계 재확정과 함께. 산포 증가 ARL(범위 규칙의 실제 이득)은 미측정.
 3. OPC UA 구독·A&C 이벤트 기반 수집(현재는 Modbus 동등 비교를 위해 폴링).
-4. 수집기 하트비트·버퍼 지표를 MES 지표로 노출.
+4. ~~수집기 하트비트·버퍼 지표를 MES 지표로 노출~~ → TODO B-4 에서 구현(`GET /api/v1/ops/collectors`, 헬스 `collector`, Prometheus `mes_collectors_stale` 등 — [PREDICTIVE §6](docs/PREDICTIVE.md#6-수집기-하트비트버퍼-지표report-5-4)). 남은 제안: 하트비트 끊김·버퍼 나이 경보 규칙(Alertmanager 등)은 운영 환경에서.
 5. 디스패처 행 점유(UPDLOCK/READPAST)로 다중 인스턴스.
 6. 요약 테이블 쓰기 비용·지표 조회 비용·API 부하 측정.
 7. 단말 실시간 푸시(SignalR), 세로 태블릿 화면 캡처.
 8. 카탈로그 밖 버전 설치 집계. (수집기 requeue 잠금 파일은 41단계 뒤 다듬기에서 구현 — progress.md 판단 기록 [다듬기-장애])
 9. API dll 직접 실행 시 ContentRoot 설정, 데모에 가상 ERP 연동 포함 확인.
 10. 인사이트 웹 카드, 원인 후보 다변량 분석(표본이 충분해지면).
+11. APS(TODO B-2, [APS](docs/APS.md)) 후속: 설비-레시피 호환표를 기준정보로 추가(없으면 화면 제안에서 솔버 이득이 나오지 않음), 웹 제안 화면(반장 승인 → 트랙인), 시드 여러 개·결정적 시간 한도별 해 품질 곡선, 실제 도착 패턴(트레이 이력 `LoadedAt`)으로 로트 도착 여부 확인 — 균등 도착이면 규칙(장기 대기 예약)으로 충분.
+12. MCP(TODO B-3, [MCP](docs/MCP.md)) 후속: 클라이언트 쪽 최종 답에도 같은 근거 검사(`InsightGuard`) 적용, 사내 IdP 에서 읽기 전용 scope 발급·갱신, 예시 질의 10개를 평가 세트로 실제 모델 정답률 측정(외부 API 허용 시), 셀 추적에 등급 판정 사유 추가.
+13. 예지보전(TODO B-4, [PREDICTIVE](docs/PREDICTIVE.md)) 후속: 충방전기 채널 접촉 저항을 수집 태그에 추가(지금 MES 경로는 온도·순간정지 두 신호뿐, 시뮬레이션의 저항 전조 139/426 을 못 봄), 저항까지 모이면 MEWMA 병행(세 신호가 함께 작게 오르는 전조 53/76 vs EWMA 43/76, 시뮬레이션), 실제 설비의 정상 구간 오권고율로 한계 L 3.45 재보정, 보전 담당 권고 목록 화면.
+14. 디지털 트윈(TODO B-5, [TWIN](docs/TWIN.md)) 후속: 트레이 수백 개 규모가 되면 트레이 이동 전용 SignalR 이벤트(지금은 기존 이벤트 수신 시 재조회), 실제 GPU 가 있는 공장 PC·태블릿에서 fps·장시간 메모리 측정, 기준정보에 설비 도면 좌표 추가, 에이징 랙 칸(단·열) 위치 관리.
 
 ## 6. 사용자가 할 일
+- [ ] **공개 데모 배포(선택)**: [docs/DEMO.md](docs/DEMO.md#공개-데모읽기-전용와-배포-준비물) 표대로 호스팅을 고르고 `READ_ONLY=true`, `WEB_ORIGIN`, `PUBLIC_API_URL`을 넣어 `docker compose up -d --build` → 하루 한 번 `--force-recreate mes` 예약 → README 에 주소 추가. 계정·결제가 필요해 에이전트가 하지 않음.
+- [ ] **시연 영상(3분) 녹화·업로드**: [docs/career/DEMO_SCRIPT.md](docs/career/DEMO_SCRIPT.md) 대본대로 `scripts/demo.sh --seed 34` 화면을 녹화 → 본인 계정에 업로드 → README 에 링크(업로드는 계정이 필요해 에이전트가 하지 않음).
 - [ ] **DevExpress 키**: 확보 시 [DEVEXPRESS_PLAN.md](docs/DEVEXPRESS_PLAN.md) 순서로 전환(키는 CI 시크릿으로만, 커밋 금지).
 - [ ] **DevExpress 런타임 라이선스 계약** 확인(배포 단말 수 기준).
 - [ ] **윈도우 실행 확인**: `Mes.WinForms.exe --demo`(서버 없이), `--api http://localhost:5000 --equipment CHG-03`(데모 API 와 함께). 터치·스캐너·글자 잘림.
 - [ ] **CI 결과 확인**: GitHub Actions 의 CI 워크플로(백엔드·MSSQL·웹·windows), windows 잡 산출물 `winforms-capture` 의 PNG 2장.
-- [ ] **블로그 게시 여부**: [docs/blog](docs/blog/README.md) 초안 8편 — 게시하지 않았다.
+- [ ] **블로그 게시 여부**: [docs/blog](docs/blog/README.md) 초안 9편 — 게시하지 않았다. 게시 순서·주기 제안과 글마다 게시 전 체크리스트는 블로그 README 에 있다.
 - [ ] **OPC UA 스택 GPL-2.0 배포 검토**: `Mes.Equipment.OpcUa` 를 배포물에 넣을 때(OPC Foundation 회원 여부·RCL).
 - [ ] `docker compose up --build` 의 web 서비스 확인(여기서는 Docker Hub 제한으로 미확인).
 - [ ] [docs/career/TRANSITION_STORY.md](docs/career/TRANSITION_STORY.md) 의 `[ ]` 빈칸을 본인 경력으로 채우기.

@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { kst, minutesLabel, pct, timeSpanMinutes } from "@/lib/format";
+import { kst, minutesLabel, pct, timeSpanMinutes, measure } from "@/lib/format";
 import { stateMeta, workOrderLabel } from "@/lib/equipment";
 import { MENU, can, visibleMenu } from "@/lib/menu";
-import { niceTicks, paretoRows, scale, spcDomain } from "@/lib/chart";
+import { capabilityTone, histDomain, niceTicks, paretoRows, scale, spcDomain } from "@/lib/chart";
 import { applyRealtime } from "@/lib/realtime";
 import type { Dashboard } from "@/lib/types";
 
@@ -94,5 +94,31 @@ describe("실시간 반영", () => {
     d = applyRealtime(d, { type: "downtimeReasonRequested", equipmentId: "CHG-02", downtimeId: "1", dueAt: "" });
     d = applyRealtime(d, { type: "productionUpdated", equipmentId: "CHG-01", total: 1, good: 1 });
     expect([d.openAlarms, d.downtimeNeedingReason, d.equipment[1].activeAlarms, d.equipment[0].cycleCount]).toEqual([1, 1, 1, 4]);
+  });
+});
+
+describe("measure(A-2 데모 녹화에서 발견: 역추적 측정값이 부동소수 그대로 55.700999958278146Ah 로 표시)", () => {
+  it("자릿수를 고정하고 값이 없으면 '-'", () => {
+    expect(measure(55.700999958278146, 2)).toBe("55.70");
+    expect(measure(3.6983440167817956, 4)).toBe("3.6983");
+    expect(measure(null, 2)).toBe("-");
+    expect(measure(undefined, 3)).toBe("-");
+    expect(measure(Number.NaN, 3)).toBe("-");
+  });
+});
+
+describe("공정능력", () => {
+  it("Cpk 경계값은 높은 쪽 색에 포함된다", () => {
+    expect(capabilityTone(1.33)).toBe("good");
+    expect(capabilityTone(1.329)).toBe("warning");
+    expect(capabilityTone(1.0)).toBe("warning");
+    expect(capabilityTone(0.99)).toBe("critical");
+    expect(capabilityTone(null)).toBeUndefined();
+  });
+  it("히스토그램 축은 구간과 규격선을 모두 담는다", () => {
+    const [lo, hi] = histDomain([{ lower: 0.85, upper: 0.9 }, { lower: 0.9, upper: 0.95 }], [null, 1.5]);
+    expect(lo).toBeLessThan(0.85);
+    expect(hi).toBeGreaterThan(1.5);
+    expect(histDomain([], [])).toEqual([0, 1]);
   });
 });

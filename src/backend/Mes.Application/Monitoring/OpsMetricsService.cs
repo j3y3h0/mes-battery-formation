@@ -21,7 +21,8 @@ public sealed record OpsMetricsDto(
     LatencyStats CollectionLatency, int EventsInWindow, double EventsPerMinute, int StaleEquipment, int OfflineEquipment,
     int OutboxPending, int OutboxFailed, int OutboxDeadLetter, double? OutboxOldestUnsentSeconds,
     int ActiveCriticalAlarms, int DowntimeAwaitingReason, int DowntimeOverdue,
-    int ActiveTerminals, double? TerminalOutdatedRatio, int TerminalRequiredUpdate);
+    int ActiveTerminals, double? TerminalOutdatedRatio, int TerminalRequiredUpdate,
+    int Collectors = 0, int CollectorsStale = 0, int CollectorBufferPending = 0, int CollectorDeadLetters = 0, double? CollectorOldestPendingSeconds = null);
 
 public sealed class OpsMetricsService
 {
@@ -52,12 +53,15 @@ public sealed class OpsMetricsService
             (a.State == AlarmState.Active || a.State == AlarmState.Acknowledged), ct);
         var pending = (await _db.DowntimeEvents.AsNoTracking().Where(d => d.ReasonCode == null && !d.IsMicroStop).ToListAsync(ct));
         var fleet = await new TerminalService(_db, _clock, _user).FleetStatsAsync(ct);
+        var collectors = await new CollectorHeartbeatService(_db, _clock).ListAsync(ct);
 
         return new OpsMetricsDto(now, (int)w.TotalMinutes, latency, events.Count, Math.Round(events.Count / w.TotalMinutes, 2),
             board.Equipment.Count(e => e.CommunicationStale), board.Equipment.Count(e => e.State == nameof(EquipmentState.Offline)),
             outbox.Pending, outbox.Failed, outbox.DeadLetter, outbox.OldestUnsentAge?.TotalSeconds is { } s ? Math.Round(s, 1) : null,
             critical, pending.Count, pending.Count(d => d.IsOverdue(now)),
-            fleet.Active, fleet.OutdatedRatio, fleet.RequiredUpdate);
+            fleet.Active, fleet.OutdatedRatio, fleet.RequiredUpdate,
+            collectors.Count, collectors.Count(c => c.Stale), collectors.Sum(c => c.BufferPending), collectors.Sum(c => c.BufferDeadLetters),
+            collectors.Select(c => c.OldestPendingSeconds).Max());
     }
 }
 
@@ -93,7 +97,8 @@ public sealed record OpsThresholds(
     double CollectionP95DegradedSeconds = 30, double CollectionP95UnhealthySeconds = 300,
     int StaleEquipmentDegraded = 1,
     int DeadLetterDegraded = 1, double OldestUnsentDegradedSeconds = 1800, double OldestUnsentUnhealthySeconds = 4 * 3600,
-    int DowntimeOverdueDegraded = 1, int TerminalRequiredDegraded = 1)
+    int DowntimeOverdueDegraded = 1, int TerminalRequiredDegraded = 1,
+    int CollectorDeadLetterDegraded = 1, double CollectorOldestPendingDegradedSeconds = 300)
 {
     public static OpsThresholds Default { get; } = new();
 }
@@ -128,6 +133,13 @@ public static class OpsHealth
         f.Add(m.DowntimeOverdue >= t.DowntimeOverdueDegraded
             ? new("downtime-reason", OpsStatus.Degraded, $"사유 입력 기한 지남 {m.DowntimeOverdue}건")
             : new("downtime-reason", OpsStatus.Healthy, $"사유 입력 대기 {m.DowntimeAwaitingReason}건"));
+        // 수집기 자신(report §5-4): 하트비트 끊김 = 설비 통신과 별개로 수집기 프로세스·네트워크 문제. 버퍼가 쌓이면 MES 반영이 늦어진다
+        f.Add(m.Collectors == 0 ? new("collector", OpsStatus.Healthy, "하트비트 보내는 수집기 없음(미배포 또는 구버전)")
+            : m.CollectorsStale > 0 ? new("collector", OpsStatus.Degraded, $"하트비트 끊긴 수집기 {m.CollectorsStale}대")
+            : m.CollectorDeadLetters >= t.CollectorDeadLetterDegraded ? new("collector", OpsStatus.Degraded, $"수집기 실패 큐 {m.CollectorDeadLetters}건(--status 로 사유 확인)")
+            : (m.CollectorOldestPendingSeconds ?? 0) >= t.CollectorOldestPendingDegradedSeconds
+                ? new("collector", OpsStatus.Degraded, $"수집기 버퍼 대기 {m.CollectorBufferPending}건, 가장 오래된 {m.CollectorOldestPendingSeconds:0}s")
+            : new("collector", OpsStatus.Healthy, $"수집기 {m.Collectors}대, 버퍼 대기 {m.CollectorBufferPending}건"));
         f.Add(m.TerminalRequiredUpdate >= t.TerminalRequiredDegraded
             ? new("terminals", OpsStatus.Degraded, $"필수 업데이트 대상 단말 {m.TerminalRequiredUpdate}대")
             : new("terminals", OpsStatus.Healthy, m.TerminalOutdatedRatio is { } r ? $"구버전 단말 비율 {r:P1}" : "활성 단말 없음"));

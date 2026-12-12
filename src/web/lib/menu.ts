@@ -3,6 +3,7 @@ export type MenuItem = { href: string; label: string; permission: string };
 
 export const MENU: MenuItem[] = [
   { href: "/", label: "현황판", permission: "ViewDashboard" },
+  { href: "/twin", label: "디지털 트윈", permission: "ViewDashboard" },
   { href: "/equipment", label: "설비", permission: "ViewDashboard" },
   { href: "/work-orders", label: "작업지시", permission: "ViewDashboard" },
   { href: "/trace", label: "역추적", permission: "ViewDashboard" },

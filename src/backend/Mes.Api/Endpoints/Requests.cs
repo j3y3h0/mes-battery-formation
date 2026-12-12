@@ -2,7 +2,8 @@ using Mes.Application.MasterData;
 
 namespace Mes.Api.Endpoints;
 
-public sealed record LoginRequest(string UserId, string? Password = null);
+/// <param name="ReadOnly">true 면 읽기 전용 토큰(scope=mes.read, GET 만) — MCP 서버 등 자동화 도구용(TODO B-3).</param>
+public sealed record LoginRequest(string UserId, string? Password = null, bool ReadOnly = false);
 public sealed record TokenResponse(string AccessToken, DateTimeOffset ExpiresAt, string UserId, IReadOnlyList<string> Roles, IReadOnlyList<string> Permissions);
 public sealed record MeResponse(string UserId, IReadOnlyList<string> Roles, IReadOnlyList<string> Permissions);
 public sealed record DemoUserDto(string UserId, string Name, IReadOnlyList<string> Roles);

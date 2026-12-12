@@ -62,4 +62,12 @@ public static class EquipmentRoutes
     public const string Events = "api/v1/equipment/events";
     public const string StartPermit = "api/v1/equipment/start-permit";
     public const string Measurements = "api/v1/equipment/measurements";
+    public const string Heartbeat = "api/v1/equipment/collector-heartbeat";
 }
+
+/// <summary>
+/// 수집기 하트비트(report §5-4, TODO B-4). 수집기 자신의 상태 — 설비 통신 상태(이벤트)와 별개로, 버퍼가 쌓이는지·실패 큐가 있는지를 MES 가 본다.
+/// </summary>
+/// <param name="OldestPendingSeconds">가장 오래된 미전송 이벤트의 나이(초). 버퍼가 비면 null.</param>
+public sealed record CollectorHeartbeatDto(string CollectorId, DateTimeOffset SentAt, int BufferPending, int BufferDeadLetters,
+    double? OldestPendingSeconds, int EquipmentTotal, int EquipmentOffline, string? Version);

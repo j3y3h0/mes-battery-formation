@@ -1,8 +1,8 @@
 "use client";
 import { useState, type ReactNode } from "react";
-import { niceTicks, scale, spcDomain } from "@/lib/chart";
+import { histDomain, niceTicks, scale, spcDomain } from "@/lib/chart";
 import { kst, minutesLabel, pct } from "@/lib/format";
-import type { Oee, SpcChart } from "@/lib/types";
+import type { Capability, Oee, SpcChart } from "@/lib/types";
 
 type Tip = { x: number; y: number; content: ReactNode } | null;
 
@@ -121,6 +121,56 @@ export function ParetoBars({ rows }: { rows: { key: string; name: string; minute
             </g>
           );
         })}
+      </svg>
+      <Tooltip tip={tip} />
+    </div>
+  );
+}
+
+/**
+ * 공정능력 히스토그램(B-1): 단일 계열 막대(막대 사이 2px 간격, 위쪽만 4px 둥글게) + 규격선(LSL/USL, 진한 실선)과 평균선.
+ * 막대마다 호버 = 구간과 개수. 숫자 표는 아래 지수 표가 대신한다.
+ */
+export function CapabilityHistogram({ cap }: { cap: Capability }) {
+  const [tip, setTip] = useState<Tip>(null);
+  const W = 1100, H = 240, left = 52, right = 84, top = 26, bottom = 28; // 관리도와 같은 폭(전체 폭 패널에서 글자 크기를 맞춤)
+  const [d0, d1] = histDomain(cap.bins, [cap.lsl, cap.usl]);
+  const x = scale(d0, d1, left, W - right);
+  const maxCount = Math.max(...cap.bins.map((b) => b.count), 1);
+  const y = scale(0, maxCount, H - bottom, top);
+  const xt = niceTicks(d0, d1, 5);
+  const step = xt.length > 1 ? xt[1] - xt[0] : d1 - d0;
+  const digits = Math.max(0, Math.min(4, -Math.floor(Math.log10(Math.max(step, 1e-9))))); // 눈금 간격 자릿수만큼
+  const spec = (v: number | null, name: string) => v === null ? null : (
+    <g>
+      <line className="target" x1={x(v)} x2={x(v)} y1={top - 6} y2={H - bottom} />
+      <text x={x(v)} y={top - 10} textAnchor="middle" className="label-strong">{name} {v}</text>
+    </g>
+  );
+  return (
+    <div className="chart-wrap" onMouseLeave={() => setTip(null)}>
+      <svg className="chart" viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`${cap.code} 측정값 히스토그램과 규격선`}>
+        <g className="grid">{niceTicks(0, maxCount, 3).map((t) => <line key={t} x1={left} x2={W - right} y1={y(t)} y2={y(t)} />)}</g>
+        {niceTicks(0, maxCount, 3).map((t) => <text key={t} x={left - 6} y={y(t) + 4} textAnchor="end">{t}</text>)}
+        {xt.map((t) => <text key={t} x={x(t)} y={H - 8} textAnchor="middle">{t.toFixed(digits)}</text>)}
+        {cap.bins.map((b, i) => {
+          const x0 = x(b.lower) + 1, w = Math.max(x(b.upper) - x(b.lower) - 2, 1), top0 = y(b.count), h = H - bottom - top0;
+          const r = Math.min(4, w / 2, h);
+          return (
+            <g key={i}>
+              {b.count > 0 && <path className="bar" d={`M${x0},${H - bottom} v${-(h - r)} a${r},${r} 0 0 1 ${r},${-r} h${w - 2 * r} a${r},${r} 0 0 1 ${r},${r} v${h - r} z`} />}
+              <rect className="hit" x={x0} y={top} width={w} height={H - bottom - top} onMouseMove={(e) => {
+                const bb = (e.currentTarget.ownerSVGElement as SVGSVGElement).getBoundingClientRect();
+                setTip({ x: ((x0 + w / 2) / W) * bb.width, y: (top0 / H) * bb.height, content: (
+                  <span>{b.lower.toFixed(digits + 2)} ~ {b.upper.toFixed(digits + 2)} · <strong>{b.count}개</strong></span>) });
+              }} />
+            </g>
+          );
+        })}
+        <line className="baseline" x1={left} x2={W - right} y1={H - bottom} y2={H - bottom} />
+        {cap.mean !== null && <line className="center" x1={x(cap.mean)} x2={x(cap.mean)} y1={top} y2={H - bottom} />}
+        {spec(cap.lsl, "LSL")}
+        {spec(cap.usl, "USL")}
       </svg>
       <Tooltip tip={tip} />
     </div>

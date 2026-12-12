@@ -31,6 +31,7 @@ public static class ShopfloorEndpoints
         var v = app.MapGroup("/api/v1");
 
         v.MapGet("/dashboard", (DashboardService s, CancellationToken ct) => s.GetAsync(ct)).RequirePermission(Permission.ViewDashboard).WithTags("현황판");
+        v.MapGet("/twin", (TwinService s, CancellationToken ct) => s.GetAsync(ct)).RequirePermission(Permission.ViewDashboard).WithTags("현황판"); // B-5 디지털 트윈
 
         // ---- 작업지시 ----
         var wo = v.MapGroup("/work-orders").WithTags("작업지시").RequirePermission(Permission.ViewDashboard);
@@ -133,9 +134,19 @@ public static class ShopfloorEndpoints
         oee.MapGet("/window", (OeeService s, DateTimeOffset from, DateTimeOffset to, CancellationToken ct) =>
             s.ForWindowAsync($"{from:O}~{to:O}", new Interval(from, to), ct));
 
+        // APS 제안(B-2): 조회 전용 — 계획을 돌려줄 뿐 상태를 바꾸지 않는다(적용은 단말 트랙인)
+        v.MapGet("/aps/proposal", (Mes.Application.Planning.ApsService s, CancellationToken ct) => s.ProposeAsync(ct))
+            .WithTags("APS").RequirePermission(Permission.ViewDashboard);
+
+        // 예지보전 정비 권고(B-4): 조회 전용, 알람이 아님(알람 표·등급·중복 억제와 별개, 저장 안 함)
+        v.MapGet("/maintenance/advice", (Mes.Application.Maintenance.PredictiveMaintenanceService s, DateTimeOffset? from, DateTimeOffset? to, CancellationToken ct) =>
+            s.AdviseAsync(from, to, ct)).WithTags("예지보전").RequirePermission(Permission.ViewDashboard);
+
         var spc = v.MapGroup("/spc").WithTags("SPC").RequirePermission(Permission.ViewDashboard);
         spc.MapGet("/characteristics", (SpcService s, CancellationToken ct) => s.GetCharacteristicsAsync(ct));
         spc.MapGet("/charts/{code}", (string code, SpcService s, int? last, CancellationToken ct) => s.GetChartAsync(code, last ?? 100, ct));
+        spc.MapGet("/charts/{code}/capability", (string code, SpcService s, int? last, double? lsl, double? usl, CancellationToken ct) =>
+            s.GetCapabilityAsync(code, last ?? 50, lsl, usl, ct));
         spc.MapPost("/charts/{code}/samples", (string code, SpcSampleRequest r, SpcService s, CancellationToken ct) => s.AddSampleAsync(code, r.Values, r.Source, ct))
             .RequirePermission(Permission.HoldRelease);
         spc.MapPost("/charts/{code}/limits", (string code, SpcService s, CancellationToken ct) => s.EstablishLimitsAsync(code, ct)).RequirePermission(Permission.ManageGradingCriteria);

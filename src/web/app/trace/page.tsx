@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 import { api } from "@/lib/api";
-import { kst } from "@/lib/format";
+import { kst, measure } from "@/lib/format";
 import type { CellTrace } from "@/lib/types";
 import { Empty, ErrorBox, Panel, useAction } from "@/components/ui";
 
@@ -40,7 +40,7 @@ export default function TracePage() {
               <dt>상태</dt><dd>{trace.cell.status}{trace.cell.isOnHold && <strong> · 홀드({trace.cell.holdReason})</strong>}</dd>
               <dt>등급</dt><dd>{trace.cell.grade ?? "-"} {trace.cell.gradingCriteriaVersion && <span className="muted">({trace.cell.gradingCriteriaVersion})</span>}</dd>
               <dt>작업지시</dt><dd>{trace.cell.workOrderNo}</dd>
-              {trace.measurement && <><dt>측정</dt><dd>용량 {trace.measurement.capacityAh ?? "-"}Ah · OCV {trace.measurement.ocv1V ?? "-"}V · IR {trace.measurement.irMilliOhm?.toFixed(3) ?? "-"}mΩ</dd></>}
+              {trace.measurement && <><dt>측정</dt><dd>용량 {measure(trace.measurement.capacityAh, 2)}Ah · OCV {measure(trace.measurement.ocv1V, 4)}V · IR {measure(trace.measurement.irMilliOhm, 3)}mΩ</dd></>}
             </dl>
             <h3>공정 이력</h3>
             <div className="steps">

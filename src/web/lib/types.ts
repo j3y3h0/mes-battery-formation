@@ -9,6 +9,11 @@ export type Dashboard = {
   at: string; equipment: EquipmentBoard[]; wipCells: number; onHoldCells: number; openAlarms: number;
   downtimeNeedingReason: number; overdueDowntimeReasons: number; outboxUnsent: number; outboxDeadLetter: number;
 };
+/** 디지털 트윈(B-5). location: 설비 ID·"BUFFER", null 이면 입고만 되고 배치 전. */
+export type TwinTray = {
+  trayId: string; location: string | null; cells: number; inProcess: number; onHold: number; nextOperation: string | null; workOrderNo: string | null;
+};
+export type Twin = { at: string; equipment: EquipmentBoard[]; trays: TwinTray[] };
 export type WorkOrder = {
   no: string; source: string; erpOrderNo: string | null; parentNo: string | null; itemCode: string; lineCode: string;
   plannedQty: number; goodQty: number; defectQty: number; dueDate: string; status: string; createdAt: string;
@@ -36,6 +41,14 @@ export type SpcPoint = { at: string; mean: number; range: number; signals: strin
 export type SpcChart = {
   code: string; measure: string; equipmentId: string; subgroupSize: number; centerX: number | null; uclX: number | null; lclX: number | null;
   centerR: number | null; uclR: number | null; points: SpcPoint[];
+};
+/** 공정능력(B-1). cp·cpk = 군내 σ(R̄/d2), pp·ppk = 전체 σ. 부분군이 모자라면 지수는 null. */
+export type Capability = {
+  code: string; measure: string; subgroups: number; n: number; lsl: number | null; usl: number | null; specBasis: string;
+  mean: number | null; sigmaWithin: number | null; sigmaOverall: number | null;
+  cp: number | null; cpk: number | null; pp: number | null; ppk: number | null;
+  a2Adjusted: number | null; normalityRejected: boolean; warnings: string[];
+  bins: { lower: number; upper: number; count: number }[];
 };
 export type HoldRecommendation = {
   id: string; characteristicCode: string; source: string | null; rule: string; description: string; firstAt: string; at: string;

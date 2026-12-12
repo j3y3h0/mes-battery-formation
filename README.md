@@ -1,17 +1,45 @@
 # 2차전지 화성(Formation) 공장 MES 현대화
 
-```bash
-scripts/demo.sh            # 가상 PLC → 수집기 → MES API → 웹 (.NET 8 SDK + Node 20+, 옵션: --seed 34 --speed 60 --no-web)
-```
-웹 http://localhost:3000 에 `sv.choi`(반장)·`op.park`(작업자)·`qa.lee`(품질)·`admin.it`(관리자)로 로그인, API http://localhost:5000/swagger.
-Docker 만 있으면 `docker compose up --build`. 자세히: [docs/DEMO.md](docs/DEMO.md)
+가상 2차전지 **화성 공장의 MES**를 처음부터 다시 만들었습니다. 데이터는 **가상 PLC(Modbus TCP / OPC UA) → 수집기 → .NET 8 MES → 웹·현장 단말** 순서로 흐릅니다. 출발점은 레거시(WinForms + 저장 프로시저 + 수기 엑셀)의 **AS-IS 문제 13개**([AS_IS](docs/business/AS_IS.md))입니다.
 
 > **가상 공장 시뮬레이션.** 실제 회사·실제 데이터가 아니고 모든 수치는 측정값·가정값·시뮬레이션 값 중 무엇인지 출처를 표시한다.
 
 [![CI](https://github.com/j3y3h0/mes-battery-formation/actions/workflows/ci.yml/badge.svg)](https://github.com/j3y3h0/mes-battery-formation/actions/workflows/ci.yml)
-CI([.github/workflows/ci.yml](.github/workflows/ci.yml), 시크릿 없음): 백엔드 build/test + 커버리지 기준(Domain·Application 80 %) · MSSQL 통합 테스트(실행마다 임시 비밀번호) · 웹 lint/typecheck/test/build/Playwright · windows 에서 WinForms 빌드 + 단말 화면 캡처 산출물.
 
-(초안 — 단계별로 채워 나간다. 진행 상황은 [progress.md](progress.md))
+## 핵심 숫자
+- 셀 역추적 **213 ms → 0.8 ms**(실측, 90일 346만 행 규모의 합성 이력, 인덱스 하나) — [perf/TRACE_QUERY](docs/perf/TRACE_QUERY.md)
+- 측정값 적재(MSSQL) EF **11,445 pts/s → SqlBulkCopy 89,581 pts/s**(실측) — [perf/MEASUREMENT_INGEST](docs/perf/MEASUREMENT_INGEST.md)
+- 통신·MES 장애 중에도 설비 데이터 유실 **0**(장애 재현 테스트: 디스크 버퍼·ACK·멱등 키) — [ARCHITECTURE](docs/ARCHITECTURE.md) · [RUNBOOK](docs/ops/RUNBOOK.md)
+- 레거시 등급 판정 Parallel Run **10,016셀**: 불일치 121건을 모두 설명했고, 설명 안 된 불일치 **0**(시뮬레이션) — [MIGRATION](docs/MIGRATION.md)
+- .NET 테스트 **603개** 통과, 커버리지 Domain **91.2 %**·Application **97.6 %**(실측) — [report](report.md)
+
+## 실행
+```bash
+scripts/demo.sh   # 가상 PLC → 수집기 → MES API → 웹
+```
+- 필요한 것: .NET 8 SDK, Node 20+. 옵션: `--seed 34 --speed 60 --no-web`
+- 웹: http://localhost:3000
+  - 로그인 계정: `sv.choi`(반장), `op.park`(작업자), `qa.lee`(품질), `admin.it`(관리자)
+- API: http://localhost:5000/swagger
+- Docker만 있으면 `docker compose up --build`로 실행할 수 있습니다.
+- 자세한 내용: [docs/DEMO.md](docs/DEMO.md)
+
+<img src="docs/screenshots/demo.gif" alt="데모(25초): 로그인 → 현황판 실시간 갱신 → 셀 역추적 → 레시피 승인(4-eyes) → OEE·SPC" width="760">
+
+데모 25초(시뮬레이션 데이터): 로그인 → 현황판 실시간 갱신 → 셀 역추적 → 레시피 승인(4-eyes) → OEE·SPC. 원본은 [webm](docs/screenshots/demo.webm), 재현 방법은 [DEMO](docs/DEMO.md#데모-영상)에 있습니다.
+
+## 30초 안에 볼 것
+| 화면 | 문서 | 코드 |
+|---|---|---|
+| [현황판](docs/screenshots/desktop/02-dashboard.png) | [AS_IS — 문제 13개와 지표](docs/business/AS_IS.md) | [수집기 디스크 버퍼](src/backend/Mes.Collector/Reliability/DiskBufferSink.cs) + [장애 재현 테스트](tests/Mes.Collector.Tests/ReliabilityTests.cs) |
+| [셀 역추적](docs/screenshots/desktop/05-trace.png) | [DECISIONS — ADR 17개](docs/DECISIONS.md) | [레시피 인터록](src/backend/Mes.Domain/Interlock/RecipeInterlock.cs) |
+| [현장 단말(WinForms)](docs/screenshots/terminal/station.png) | [MIGRATION — 레거시 SP 전환](docs/MIGRATION.md) | [ERP 아웃박스 디스패처](src/backend/Mes.Application/Integration/OutboxDispatcher.cs) |
+
+CI([.github/workflows/ci.yml](.github/workflows/ci.yml))는 시크릿 없이 네 가지를 돌립니다.
+- 백엔드: build·test와 커버리지 기준(Domain·Application 80 %)
+- MSSQL 통합 테스트: 실행마다 임시 비밀번호를 만듭니다
+- 웹: lint·typecheck·test·build·Playwright
+- windows: WinForms 빌드와 단말 화면 캡처 산출물
 
 ## 구성
 ```
@@ -30,7 +58,13 @@ CI([.github/workflows/ci.yml](.github/workflows/ci.yml), 시크릿 없음): 백�
 | 화면 | [WEB](docs/WEB.md) · [TERMINAL](docs/TERMINAL.md) · [TERMINAL_DEPLOYMENT](docs/TERMINAL_DEPLOYMENT.md) |
 | 데이터·성능·전환 | [MEASUREMENT_INGEST](docs/perf/MEASUREMENT_INGEST.md) · [TRACE_QUERY](docs/perf/TRACE_QUERY.md) · [PARTITIONING](docs/db/PARTITIONING.md) · [MIGRATION](docs/MIGRATION.md) |
 | 운영 | [OBSERVABILITY](docs/ops/OBSERVABILITY.md) · [RUNBOOK](docs/ops/RUNBOOK.md) · [DEMO](docs/DEMO.md) |
-| 인사이트·AI | [AI](docs/AI.md) |
+| 품질(SPC) | [QUALITY_SPC](docs/QUALITY_SPC.md)(공정능력·정규성·규칙 조합 ARL 실험) |
+| 계획(APS) | [APS](docs/APS.md)(충방전기 배정: 규칙 기준선 3종 vs CP-SAT, 30일 시뮬레이션, 제안 전용) |
+| 디지털 트윈 | [TWIN](docs/TWIN.md)(3D 라인 배치 three.js, 2D·표 대체, 기존 SignalR 이벤트로 갱신, 렌더 fps 실측) |
+| 예지보전 | [PREDICTIVE](docs/PREDICTIVE.md)(고장 전조 주입, 단일 값·EWMA·CUSUM·MEWMA 를 같은 오경보율로 비교, 알람이 아닌 정비 권고, 수집기 하트비트) |
+| 인사이트·AI | [AI](docs/AI.md) · [MCP](docs/MCP.md)(조회 전용 MCP 서버: 도구 6개, 읽기 전용 토큰, 근거 검사) |
+| 경력 자료 | [PROJECT_SUMMARY](docs/career/PROJECT_SUMMARY.md) · [1페이지 요약(PDF)](docs/career/ONE_PAGER.pdf) · [면접 30문항](docs/career/INTERVIEW_QA.md) · [시연 대본](docs/career/DEMO_SCRIPT.md) · [블로그 초안](docs/blog/README.md) |
+| 진행 기록·결과 | [progress](progress.md)(단계별 기록·판단 근거) · [report](report.md)(최종 보고) · [TODO_PROMPT](TODO_PROMPT.md)(다음 작업) |
 
 ## 저장소 구조
 | 경로 | 설명 |

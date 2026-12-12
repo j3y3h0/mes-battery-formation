@@ -3,6 +3,8 @@
 > **개인 프로젝트 / 가상 공장.** 실제 회사·실제 공장·실제 데이터가 아니다. 실무 경력이 아니며, 그렇게 소개하지 않는다.
 > 만든 방식: 사람이 문제·순서·금지 사항·완료 기준을 정하고 AI 코딩 에이전트가 구현했다([AGENT_WORKFLOW.md](../AGENT_WORKFLOW.md)). 아래 '내가 보여 주려는 것'은 그 설계·검증 판단을 설명할 수 있다는 뜻이다.
 
+A4 한 장 버전: [ONE_PAGER.md](ONE_PAGER.md) → [PDF](ONE_PAGER.pdf)(`scripts/one-pager.sh` 로 생성, 미리보기 [PNG](ONE_PAGER.png)).
+
 ## 한 문장
 레거시(WinForms + 저장 프로시저 + 수기 일보)로 운영되는 가상 2차전지 화성 공장의 문제 13개를 숫자로 정의하고, 설비 → 수집 → MES → ERP 전 구간을 .NET 8·Next.js·MSSQL 로 다시 설계해, 테스트·실측·시뮬레이션으로 효과를 검증한 프로젝트.
 
@@ -13,7 +15,7 @@
 | AS-01 실적이 D+1 에야 보임 | 수집기 → API → SignalR 현황판, 수집 지연 지표 | 수집 지연 p50/p95 지표·헬스(32단계 테스트) |
 | AS-02 비가동 기록 55 %, 미분류 45 % | 정지마다 사유 요청(30분 기한), 순간정지 면제 | 시뮬레이션 기록률 57 → 96 %, 미분류 42 → 10.5 %(목표 5 % **미달**) |
 | AS-03 알람 홍수 | 중복·채터링·연쇄 억제(ISA-18.2 지표) | 시뮬레이션 10분 피크 21 → 3 |
-| AS-04·10 역추적 3시간, 대량 조회 느림 | 셀 이력 append-only + 인덱스 + 요약 | 실측: 셀 역추적 213 ms → 0.63 ms(345만 행), 리콜 쿼리 결과 해시 단계 간 동일 |
+| AS-04·10 역추적 3시간, 대량 조회 느림 | 셀 이력 append-only + 인덱스 + 요약 | 실측: 셀 역추적 213 ms → 0.8 ms(346만 행 규모, 인덱스), 리콜 쿼리 결과 해시 단계 간 동일 |
 | AS-05 레시피 오설정 사후 발견 | 시작 허가 인터록(fail-safe), 4-eyes 승인 | 시뮬레이션 영향 7,296셀 → 0(범위 밖 오설정만 모델링) |
 | AS-06 품질 이상 1.5일 뒤 인지 | SPC(X̄-R + Western Electric) → 홀드 권고 | 시뮬레이션 14.7h → 2.0h(목표 1h **미달**), 오경보 20건/30일 함께 보고 |
 | AS-07 ERP 재고 차이 하루 4건 | 트랜잭셔널 아웃박스·품목별 순서·대사 | 시뮬레이션 3.5 → 0.03건/일 |
@@ -25,11 +27,11 @@
 - 백엔드: .NET 8, ASP.NET Core 최소 API, EF Core(MSSQL 운영 / SQLite 테스트), SignalR, Serilog, JWT
 - 설비·수집: 가상 PLC(Modbus TCP 직접 구현, OPC UA 공식 스택 격리), 수집기(디스크 버퍼, 멱등 키, ACK 핸드셰이크)
 - 화면: Next.js 15(웹 관리·분석), WinForms(현장 단말, Presenter 분리)
-- 품질: 아키텍처 테스트(결정적 소스, 의존 방향), 테스트 약 530개(.NET) + 웹 20 + E2E 13, Domain 90.9 %·Application 96.2 % 라인 커버리지(로컬 측정), GitHub Actions(백엔드·MSSQL·웹·windows)
+- 품질: 아키텍처 테스트(결정적 소스, 의존 방향), 테스트 603개(.NET) + 웹 33 + E2E 17, Domain 91.2 %·Application 97.6 % 라인 커버리지(2026-12-12 재측정, [report](../../report.md) §3), GitHub Actions(백엔드·MSSQL·웹·windows)
 
 ## 실측(가상 데이터, 로컬 4코어 컨테이너)
 - 측정 원본 적재: MSSQL EF 11,445 pts/s → SqlBulkCopy 89,581 pts/s, 1일 장애 후 따라잡기 약 10분 → 77초([perf/MEASUREMENT_INGEST.md](../perf/MEASUREMENT_INGEST.md))
-- 역추적·리콜: Q1 213 → 0.63 ms, Q2 102 → 6.8 ms, 논리 읽기 기준([perf/TRACE_QUERY.md](../perf/TRACE_QUERY.md))
+- 역추적·리콜: Q1 213 → 0.8 ms, Q2 102 → 28.0 ms(둘 다 원본 이력 + 인덱스. 요약 테이블이면 0.63·6.8 ms 지만 리워크 경로를 잃어 역추적·리콜에 쓰지 않음), 논리 읽기 기준([perf/TRACE_QUERY.md](../perf/TRACE_QUERY.md))
 - 레거시 SP 822셀/s vs 새 판정 — 속도는 전환 이유가 아니라고 문서화([MIGRATION.md](../MIGRATION.md))
 
 ## 내가 보여 주려는 것

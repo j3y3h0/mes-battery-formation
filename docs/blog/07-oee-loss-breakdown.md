@@ -26,4 +26,6 @@
 - 목표 미달 두 개는 가정을 바꿔 맞추지 않았다.
 - 문서의 표는 코드 출력과 같아야 테스트가 통과한다.
 
-참고: business/RESULTS.md, ADR-017
+---
+출처: [RESULTS](../business/RESULTS.md) · [DECISIONS(ADR-017)](../DECISIONS.md)
+저장소: <https://github.com/j3y3h0/mes-battery-formation> · 관련 커밋: `3e24d04`(35단계: 전/후 시뮬레이션)

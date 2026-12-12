@@ -63,6 +63,7 @@ out/
 coverage/
 playwright-report/
 test-results/
+test-results-demo/
 *.db
 *.db-shm
 *.db-wal

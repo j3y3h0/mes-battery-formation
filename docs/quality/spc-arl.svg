@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 420" width="720" height="420" font-family="system-ui, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif" font-size="12" role="img" aria-label="규칙 조합별 오경보와 1.0σ 이동 ARL 교환 곡선">
+<rect width="720" height="420" fill="#ffffff"/>
+<text x="56" y="22" fill="#191919" font-size="14" font-weight="600">규칙을 더하면: 오경보 ↑ · 1.0σ 이동 발견까지 부분군 수 ↓</text>
+<text x="56" y="40" fill="#666666">시뮬레이션(가상 공정, 정규분포·관리한계 참값). 아래·왼쪽일수록 좋음. 점 = 규칙 조합</text>
+<line x1="56" x2="56" y1="56" y2="368" stroke="#e7e7e7"/><text x="56" y="384" fill="#666666" text-anchor="middle">0</text>
+<line x1="162.4" x2="162.4" y1="56" y2="368" stroke="#e7e7e7"/><text x="162.4" y="384" fill="#666666" text-anchor="middle">4</text>
+<line x1="268.8" x2="268.8" y1="56" y2="368" stroke="#e7e7e7"/><text x="268.8" y="384" fill="#666666" text-anchor="middle">8</text>
+<line x1="375.2" x2="375.2" y1="56" y2="368" stroke="#e7e7e7"/><text x="375.2" y="384" fill="#666666" text-anchor="middle">12</text>
+<line x1="481.6" x2="481.6" y1="56" y2="368" stroke="#e7e7e7"/><text x="481.6" y="384" fill="#666666" text-anchor="middle">16</text>
+<line x1="588" x2="588" y1="56" y2="368" stroke="#e7e7e7"/><text x="588" y="384" fill="#666666" text-anchor="middle">20</text>
+<line x1="56" x2="588" y1="368" y2="368" stroke="#e7e7e7"/><text x="48" y="372" fill="#666666" text-anchor="end">0</text>
+<line x1="56" x2="588" y1="305.6" y2="305.6" stroke="#e7e7e7"/><text x="48" y="309.6" fill="#666666" text-anchor="end">2</text>
+<line x1="56" x2="588" y1="243.2" y2="243.2" stroke="#e7e7e7"/><text x="48" y="247.2" fill="#666666" text-anchor="end">4</text>
+<line x1="56" x2="588" y1="180.8" y2="180.8" stroke="#e7e7e7"/><text x="48" y="184.8" fill="#666666" text-anchor="end">6</text>
+<line x1="56" x2="588" y1="118.4" y2="118.4" stroke="#e7e7e7"/><text x="48" y="122.4" fill="#666666" text-anchor="end">8</text>
+<line x1="56" x2="588" y1="56" y2="56" stroke="#e7e7e7"/><text x="48" y="60" fill="#666666" text-anchor="end">10</text>
+<line x1="56" x2="588" y1="368" y2="368" stroke="#c2c2c2"/>
+<text x="322" y="408" fill="#666666" text-anchor="middle">오경보 (부분군 1,000개당, 이동 없음)</text>
+<text x="14" y="212" fill="#666666" text-anchor="middle" transform="rotate(-90 14 212)">ARL (1.0σ 이동, 부분군 수)</text>
+<path d="M128.8,59.6 L175.2,195.8 L233.3,172.6 L352.2,235.3 L498,236.6" fill="none" stroke="#257de0" stroke-width="2"/>
+<circle cx="128.8" cy="59.6" r="4" fill="#257de0" stroke="#ffffff" stroke-width="2"><title>n=3 규칙1: 오경보 2.7/1,000, ARL 9.9</title></circle>
+<circle cx="175.2" cy="195.8" r="4" fill="#257de0" stroke="#ffffff" stroke-width="2"><title>n=3 규칙1+2: 오경보 4.5/1,000, ARL 5.5</title></circle>
+<circle cx="233.3" cy="172.6" r="4" fill="#257de0" stroke="#ffffff" stroke-width="2"><title>n=3 규칙1+4: 오경보 6.7/1,000, ARL 6.3</title></circle>
+<circle cx="352.2" cy="235.3" r="4" fill="#257de0" stroke="#ffffff" stroke-width="2"><title>n=3 규칙1~4: 오경보 11.1/1,000, ARL 4.3</title></circle>
+<circle cx="498" cy="236.6" r="6" fill="#257de0" stroke="#ffffff" stroke-width="2"><title>n=3 규칙1~4+범위: 오경보 16.6/1,000, ARL 4.2</title></circle>
+<text x="508" y="240.6" fill="#191919">n = 3</text>
+<path d="M131.2,228.2 L174.7,270.1 L226,245.6 L338.2,276.5 L464.8,276.9" fill="none" stroke="#f47230" stroke-width="2"/>
+<circle cx="131.2" cy="228.2" r="4" fill="#f47230" stroke="#ffffff" stroke-width="2"><title>n=5 규칙1: 오경보 2.8/1,000, ARL 4.5</title></circle>
+<circle cx="174.7" cy="270.1" r="4" fill="#f47230" stroke="#ffffff" stroke-width="2"><title>n=5 규칙1+2: 오경보 4.5/1,000, ARL 3.1</title></circle>
+<circle cx="226" cy="245.6" r="4" fill="#f47230" stroke="#ffffff" stroke-width="2"><title>n=5 규칙1+4: 오경보 6.4/1,000, ARL 3.9</title></circle>
+<circle cx="338.2" cy="276.5" r="4" fill="#f47230" stroke="#ffffff" stroke-width="2"><title>n=5 규칙1~4: 오경보 10.6/1,000, ARL 2.9</title></circle>
+<circle cx="464.8" cy="276.9" r="6" fill="#f47230" stroke="#ffffff" stroke-width="2"><title>n=5 규칙1~4+범위: 오경보 15.4/1,000, ARL 2.9</title></circle>
+<text x="474.8" y="280.9" fill="#191919">n = 5</text>
+<path d="M127.8,295.8 L173.7,305.1 L233.4,296.4 L346.3,305.5 L458.1,305.6" fill="none" stroke="#00b894" stroke-width="2"/>
+<circle cx="127.8" cy="295.8" r="4" fill="#00b894" stroke="#ffffff" stroke-width="2"><title>n=8 규칙1: 오경보 2.7/1,000, ARL 2.3</title></circle>
+<circle cx="173.7" cy="305.1" r="4" fill="#00b894" stroke="#ffffff" stroke-width="2"><title>n=8 규칙1+2: 오경보 4.4/1,000, ARL 2.0</title></circle>
+<circle cx="233.4" cy="296.4" r="4" fill="#00b894" stroke="#ffffff" stroke-width="2"><title>n=8 규칙1+4: 오경보 6.7/1,000, ARL 2.3</title></circle>
+<circle cx="346.3" cy="305.5" r="4" fill="#00b894" stroke="#ffffff" stroke-width="2"><title>n=8 규칙1~4: 오경보 10.9/1,000, ARL 2.0</title></circle>
+<circle cx="458.1" cy="305.6" r="6" fill="#00b894" stroke="#ffffff" stroke-width="2"><title>n=8 규칙1~4+범위: 오경보 15.1/1,000, ARL 2.0</title></circle>
+<text x="468.1" y="309.6" fill="#191919">n = 8</text>
+<text x="131.2" y="218.2" fill="#666666" font-size="11" text-anchor="middle">규칙1</text>
+<text x="174.7" y="260.1" fill="#666666" font-size="11" text-anchor="middle">규칙1+2</text>
+<text x="226" y="235.6" fill="#666666" font-size="11" text-anchor="middle">규칙1+4</text>
+<text x="338.2" y="266.5" fill="#666666" font-size="11" text-anchor="middle">규칙1~4</text>
+<text x="464.8" y="266.9" fill="#666666" font-size="11" text-anchor="middle">규칙1~4+범위(현재)</text>
+</svg>

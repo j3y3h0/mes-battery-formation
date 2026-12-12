@@ -46,6 +46,19 @@ public class ReliabilityTests
     }
 
     [Fact]
+    public async Task 하트비트는_버퍼_대기와_가장_오래된_미전송_나이를_담는다()
+    {
+        var buf = new DiskBufferSink(NewDir("heartbeat"), new FakeMes { Down = true }, new BufferOptions());
+        var empty = CollectorHeartbeat.Build("COL-F1", buf, 8, 0, SimHarness.T0);
+        Assert.Equal((0, 0, (double?)null), (empty.BufferPending, empty.BufferDeadLetters, empty.OldestPendingSeconds));
+        for (var i = 1; i <= 3; i++) await buf.SubmitAsync(Evt(i), default); // 발생 T0+1s, +2s, +3s
+        var hb = CollectorHeartbeat.Build("COL-F1", buf, 8, 2, SimHarness.T0.AddSeconds(61));
+        Assert.Equal(3, hb.BufferPending);
+        Assert.Equal(60, hb.OldestPendingSeconds);
+        Assert.Equal((8, 2), (hb.EquipmentTotal, hb.EquipmentOffline));
+    }
+
+    [Fact]
     public async Task 수집기_프로세스가_죽어도_버퍼의_이벤트는_재시작후_전송된다()
     {
         var dir = NewDir("crash");

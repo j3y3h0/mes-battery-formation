@@ -25,8 +25,44 @@ test.describe("화면", () => {
     await expect(page.getByTestId("oee-panel").locator("path.bar").first()).toBeVisible();
     await expect(page.getByTestId("spc-panel").locator("circle.dot").first()).toBeVisible();
     await expect(page.getByTestId("hold-recs")).toBeVisible();
+    await expect(page.getByTestId("cpk")).toContainText(/\d\.\d\d/);
+    await expect(page.getByTestId("capability").locator("path.bar").first()).toBeVisible();
+    await expect(page.getByTestId("capability")).toContainText("GC-P55-v1");
     await expect(page.getByTestId("pareto-panel")).toContainText("프로브");
     await capture(page, info, "03-performance");
+  });
+
+  test("디지털 트윈: 3D 라인 배치·2D 평면도·표 보기", async ({ page }, info) => {
+    await login(page, "sv.choi");
+    await page.goto("/twin");
+    await expect(page.getByTestId("twin-canvas")).toBeVisible(); // 헤드리스 크로미움도 WebGL(소프트웨어)로 그린다
+    await expect(page.getByTestId("twin-fps")).toBeVisible({ timeout: 30_000 }); // 소프트웨어 WebGL 러너는 첫 측정 창까지 수 초
+    await expect(page.getByTestId("live")).toContainText("실시간 연결");
+    await capture(page, info, "12-twin-3d");
+    await page.getByTestId("view-2d").click();
+    await expect(page.getByTestId("twin2d-CHG-03")).toContainText("알람 정지"); // 색만이 아니라 글자로
+    await expect(page.getByTestId("twin2d-GRD-01")).toBeVisible();
+    await capture(page, info, "13-twin-2d");
+    await page.getByTestId("view-table").click();
+    await expect(page.getByTestId("twin-row-CHG-04")).toContainText("가동");
+    await expect(page.getByTestId("twin-table").locator("tbody tr")).toHaveCount(10); // 입고 + 설비 8 + 버퍼
+  });
+
+  test("디지털 트윈 렌더 성능: 설비 8대 + 트레이 48개(가상) 이동 중 프레임", async ({ page }, info) => {
+    await login(page, "sv.choi");
+    await page.goto("/twin?trays=48");
+    await expect(page.getByTestId("twin-stress")).toContainText("48");
+    const fps = page.getByTestId("twin-fps");
+    await expect(fps).toBeVisible({ timeout: 30_000 });
+    const samples: { fps: number; p95Ms: number }[] = [];
+    for (let i = 0; i < 8; i++) { // 1초 창 8개(2초마다 트레이 일부 이동 → 애니메이션 포함)
+      await page.waitForTimeout(1000);
+      samples.push({ fps: Number(await fps.getAttribute("data-fps")), p95Ms: Number(await fps.getAttribute("data-p95")) });
+    }
+    const out = { project: info.project.name, viewport: page.viewportSize(), samples };
+    console.log(`twin-fps ${JSON.stringify(out)}`);
+    await info.attach("twin-fps.json", { body: JSON.stringify(out, null, 2), contentType: "application/json" });
+    expect(samples.every((s) => s.fps > 0)).toBe(true); // 측정이 돈다는 것만 확인 — 60fps 판단은 문서(실행 환경마다 다름)
   });
 
   test("작업지시·역추적·알람·비가동·레시피·감사·ERP", async ({ page }, info) => {

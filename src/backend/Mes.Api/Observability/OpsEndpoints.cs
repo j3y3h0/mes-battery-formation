@@ -18,6 +18,7 @@ public static class OpsEndpoints
     {
         var ops = app.MapGroup("/api/v1/ops").WithTags("운영").RequirePermission(Permission.ViewDashboard);
         ops.MapGet("/metrics", (OpsMetricsService s, int? windowMinutes, CancellationToken ct) => s.GetAsync(Window(windowMinutes), ct));
+        ops.MapGet("/collectors", (CollectorHeartbeatService s, CancellationToken ct) => s.ListAsync(ct)); // report §5-4
         ops.MapGet("/health", async (OpsMetricsService s, OpsThresholds t, CancellationToken ct) =>
         {
             var m = await s.GetAsync(null, ct);

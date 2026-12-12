@@ -16,8 +16,10 @@ public static class AuthEndpoints
             if (!o.DemoLogin) return Results.NotFound();
             if (!DemoUsers.All.TryGetValue(req.UserId, out var u))
                 return Results.Problem(statusCode: 401, title: "알 수 없는 계정", detail: req.UserId);
-            var (token, exp) = issuer.Issue(req.UserId, u.Roles, u.Scope);
-            return Results.Ok(new TokenResponse(token, exp, req.UserId, u.Roles.Select(r => r.ToString()).ToList(), Permissions(u.Roles)));
+            var (token, exp) = issuer.Issue(req.UserId, u.Roles, req.ReadOnly ? ReadScope.Value : u.Scope);
+            var perms = Permissions(u.Roles);
+            if (req.ReadOnly) perms = perms.Where(p => p == nameof(Permission.ViewDashboard)).ToList();
+            return Results.Ok(new TokenResponse(token, exp, req.UserId, u.Roles.Select(r => r.ToString()).ToList(), perms));
         }).AllowAnonymous();
 
         g.MapGet("/demo-users", (MesAuthOptions o) => o.DemoLogin
