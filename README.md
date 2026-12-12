@@ -1,8 +1,8 @@
-# 2차전지 화성(Formation) 공장 MES 현대화 — 개인 포트폴리오 프로젝트
+# 2차전지 화성(Formation) 공장 MES 현대화
 
 가상 2차전지 **화성 공장의 MES**를 처음부터 다시 만들었습니다. 데이터는 **가상 PLC(Modbus TCP / OPC UA) → 수집기 → .NET 8 MES → 웹·현장 단말** 순서로 흐릅니다. 출발점은 레거시(WinForms + 저장 프로시저 + 수기 엑셀)의 **AS-IS 문제 13개**([AS_IS](docs/business/AS_IS.md))입니다.
 
-> **개인 프로젝트 / 가상 공장.** 실제 회사·실제 데이터가 아니다. 모든 수치는 측정값·가정값·시뮬레이션 값 중 무엇인지 출처를 표시한다.
+> **가상 공장 시뮬레이션.** 실제 회사·실제 데이터가 아니고 모든 수치는 측정값·가정값·시뮬레이션 값 중 무엇인지 출처를 표시한다.
 
 [![CI](https://github.com/j3y3h0/mes-battery-formation/actions/workflows/ci.yml/badge.svg)](https://github.com/j3y3h0/mes-battery-formation/actions/workflows/ci.yml)
 
