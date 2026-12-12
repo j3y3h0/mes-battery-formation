@@ -31,6 +31,7 @@ public static class ShopfloorEndpoints
         var v = app.MapGroup("/api/v1");
 
         v.MapGet("/dashboard", (DashboardService s, CancellationToken ct) => s.GetAsync(ct)).RequirePermission(Permission.ViewDashboard).WithTags("현황판");
+        v.MapGet("/twin", (TwinService s, CancellationToken ct) => s.GetAsync(ct)).RequirePermission(Permission.ViewDashboard).WithTags("현황판"); // B-5 디지털 트윈
 
         // ---- 작업지시 ----
         var wo = v.MapGroup("/work-orders").WithTags("작업지시").RequirePermission(Permission.ViewDashboard);

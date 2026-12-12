@@ -205,6 +205,17 @@ public class ApiTests : IDisposable
     }
 
     [Fact]
+    public async Task 디지털_트윈은_현황판_설비_상태와_트레이_위치를_한_번에_준다()
+    {
+        var op = await _f.ClientAs("op.park");
+        var twin = await op.GetFromJsonAsync<JsonElement>("/api/v1/twin");
+        var board = await op.GetFromJsonAsync<JsonElement>("/api/v1/dashboard");
+        Assert.Equal(board.GetProperty("equipment").GetArrayLength(), twin.GetProperty("equipment").GetArrayLength());
+        Assert.Equal(JsonValueKind.Array, twin.GetProperty("trays").ValueKind);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await _f.CreateClient().GetAsync("/api/v1/twin")).StatusCode);
+    }
+
+    [Fact]
     public async Task APS_제안은_조회_권한으로_받고_CP_SAT_가_대기_트레이를_배정한다()
     {
         var wo = await NewErpWorkOrderAsync("PO-APS1");

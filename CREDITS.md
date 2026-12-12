@@ -23,6 +23,16 @@
 | **ModelContextProtocol.Core** 2.4.1 | MES 조회용 MCP 서버(TODO B-3, `Mes.Mcp` 에만). 공식 C# MCP SDK | Apache-2.0 |
 | Microsoft.Extensions.AI.Abstractions · System.Net.ServerSentEvents (MCP SDK 의존) | 도구 함수 메타데이터·전송 | MIT |
 
+## 웹 (src/web, npm)
+
+| 구성요소 | 용도 | 라이선스 |
+|---|---|---|
+| Next.js / React / React DOM | 웹 화면 | MIT |
+| @microsoft/signalr | 실시간 갱신 클라이언트 | MIT |
+| three (three.js) — `OrbitControls` 포함 | 디지털 트윈 3D(TODO B-5) | MIT |
+| TypeScript, ESLint(eslint-config-next), Vitest, Testing Library, jsdom, @vitejs/plugin-react, @types/* | 빌드·검사·단위 테스트 | Apache-2.0 / MIT |
+| Playwright | 웹 E2E·화면 캡처 | Apache-2.0 |
+
 ## 데모 컨테이너 기반 이미지(34단계, 저장소에 포함하지 않고 실행 시 내려받음)
 
 | 이미지 | 용도 | 라이선스 |

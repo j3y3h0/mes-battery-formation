@@ -1,4 +1,4 @@
-import type { Dashboard } from "./types";
+import type { Dashboard, EquipmentBoard } from "./types";
 
 /** SignalR 이벤트(docs/API.md) → 현황판 상태 갱신. 순수 함수라 단위 테스트 대상. */
 export type RealtimeEvent =
@@ -8,27 +8,29 @@ export type RealtimeEvent =
   | { type: "downtimeReasonRequested"; equipmentId: string; downtimeId: string; dueAt: string };
 
 export function applyRealtime(d: Dashboard, e: RealtimeEvent): Dashboard {
+  const equipment = applyEquipmentEvent(d.equipment, e);
+  switch (e.type) {
+    case "alarmRaised":
+      return { ...d, equipment, openAlarms: d.openAlarms + 1 };
+    case "downtimeReasonRequested":
+      return { ...d, equipment, downtimeNeedingReason: d.downtimeNeedingReason + 1 };
+    default:
+      return { ...d, equipment };
+  }
+}
+
+/** 설비 카드 목록만 갱신(현황판·디지털 트윈 공용). */
+export function applyEquipmentEvent(list: EquipmentBoard[], e: RealtimeEvent): EquipmentBoard[] {
+  const upd = (f: (x: EquipmentBoard) => EquipmentBoard) => list.map((x) => (x.id === e.equipmentId ? f(x) : x));
   switch (e.type) {
     case "equipmentStatusChanged":
-      return {
-        ...d,
-        equipment: d.equipment.map((x) =>
-          x.id === e.equipmentId ? { ...x, state: e.state, since: e.since, inState: "00:00:00", communicationStale: false } : x),
-      };
+      return upd((x) => ({ ...x, state: e.state, since: e.since, inState: "00:00:00", communicationStale: false }));
     case "alarmRaised":
-      return {
-        ...d,
-        openAlarms: d.openAlarms + 1,
-        equipment: d.equipment.map((x) => (x.id === e.equipmentId ? { ...x, activeAlarms: x.activeAlarms + 1 } : x)),
-      };
+      return upd((x) => ({ ...x, activeAlarms: x.activeAlarms + 1 }));
     case "productionUpdated":
-      return { ...d, equipment: d.equipment.map((x) => (x.id === e.equipmentId ? { ...x, cycleCount: x.cycleCount + 1 } : x)) };
+      return upd((x) => ({ ...x, cycleCount: x.cycleCount + 1 }));
     case "downtimeReasonRequested":
-      return {
-        ...d,
-        downtimeNeedingReason: d.downtimeNeedingReason + 1,
-        equipment: d.equipment.map((x) => (x.id === e.equipmentId ? { ...x, downtimeNeedingReason: x.downtimeNeedingReason + 1 } : x)),
-      };
+      return upd((x) => ({ ...x, downtimeNeedingReason: x.downtimeNeedingReason + 1 }));
   }
 }
 

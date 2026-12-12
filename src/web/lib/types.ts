@@ -9,6 +9,11 @@ export type Dashboard = {
   at: string; equipment: EquipmentBoard[]; wipCells: number; onHoldCells: number; openAlarms: number;
   downtimeNeedingReason: number; overdueDowntimeReasons: number; outboxUnsent: number; outboxDeadLetter: number;
 };
+/** 디지털 트윈(B-5). location: 설비 ID·"BUFFER", null 이면 입고만 되고 배치 전. */
+export type TwinTray = {
+  trayId: string; location: string | null; cells: number; inProcess: number; onHold: number; nextOperation: string | null; workOrderNo: string | null;
+};
+export type Twin = { at: string; equipment: EquipmentBoard[]; trays: TwinTray[] };
 export type WorkOrder = {
   no: string; source: string; erpOrderNo: string | null; parentNo: string | null; itemCode: string; lineCode: string;
   plannedQty: number; goodQty: number; defectQty: number; dueDate: string; status: string; createdAt: string;

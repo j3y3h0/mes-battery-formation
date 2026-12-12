@@ -75,11 +75,11 @@ AS-IS 의 기록률·미분류는 AS_IS.md 기준값(55 %/45 %)에 맞춰 보정
 
 ## 3. 테스트·커버리지·성능
 
-### 테스트(41단계 뒤 다듬기·A-1~A-4·B-1~B-4 반영해 2026-12-12 재실행, 전부 통과, 빌드 경고 0)
+### 테스트(41단계 뒤 다듬기·A-1~A-4·B-1~B-5 반영해 2026-12-12 재실행, 전부 통과, 빌드 경고 0)
 | 프로젝트 | 테스트 |
 |---|---:|
 | Mes.Domain.Tests | 261 |
-| Mes.Application.Tests | 75 |
+| Mes.Application.Tests | 76 |
 | Mes.Terminal.Tests | 68 |
 | Mes.Collector.Tests | 39 |
 | Mes.Simulator.Tests | 33 |
@@ -87,10 +87,10 @@ AS-IS 의 기록률·미분류는 AS_IS.md 기준값(55 %/45 %)에 맞춰 보정
 | Mes.Erp.Tests | 21 |
 | Mes.Architecture.Tests | 29 |
 | Mes.Infrastructure.Tests(MSSQL 11 포함) | 17 |
-| Mes.Api.Tests(MCP 6 포함) | 28 |
+| Mes.Api.Tests(MCP 6 포함) | 29 |
 | Mes.Aps.Tests | 4 |
-| **.NET 합계** | **601** |
-| 웹 Vitest / Playwright E2E | 23 / 13 |
+| **.NET 합계** | **603** |
+| 웹 Vitest / Playwright E2E | 33 / 17 |
 
 ### 커버리지(coverlet, 테스트 프로젝트 간 라인 합집합, Release, MSSQL 포함, EF 마이그레이션 제외, 2026-12-12 재측정)
 | 어셈블리 | 라인 | 분기 |
@@ -122,6 +122,7 @@ Mes.Collector 가 81.8 % → 79.7 % 로 내려간 것은 B-4 에서 실행 파�
 | 셀 역추적(이력 346만 행 규모) | 213 ms → 0.8 ms(인덱스, 논리 읽기 107,178 → 150 페이지) | [perf/TRACE_QUERY.md](docs/perf/TRACE_QUERY.md) |
 | 정방향 리콜(원본 이력 + 인덱스) / 30일 등급 분포(요약 테이블) | 102 → 28.0 ms / 187 → 33.2 ms | 같은 문서. 리콜은 리워크 경로를 잃지 않으려 요약 테이블(6.8 ms)을 쓰지 않음 |
 | 레거시 등급 SP | 822셀/s(속도는 전환 이유 아님) | [MIGRATION.md](docs/MIGRATION.md) |
+| 디지털 트윈 렌더(설비 8대 + 트레이 48개, GPU 없는 소프트웨어 WebGL) | 1440×900×2배: 9.6 → 53.9 fps(적응형 해상도), 1280×720: 58.3 fps | [TWIN.md](docs/TWIN.md) §4 |
 | 콜드 캐시, 요약 테이블 쓰기 비용, 지표 조회 비용, API 부하 | **미측정** | 후속 과제 |
 
 ## 4. 못 한 일과 이유
@@ -153,6 +154,7 @@ Mes.Collector 가 81.8 % → 79.7 % 로 내려간 것은 B-4 에서 실행 파�
 11. APS(TODO B-2, [APS](docs/APS.md)) 후속: 설비-레시피 호환표를 기준정보로 추가(없으면 화면 제안에서 솔버 이득이 나오지 않음), 웹 제안 화면(반장 승인 → 트랙인), 시드 여러 개·결정적 시간 한도별 해 품질 곡선, 실제 도착 패턴(트레이 이력 `LoadedAt`)으로 로트 도착 여부 확인 — 균등 도착이면 규칙(장기 대기 예약)으로 충분.
 12. MCP(TODO B-3, [MCP](docs/MCP.md)) 후속: 클라이언트 쪽 최종 답에도 같은 근거 검사(`InsightGuard`) 적용, 사내 IdP 에서 읽기 전용 scope 발급·갱신, 예시 질의 10개를 평가 세트로 실제 모델 정답률 측정(외부 API 허용 시), 셀 추적에 등급 판정 사유 추가.
 13. 예지보전(TODO B-4, [PREDICTIVE](docs/PREDICTIVE.md)) 후속: 충방전기 채널 접촉 저항을 수집 태그에 추가(지금 MES 경로는 온도·순간정지 두 신호뿐, 시뮬레이션의 저항 전조 139/426 을 못 봄), 저항까지 모이면 MEWMA 병행(세 신호가 함께 작게 오르는 전조 53/76 vs EWMA 43/76, 시뮬레이션), 실제 설비의 정상 구간 오권고율로 한계 L 3.45 재보정, 보전 담당 권고 목록 화면.
+14. 디지털 트윈(TODO B-5, [TWIN](docs/TWIN.md)) 후속: 트레이 수백 개 규모가 되면 트레이 이동 전용 SignalR 이벤트(지금은 기존 이벤트 수신 시 재조회), 실제 GPU 가 있는 공장 PC·태블릿에서 fps·장시간 메모리 측정, 기준정보에 설비 도면 좌표 추가, 에이징 랙 칸(단·열) 위치 관리.
 
 ## 6. 사용자가 할 일
 - [ ] **공개 데모 배포(선택)**: [docs/DEMO.md](docs/DEMO.md#공개-데모읽기-전용와-배포-준비물) 표대로 호스팅을 고르고 `READ_ONLY=true`, `WEB_ORIGIN`, `PUBLIC_API_URL`을 넣어 `docker compose up -d --build` → 하루 한 번 `--force-recreate mes` 예약 → README 에 주소 추가. 계정·결제가 필요해 에이전트가 하지 않음.

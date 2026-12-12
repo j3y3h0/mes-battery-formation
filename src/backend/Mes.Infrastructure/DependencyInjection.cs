@@ -69,6 +69,7 @@ public static class DependencyInjection
         s.AddScoped<Mes.Application.Integration.OutboxAdminService>();
         s.AddScoped<Mes.Application.Integration.StockReconciliationService>();
         s.AddScoped<Mes.Application.Shopfloor.DashboardService>();
+        s.AddScoped<Mes.Application.Shopfloor.TwinService>();
         s.AddScoped<Mes.Application.Shopfloor.StationService>();
         s.AddScoped<Mes.Application.Terminals.TerminalService>();
         s.AddScoped<OpsMetricsService>();

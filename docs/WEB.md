@@ -41,8 +41,8 @@ cd src/web && npm ci && npm run dev
 1024px 미만에서는 메뉴가 상단 가로 막대로 바뀌고, 버튼·입력의 최소 높이가 44px(터치)로 커진다. 캡처한 기기는 Galaxy Tab S4 가로(1138px)라 데스크톱 배치가 유지된다. 세로 태블릿 확인은 report 후속 과제다.
 
 ## 테스트
-- `npm test`(Vitest 20개): 포맷(KST·TimeSpan), 상태 표시, 메뉴 권한, 차트 계산(눈금·척도·SPC 범위·파레토 누적), 실시간 반영 리듀서(불변성), UI 조각·차트 렌더, API 클라이언트의 ProblemDetails 해석.
-- `npm run e2e`(Playwright 13개): 실제 API(데모 시드, 임시 SQLite)와 `next start` 를 띄운다. 화면 10개를 데스크톱·태블릿에서 확인하고, 업무 흐름 5개(권한별 메뉴, 비가동 사유 입력, 레시피 승인, **SignalR 실시간 반영**, 역추적 → 정방향 추적, 작업지시 완료 → 아웃박스)를 돈다. 먼저 `npm run build` 를 해야 한다.
+- `npm test`(Vitest 33개): 포맷(KST·TimeSpan), 상태 표시, 메뉴 권한, 차트 계산(눈금·척도·SPC 범위·파레토 누적), 실시간 반영 리듀서(불변성), 디지털 트윈 배치·이동 감지·프레임 통계·적응형 해상도, UI 조각·차트 렌더, API 클라이언트의 ProblemDetails 해석.
+- `npm run e2e`(Playwright 17개): 실제 API(데모 시드, 임시 SQLite)와 `next start` 를 띄운다. 화면 10개와 디지털 트윈(3D·2D·표, 렌더 fps 측정 — [TWIN.md](TWIN.md))을 데스크톱·태블릿에서 확인하고, 업무 흐름 5개(권한별 메뉴, 비가동 사유 입력, 레시피 승인, **SignalR 실시간 반영**, 역추적 → 정방향 추적, 작업지시 완료 → 아웃박스)를 돈다. 먼저 `npm run build` 를 해야 한다.
 - 캡처: `CAPTURE=1 npm run e2e` → `docs/screenshots/{desktop,tablet}/*.png`.
 
 ![현황판](screenshots/desktop/02-dashboard.png)
