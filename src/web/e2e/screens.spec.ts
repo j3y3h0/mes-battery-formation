@@ -36,7 +36,7 @@ test.describe("화면", () => {
     await login(page, "sv.choi");
     await page.goto("/twin");
     await expect(page.getByTestId("twin-canvas")).toBeVisible(); // 헤드리스 크로미움도 WebGL(소프트웨어)로 그린다
-    await expect(page.getByTestId("twin-fps")).toBeVisible();
+    await expect(page.getByTestId("twin-fps")).toBeVisible({ timeout: 30_000 }); // 소프트웨어 WebGL 러너는 첫 측정 창까지 수 초
     await expect(page.getByTestId("live")).toContainText("실시간 연결");
     await capture(page, info, "12-twin-3d");
     await page.getByTestId("view-2d").click();
@@ -53,7 +53,7 @@ test.describe("화면", () => {
     await page.goto("/twin?trays=48");
     await expect(page.getByTestId("twin-stress")).toContainText("48");
     const fps = page.getByTestId("twin-fps");
-    await expect(fps).toBeVisible();
+    await expect(fps).toBeVisible({ timeout: 30_000 });
     const samples: { fps: number; p95Ms: number }[] = [];
     for (let i = 0; i < 8; i++) { // 1초 창 8개(2초마다 트레이 일부 이동 → 애니메이션 포함)
       await page.waitForTimeout(1000);
