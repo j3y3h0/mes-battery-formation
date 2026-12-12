@@ -10,6 +10,7 @@
 | 서비스 가능(DB 연결) | `GET /health/ready` | 익명 | 로드밸런서·오케스트레이터(트래픽 판단) |
 | 구성요소별 업무 상태 | `GET /api/v1/ops/health` | ViewDashboard | 운영자·당직(RUNBOOK 첫 화면) |
 | 지표 JSON | `GET /api/v1/ops/metrics?windowMinutes=15` | ViewDashboard | 웹 대시보드 |
+| 수집기 하트비트(B-4) | `GET /api/v1/ops/collectors` | ViewDashboard | 당직(RUNBOOK §1) |
 | Prometheus 텍스트 | `GET /metrics` | ViewDashboard (`Mes:Metrics:AllowAnonymous=true` 면 익명) | 스크레이퍼 |
 | 구조화 로그 | 콘솔(Serilog), `Mes:Logging:Json=true` 면 한 줄 JSON(CLEF) | — | 로그 수집기 |
 
@@ -26,6 +27,7 @@ ERP 실적은 아웃박스에 쌓였다가 복구 후 나간다(27단계). 그�
 | `erp-outbox` | 실패 큐, 가장 오래된 미전송 나이 | 실패 큐 ≥ 1 또는 ≥ 30분 | ≥ 4시간 | ERP 연동 실패 |
 | `downtime-reason` | 사유 입력 기한 지난 비가동 | ≥ 1건 | — | (현장 운영) |
 | `terminals` | 필수 업데이트 대상 단말 | ≥ 1대 | — | 잘못된 단말 배포 |
+| `collector` | 하트비트 끊긴 수집기(90 s 넘게 소식 없음), 수집기 실패 큐, 가장 오래된 미전송 나이 | 끊김 ≥ 1대 또는 실패 큐 ≥ 1 또는 ≥ 300s | — | 수집기 끊김 |
 
 임계값은 `Mes:Ops:Thresholds` 설정으로 바꾼다(예: `Mes__Ops__Thresholds__CollectionP95DegradedSeconds=10`).
 - 30초: 현황판 갱신이 작업자 눈에 '늦다'고 느껴지는 수준(가정).
@@ -43,6 +45,10 @@ ERP 실적은 아웃박스에 쌓였다가 복구 후 나간다(27단계). 그�
   - 라벨은 method, route, status.
   - route 는 **경로 템플릿**(`/api/v1/trays/{trayId}/start`)이다. 트레이·셀 ID 가 라벨로 새어 시계열이 폭증하는 것을 막는다. 테스트로 확인했다.
   - 값은 프로세스 메모리에 두므로 재시작하면 0부터 다시 센다.
+- **수집기 하트비트**(B-4, [PREDICTIVE.md](../PREDICTIVE.md) §6) = 수집기가 30 s 마다 `POST /api/v1/equipment/collector-heartbeat` 로 보내는 버퍼 미전송·실패 큐·가장 오래된 미전송 나이·설비 수.
+  - 수집기마다 마지막 1건만 둔다. 받은 시각은 MES 시계 기준이고 90 s 넘게 없으면 끊김이다.
+  - Prometheus: `mes_collectors`, `mes_collectors_stale`, `mes_collector_buffer_pending`, `mes_collector_dead_letters`, `mes_collector_oldest_pending_seconds`.
+  - 하트비트를 보낸 수집기가 하나도 없으면(미배포·구버전) `collector` 는 정상으로 둔다 — 기존 `equipment-link`·`collection` 판정이 그대로 일한다.
 - 그 밖: 활성 치명 알람(근본 원인만), 사유 대기 비가동(기한 지남 여부), 활성 단말·구버전 비율(AS-08).
 
 ## 로그

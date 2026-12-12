@@ -26,7 +26,7 @@
 - Parallel Run 10,016셀, 불일치 121건 모두 설명, 설명 안 됨 0(시뮬레이션) — [MIGRATION](../MIGRATION.md)
 - 비가동 기록률 57.2 % → 96.1 %, 미분류 41.8 % → 10.5 %(목표 5 % 미달, 시뮬레이션) — [RESULTS](../business/RESULTS.md)
 - 레시피 오설정 영향 7,296셀 → 0(범위 밖 오설정만, 시뮬레이션) — [RESULTS](../business/RESULTS.md)
-- .NET 테스트 585개, 라인 커버리지 Domain 90.9 %·Application 97.4 %(실측) — [report](../../report.md)
+- .NET 테스트 601개, 라인 커버리지 Domain 91.2 %·Application 97.6 %(실측) — [report](../../report.md)
 
 ## 기술
 .NET 8 · ASP.NET Core · EF Core(MSSQL / SQLite) · SignalR · Next.js · WinForms(MVP) · Modbus TCP 직접 구현 · OPC UA · Playwright · GitHub Actions(백엔드·MSSQL·웹·windows)

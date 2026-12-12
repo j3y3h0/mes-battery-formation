@@ -63,6 +63,8 @@ public static class DependencyInjection
         // APS 제안(B-2): 계획기는 호스트가 꽂는다(API = CP-SAT). 없으면 규칙 기반
         s.AddScoped(sp => new Mes.Application.Planning.ApsService(sp.GetRequiredService<IMesDbContext>(), sp.GetRequiredService<Mes.Domain.Common.IClock>(),
             sp.GetRequiredService<ICurrentUser>(), sp.GetService<Mes.Domain.Planning.IApsPlanner>()));
+        s.AddScoped<Mes.Application.Monitoring.CollectorHeartbeatService>(); // 수집기 하트비트(report §5-4)
+        s.AddScoped<Mes.Application.Maintenance.PredictiveMaintenanceService>(); // 예지보전 정비 권고(B-4) — 조회 전용
         s.AddScoped<AuditQueryService>();
         s.AddScoped<Mes.Application.Integration.OutboxAdminService>();
         s.AddScoped<Mes.Application.Integration.StockReconciliationService>();

@@ -73,7 +73,7 @@ public class OpsMetricsTests : IDisposable
         var at = MesFixture.Start;
         var ok = OpsHealth.Evaluate(Empty(at), OpsThresholds.Default);
         Assert.All(ok, x => Assert.Equal(OpsStatus.Healthy, x.Status));
-        Assert.Equal(new[] { "collection", "equipment-link", "erp-outbox", "downtime-reason", "terminals" }, ok.Select(x => x.Component));
+        Assert.Equal(new[] { "collection", "equipment-link", "erp-outbox", "downtime-reason", "collector", "terminals" }, ok.Select(x => x.Component));
         Assert.Equal(OpsStatus.Healthy, OpsHealth.Overall(Array.Empty<OpsFinding>()));
 
         OpsStatus Of(OpsMetricsDto m, string c) => OpsHealth.Evaluate(m, OpsThresholds.Default).Single(x => x.Component == c).Status;
@@ -85,6 +85,13 @@ public class OpsMetricsTests : IDisposable
         Assert.Equal(OpsStatus.Unhealthy, Of(Empty(at) with { OutboxOldestUnsentSeconds = 4 * 3600 }, "erp-outbox"));
         Assert.Equal(OpsStatus.Degraded, Of(Empty(at) with { DowntimeAwaitingReason = 2, DowntimeOverdue = 1 }, "downtime-reason"));
         Assert.Equal(OpsStatus.Degraded, Of(Empty(at) with { TerminalRequiredUpdate = 1 }, "terminals"));
+        // B-4: 하트비트 보낸 수집기가 없으면 정상(구버전 수집기 환경), 있으면 끊김·실패 큐·버퍼 나이로 판정.
+        var col = Empty(at) with { Collectors = 1 };
+        Assert.Equal(OpsStatus.Healthy, Of(col, "collector"));
+        Assert.Equal(OpsStatus.Degraded, Of(col with { CollectorsStale = 1 }, "collector"));
+        Assert.Equal(OpsStatus.Degraded, Of(col with { CollectorDeadLetters = 1 }, "collector"));
+        Assert.Equal(OpsStatus.Healthy, Of(col with { CollectorOldestPendingSeconds = 299.9 }, "collector"));
+        Assert.Equal(OpsStatus.Degraded, Of(col with { CollectorOldestPendingSeconds = 300 }, "collector"));
         var strict = OpsThresholds.Default with { CollectionP95DegradedSeconds = 5 };
         Assert.Equal(OpsStatus.Degraded, OpsHealth.Evaluate(lat(6), strict).Single(x => x.Component == "collection").Status);
     }

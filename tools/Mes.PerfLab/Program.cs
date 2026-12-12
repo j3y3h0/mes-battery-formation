@@ -6,6 +6,7 @@ using Mes.PerfLab;
 //   MES_MSSQL_CONNECTION=... dotnet run -c Release --project tools/Mes.PerfLab -- trace --days 90
 //   dotnet run -c Release --project tools/Mes.PerfLab -- impact --seeds 1-10 --headline 34   (35단계 전/후 시뮬레이션, DB 불필요)
 //   dotnet run -c Release --project tools/Mes.PerfLab -- aps --seed 1 --days 30 --dtime 2   (B-2 기준선 vs CP-SAT, DB 불필요)
+//   dotnet run -c Release --project tools/Mes.PerfLab -- pdm --seeds 1-10 --days 180   (B-4 예지보전 탐지 방법 비교, DB 불필요)
 //   dotnet run -c Release --project tools/Mes.PerfLab -- spc-arl --seed 1 --runs 5000 --svg docs/quality/spc-arl.svg   (B-1 규칙 조합 ARL, DB 불필요)
 var cmd = args.FirstOrDefault() ?? "help";
 string Opt(string name, string def)
@@ -85,7 +86,24 @@ switch (cmd)
             Console.WriteLine($"SVG: {svgPath}");
         }
         break;
+    case "pdm":
+        var pinv = System.Globalization.CultureInfo.InvariantCulture;
+        var pspan = Opt("--seeds", "1-10").Split('-');
+        var pseeds = Enumerable.Range(int.Parse(pspan[0], pinv), int.Parse(pspan[^1], pinv) - int.Parse(pspan[0], pinv) + 1).ToList();
+        var pdays = int.Parse(Opt("--days", "180"), pinv);
+        var swPdm = System.Diagnostics.Stopwatch.StartNew();
+        var pstart = new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero);
+        var pruns = pseeds.Select(sd => Mes.Equipment.Simulator.Model.DegradationSimulator.Generate(new Mes.Equipment.Simulator.Model.DegradationScenario { Seed = sd, Days = pdays }, pstart)).ToList();
+        var prows = Mes.Equipment.Simulator.Model.PredictiveExperiment.Compare(pruns);
+        Console.WriteLine($"실행 {swPdm.Elapsed.TotalSeconds:F1}s");
+        Console.WriteLine(Mes.Equipment.Simulator.Model.PredictiveExperiment.ToMarkdown(prows, pruns[0].Scenario, pseeds));
+        var ptarget = double.Parse(Opt("--target", "0.5"), pinv);
+        var pcal = Enumerable.Range(101, 10).Select(sd => new Mes.Equipment.Simulator.Model.DegradationScenario { Seed = sd, Days = pdays }).ToList();
+        var pmethods = Mes.Equipment.Simulator.Model.PredictiveExperiment.DefaultMethods.Select(m => Mes.Equipment.Simulator.Model.PredictiveExperiment.Calibrate(m, pcal, pstart, ptarget)).ToList();
+        Console.WriteLine($"\n같은 오경보율로 맞춘 비교: 정상 운전 시드 101~110 에서 권고가 설비·월 {ptarget} 건이 되도록 한계 보정 → 평가 시드에 적용 ({swPdm.Elapsed.TotalSeconds:F1}s)\n");
+        Console.WriteLine(Mes.Equipment.Simulator.Model.PredictiveExperiment.ToMarkdown(Mes.Equipment.Simulator.Model.PredictiveExperiment.Compare(pruns, pmethods), pruns[0].Scenario, pseeds));
+        break;
     default:
-        Console.WriteLine("commands: aps [--seed 1] [--days 30] [--dtime 2] [--p60 0.2] | impact [--seeds 1-10] [--headline 34] | spc-arl [--seed 1] [--runs 5000] [--sizes 3,5,8] [--shifts 0,0.5,1,1.5,2] [--svg path] | ingest [--provider sqlite|mssql] [--trays N] [--batch N] | trace [--days N] [--runs N] | parallel-run [--trays N] [--seed N]");
+        Console.WriteLine("commands: pdm [--seeds 1-10] [--days 180] | aps [--seed 1] [--days 30] [--dtime 2] [--p60 0.2] | impact [--seeds 1-10] [--headline 34] | spc-arl [--seed 1] [--runs 5000] [--sizes 3,5,8] [--shifts 0,0.5,1,1.5,2] [--svg path] | ingest [--provider sqlite|mssql] [--trays N] [--batch N] | trace [--days N] [--runs N] | parallel-run [--trays N] [--seed N]");
         break;
 }

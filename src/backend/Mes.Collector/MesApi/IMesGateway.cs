@@ -52,6 +52,13 @@ public sealed class HttpMesGateway : IMesGateway
         return (await resp.Content.ReadFromJsonAsync<MeasurementBatchResult>(ct))!;
     }
 
+    /// <summary>하트비트(report §5-4). 인터페이스에 넣지 않음 — 이벤트 전송 경로(버퍼·재시도)와 무관한 부가 정보라, 실패해도 버리고 다음 주기에 다시 보낸다.</summary>
+    public async Task SendHeartbeatAsync(CollectorHeartbeatDto hb, CancellationToken ct)
+    {
+        using var resp = await _http.PostAsJsonAsync(EquipmentRoutes.Heartbeat, hb, ct);
+        await EnsureOk(resp, ct);
+    }
+
     private static async Task EnsureOk(HttpResponseMessage resp, CancellationToken ct)
     {
         if (resp.IsSuccessStatusCode) return;

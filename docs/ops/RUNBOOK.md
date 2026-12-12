@@ -38,8 +38,12 @@
 - 현황판의 '통신 확인' 표시: `mes_equipment_stale` ≥ 1.
 - `collection` 지연 p95 상승.
 - 또는 최근 15분 수신 이벤트가 0.
+- 또는 `mes_collectors_stale` ≥ 1(수집기 하트비트 끊김), 헬스 `collector` 저하.
 
 **확인**
+0. `GET /api/v1/ops/collectors`로 수집기 하트비트를 봅니다.
+   - `stale=true`면 수집기 프로세스나 수집기 PC→MES 네트워크 문제입니다(설비 문제가 아님).
+   - 하트비트는 오는데 `bufferPending`·`oldestPendingSeconds`가 늘면 MES 쪽(§2)입니다. 수집기 PC에 들어가지 않고 가를 수 있습니다.
 1. `GET /api/v1/dashboard`로 어떤 설비가 stale인지 봅니다. 한 대면 설비·PLC 쪽, 전부면 수집기·네트워크·MES 쪽입니다.
 2. 수집기 PC에서 다음을 실행합니다.
    ```bash
@@ -85,7 +89,7 @@
 
 **재발 방지**
 - 원인별로 정리합니다(네트워크/PLC/수집기).
-- 수집기 하트비트 기반 통신 감시는 후속 과제입니다([report.md](../../report.md)).
+- 수집기 하트비트 끊김(`mes_collectors_stale`)과 버퍼 나이(`mes_collector_oldest_pending_seconds`)에 경보를 겁니다([PREDICTIVE.md](../PREDICTIVE.md) §6).
 
 **관련 테스트**
 
@@ -100,6 +104,8 @@
 | 버퍼 기록 실패 시 임시 파일 정리 | `ReliabilityTests.버퍼_기록이_실패하면_임시_파일을_남기지_않고_대기_수도_그대로다` |
 | `--status` 출력 | `ReliabilityTests.운영명령_status는_실패큐_사유와_설비를_보여준다` |
 | 배압 | `ReliabilityTests.버퍼가_가득_차면_수락을_거부해_설비_쪽으로_배압이_걸린다` |
+| 하트비트 내용 | `ReliabilityTests.하트비트는_버퍼_대기와_가장_오래된_미전송_나이를_담는다` |
+| 하트비트 끊김 판정·지표 노출 | `CollectorHeartbeatTests.하트비트가_끊기거나_실패_큐가_있으면_수집기_구성요소가_저하된다`, `ApiTests.수집기_하트비트는_서비스_계정만_보내고_운영_지표와_Prometheus_에_보인다` |
 | 배압 시 ACK 보류 | `ReliabilityTests.배압이_걸리면_수집기는_ACK하지_않고_PLC는_결과를_붙들고_있다` |
 | 재연결 백오프 | `ReliabilityTests.설비가_죽어있으면_백오프_간격으로만_재연결을_시도한다` |
 | Offline 표시와 재동기화 | `AgentTests.통신_두절이_계속되면_Offline_복구되면_현재_상태로_재동기화` |

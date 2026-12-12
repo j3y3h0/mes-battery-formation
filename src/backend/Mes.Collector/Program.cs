@@ -124,5 +124,27 @@ loops.Add(Task.Run(async () =>
     {
     }
 }));
+// 하트비트(report §5-4): MES 운영 지표에 버퍼 대기·실패 큐가 보이게. 실패하면 로그만 남기고 다음 주기에(이벤트 전송과 무관)
+loops.Add(Task.Run(async () =>
+{
+    using var timer = new PeriodicTimer(TimeSpan.FromSeconds(Math.Max(5, cfg.HeartbeatSeconds)));
+    try
+    {
+        while (await timer.WaitForNextTickAsync(cts.Token))
+        {
+            try
+            {
+                await mes.SendHeartbeatAsync(CollectorHeartbeat.Build(cfg.CollectorId, buffer, agents.Count, agents.Count(a => a.IsOffline), SystemClock.Instance.UtcNow), cts.Token);
+            }
+            catch (Exception ex) when (ex is HttpRequestException or MesRejectedException or TaskCanceledException && !cts.IsCancellationRequested)
+            {
+                Log($"heartbeat 실패: {ex.Message}");
+            }
+        }
+    }
+    catch (OperationCanceledException)
+    {
+    }
+}));
 await Task.WhenAll(loops);
 return 0;

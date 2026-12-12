@@ -27,7 +27,7 @@ A4 한 장 버전: [ONE_PAGER.md](ONE_PAGER.md) → [PDF](ONE_PAGER.pdf)(`script
 - 백엔드: .NET 8, ASP.NET Core 최소 API, EF Core(MSSQL 운영 / SQLite 테스트), SignalR, Serilog, JWT
 - 설비·수집: 가상 PLC(Modbus TCP 직접 구현, OPC UA 공식 스택 격리), 수집기(디스크 버퍼, 멱등 키, ACK 핸드셰이크)
 - 화면: Next.js 15(웹 관리·분석), WinForms(현장 단말, Presenter 분리)
-- 품질: 아키텍처 테스트(결정적 소스, 의존 방향), 테스트 585개(.NET) + 웹 23 + E2E 13, Domain 90.9 %·Application 97.4 % 라인 커버리지(2026-12-11 재측정, [report](../../report.md) §3), GitHub Actions(백엔드·MSSQL·웹·windows)
+- 품질: 아키텍처 테스트(결정적 소스, 의존 방향), 테스트 601개(.NET) + 웹 23 + E2E 13, Domain 91.2 %·Application 97.6 % 라인 커버리지(2026-12-12 재측정, [report](../../report.md) §3), GitHub Actions(백엔드·MSSQL·웹·windows)
 
 ## 실측(가상 데이터, 로컬 4코어 컨테이너)
 - 측정 원본 적재: MSSQL EF 11,445 pts/s → SqlBulkCopy 89,581 pts/s, 1일 장애 후 따라잡기 약 10분 → 77초([perf/MEASUREMENT_INGEST.md](../perf/MEASUREMENT_INGEST.md))

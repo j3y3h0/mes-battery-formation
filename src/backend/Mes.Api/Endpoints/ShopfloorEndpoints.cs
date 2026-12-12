@@ -137,6 +137,10 @@ public static class ShopfloorEndpoints
         v.MapGet("/aps/proposal", (Mes.Application.Planning.ApsService s, CancellationToken ct) => s.ProposeAsync(ct))
             .WithTags("APS").RequirePermission(Permission.ViewDashboard);
 
+        // 예지보전 정비 권고(B-4): 조회 전용, 알람이 아님(알람 표·등급·중복 억제와 별개, 저장 안 함)
+        v.MapGet("/maintenance/advice", (Mes.Application.Maintenance.PredictiveMaintenanceService s, DateTimeOffset? from, DateTimeOffset? to, CancellationToken ct) =>
+            s.AdviseAsync(from, to, ct)).WithTags("예지보전").RequirePermission(Permission.ViewDashboard);
+
         var spc = v.MapGroup("/spc").WithTags("SPC").RequirePermission(Permission.ViewDashboard);
         spc.MapGet("/characteristics", (SpcService s, CancellationToken ct) => s.GetCharacteristicsAsync(ct));
         spc.MapGet("/charts/{code}", (string code, SpcService s, int? last, CancellationToken ct) => s.GetChartAsync(code, last ?? 100, ct));

@@ -17,6 +17,10 @@ public sealed record CollectorConfig
     /// <summary>디스크 버퍼·체크포인트 위치(20단계).</summary>
     public string BufferDirectory { get; init; } = "collector-buffer";
     public int MaxPending { get; init; } = 100_000;
+    /// <summary>MES 운영 지표에 보이는 수집기 이름(라인마다 하나).</summary>
+    public string CollectorId { get; init; } = "COL-F1";
+    /// <summary>하트비트 간격(report §5-4). MES 는 3배 넘게 끊기면 '하트비트 끊김'으로 본다.</summary>
+    public int HeartbeatSeconds { get; init; } = 30;
     public int ReconnectInitialMs { get; init; } = 1000;
     public int ReconnectMaxMs { get; init; } = 30_000;
     public List<EquipmentEndpoint> Equipment { get; init; } = new();

@@ -75,37 +75,39 @@ AS-IS 의 기록률·미분류는 AS_IS.md 기준값(55 %/45 %)에 맞춰 보정
 
 ## 3. 테스트·커버리지·성능
 
-### 테스트(41단계 뒤 다듬기·A-1~A-4·B-1~B-3 반영해 2026-12-11 재실행, 전부 통과, 빌드 경고 0)
+### 테스트(41단계 뒤 다듬기·A-1~A-4·B-1~B-4 반영해 2026-12-12 재실행, 전부 통과, 빌드 경고 0)
 | 프로젝트 | 테스트 |
 |---|---:|
-| Mes.Domain.Tests | 255 |
-| Mes.Application.Tests | 71 |
+| Mes.Domain.Tests | 261 |
+| Mes.Application.Tests | 75 |
 | Mes.Terminal.Tests | 68 |
-| Mes.Collector.Tests | 38 |
-| Mes.Simulator.Tests | 30 |
+| Mes.Collector.Tests | 39 |
+| Mes.Simulator.Tests | 33 |
 | Mes.BusinessCase.Tests | 26 |
 | Mes.Erp.Tests | 21 |
 | Mes.Architecture.Tests | 29 |
 | Mes.Infrastructure.Tests(MSSQL 11 포함) | 17 |
-| Mes.Api.Tests(MCP 6 포함) | 26 |
+| Mes.Api.Tests(MCP 6 포함) | 28 |
 | Mes.Aps.Tests | 4 |
-| **.NET 합계** | **585** |
+| **.NET 합계** | **601** |
 | 웹 Vitest / Playwright E2E | 23 / 13 |
 
-### 커버리지(coverlet, 테스트 프로젝트 간 라인 합집합, Release, MSSQL 포함, EF 마이그레이션 제외, 2026-12-11 재측정)
+### 커버리지(coverlet, 테스트 프로젝트 간 라인 합집합, Release, MSSQL 포함, EF 마이그레이션 제외, 2026-12-12 재측정)
 | 어셈블리 | 라인 | 분기 |
 |---|---:|---:|
-| **Mes.Domain** | **90.9 %** | 82.9 % |
-| **Mes.Application** | **97.4 %** | 84.6 % |
+| **Mes.Domain** | **91.2 %** | 83.2 % |
+| **Mes.Application** | **97.6 %** | 85.3 % |
 | Mes.Infrastructure | 98.2 % | 90.7 % |
-| Mes.Api | 89.5 % | 69.7 % |
+| Mes.Api | 89.7 % | 69.7 % |
 | Mes.Aps | 92.7 % | 79.1 % |
 | Mes.Mcp | 79.2 % | 60.6 % |
-| Mes.Collector | 81.8 % | 71.6 % |
+| Mes.Collector | 79.7 % | 72.5 % |
+| Mes.Equipment.Simulator | 87.8 % | 74.1 % |
 | Mes.Terminal.Presentation | 93.7 % | 86.6 % |
 
 기준(Domain·Application ≥ 80 %)은 CI 에서 `scripts/coverage.py` 가 검사한다.
 Mes.Mcp 의 빠진 줄은 대부분 stdio 진입점(`Program.cs`)이다 — 테스트는 같은 서버를 메모리 파이프로 띄워 확인하고, 실행 파일은 실제 stdio 로 한 번 띄워 확인했다(progress 판단 기록 [B-3]).
+Mes.Collector 가 81.8 % → 79.7 % 로 내려간 것은 B-4 에서 실행 파일 진입점(`Program.cs`)에 하트비트 루프를 넣었기 때문이다 — 하트비트 내용은 `CollectorHeartbeat.Build` 로 빼서 테스트했다.
 
 ### CI(GitHub Actions)
 - 커밋 4c66fc0 에서 4개 잡 모두 통과: 백엔드(build·test·커버리지 기준), MSSQL(Category=MsSql 11개, 건너뜀 0), 웹(lint·typecheck·vitest·build·Playwright 13), windows(WinForms 빌드·단말 테스트·화면 캡처 2장).
@@ -141,7 +143,7 @@ Mes.Mcp 의 빠진 줄은 대부분 stdio 진입점(`Program.cs`)이다 — 테�
 1. 사유 요청 에스컬레이션(30분 초과 시 반장 호출) — 미분류 10.5 % → 목표 5 %.
 2. ~~SPC 규칙 선택·subgroup 조정 실험~~ → TODO B-1 에서 실험(`spc-arl`, [QUALITY_SPC §5](docs/QUALITY_SPC.md#5-규칙-선택부분군-크기-실험-spc-arl)). 남은 제안: 부분군 크기 5 → 8(측정 추가 비용 없음, 0.5σ 이동 발견 7.9 → 5.6 부분군, 시뮬레이션) — 같은 트레이 셀끼리의 상관(합리적 부분군)을 실제 데이터로 확인한 뒤 관리한계 재확정과 함께. 산포 증가 ARL(범위 규칙의 실제 이득)은 미측정.
 3. OPC UA 구독·A&C 이벤트 기반 수집(현재는 Modbus 동등 비교를 위해 폴링).
-4. 수집기 하트비트·버퍼 지표를 MES 지표로 노출.
+4. ~~수집기 하트비트·버퍼 지표를 MES 지표로 노출~~ → TODO B-4 에서 구현(`GET /api/v1/ops/collectors`, 헬스 `collector`, Prometheus `mes_collectors_stale` 등 — [PREDICTIVE §6](docs/PREDICTIVE.md#6-수집기-하트비트버퍼-지표report-5-4)). 남은 제안: 하트비트 끊김·버퍼 나이 경보 규칙(Alertmanager 등)은 운영 환경에서.
 5. 디스패처 행 점유(UPDLOCK/READPAST)로 다중 인스턴스.
 6. 요약 테이블 쓰기 비용·지표 조회 비용·API 부하 측정.
 7. 단말 실시간 푸시(SignalR), 세로 태블릿 화면 캡처.
@@ -150,6 +152,7 @@ Mes.Mcp 의 빠진 줄은 대부분 stdio 진입점(`Program.cs`)이다 — 테�
 10. 인사이트 웹 카드, 원인 후보 다변량 분석(표본이 충분해지면).
 11. APS(TODO B-2, [APS](docs/APS.md)) 후속: 설비-레시피 호환표를 기준정보로 추가(없으면 화면 제안에서 솔버 이득이 나오지 않음), 웹 제안 화면(반장 승인 → 트랙인), 시드 여러 개·결정적 시간 한도별 해 품질 곡선, 실제 도착 패턴(트레이 이력 `LoadedAt`)으로 로트 도착 여부 확인 — 균등 도착이면 규칙(장기 대기 예약)으로 충분.
 12. MCP(TODO B-3, [MCP](docs/MCP.md)) 후속: 클라이언트 쪽 최종 답에도 같은 근거 검사(`InsightGuard`) 적용, 사내 IdP 에서 읽기 전용 scope 발급·갱신, 예시 질의 10개를 평가 세트로 실제 모델 정답률 측정(외부 API 허용 시), 셀 추적에 등급 판정 사유 추가.
+13. 예지보전(TODO B-4, [PREDICTIVE](docs/PREDICTIVE.md)) 후속: 충방전기 채널 접촉 저항을 수집 태그에 추가(지금 MES 경로는 온도·순간정지 두 신호뿐, 시뮬레이션의 저항 전조 139/426 을 못 봄), 저항까지 모이면 MEWMA 병행(세 신호가 함께 작게 오르는 전조 53/76 vs EWMA 43/76, 시뮬레이션), 실제 설비의 정상 구간 오권고율로 한계 L 3.45 재보정, 보전 담당 권고 목록 화면.
 
 ## 6. 사용자가 할 일
 - [ ] **공개 데모 배포(선택)**: [docs/DEMO.md](docs/DEMO.md#공개-데모읽기-전용와-배포-준비물) 표대로 호스팅을 고르고 `READ_ONLY=true`, `WEB_ORIGIN`, `PUBLIC_API_URL`을 넣어 `docker compose up -d --build` → 하루 한 번 `--force-recreate mes` 예약 → README 에 주소 추가. 계정·결제가 필요해 에이전트가 하지 않음.
