@@ -10,6 +10,7 @@ flowchart TB
     op([작업자·반장<br/>현장 단말/웹])
     qa([품질·설비 엔지니어<br/>웹])
     it([IT 운영<br/>웹·지표·런북])
+    ai([AI 클라이언트<br/>MCP — 조회 전용])
     plc[[화성 설비 PLC<br/>충방전기 4 · 에이징 랙 · OCV<br/>— 가상: Mes.Equipment.Simulator]]
     erp[[ERP<br/>생산오더·실적·재고<br/>— 가상: Mes.Erp.Mock]]
     mes[MES<br/>화성 공정 실행·추적·품질·설비 성능]
@@ -17,6 +18,7 @@ flowchart TB
     op -- 스캔·사유 입력·알람 확인 --> mes
     qa -- 레시피 승인·SPC·역추적 --> mes
     it -- 헬스·지표·실패 큐 처리 --> mes
+    ai -- 조회 도구 6개(읽기 전용 토큰) --> mes
     plc -- 상태·알람·결과·측정 파일<br/>Modbus TCP / OPC UA --> mes
     mes -- 시작 허가·결과 ACK --> plc
     erp -- 생산오더(IF-01, MES 가 pull) --> mes
@@ -36,9 +38,11 @@ flowchart LR
     subgraph L3["MES(L3, 공장 서버)"]
         api[MES API<br/>Mes.Api — ASP.NET Core 최소 API<br/>JWT · SignalR · /metrics]
         db[(MSSQL<br/>운영 DB<br/>SQLite: 테스트·데모)]
-        web[웹 MES<br/>src/web — Next.js<br/>현황판·OEE·SPC·역추적·관리]
+        web[웹 MES<br/>src/web — Next.js<br/>현황판·디지털 트윈·OEE·SPC·역추적·관리]
         term[현장 단말<br/>Mes.WinForms<br/>스캔 한 번 = 작업 하나]
+        mcp[MCP 서버<br/>Mes.Mcp — stdio<br/>조회 도구 6개]
     end
+    llm([AI 클라이언트])
     subgraph L4["ERP(L4)"]
         erp[가상 ERP<br/>Mes.Erp.Mock]
     end
@@ -50,6 +54,8 @@ flowchart LR
     term -- "REST(15초 조회)" --> api
     api -- "아웃박스 디스패처" --> erp
     api -- "IF-01 pull + 커서" --> erp
+    llm -- "MCP(stdio)" --> mcp
+    mcp -- "REST GET 만<br/>(scope mes.read)" --> api
 ```
 
 | 컨테이너 | 기술 | 배포 단위 | 상태 |
@@ -61,6 +67,8 @@ flowchart LR
 | 웹 | Next.js 15, React 19, SVG 차트 직접 | API 와 같은 서버 또는 별도 | 상태 없음(토큰 sessionStorage) |
 | 현장 단말 | WinForms(.NET 8), Presenter 는 net8.0 라이브러리 | 설비 앞 PC 30대 | 상태 없음(오프라인 큐 없음) |
 | 가상 ERP | ASP.NET Core 최소 API | 개발·데모용 | 메모리 |
+| MCP 서버(B-3) | .NET 8 콘솔, ModelContextProtocol.Core, stdio | 사용자 PC(AI 클라이언트가 실행) | 상태 없음 — DB 를 보지 않고 API 를 GET 으로만 호출 |
+| APS(B-2) | 라이브러리 `Mes.Aps`(Google OR-Tools CP-SAT), API 프로세스 안 | MES API 와 함께 | 상태 없음 — 제안만, 저장·상태 변경 없음 |
 
 ## 3. C4 — 컴포넌트(백엔드)
 
@@ -73,13 +81,13 @@ flowchart TB
         rt[Realtime<br/>SignalR Hub]
     end
     subgraph App[Mes.Application]
-        uc[유스케이스 서비스<br/>Tracking·WorkOrders·Downtime·Alarms·Spc·Inventory·Terminals]
+        uc[유스케이스 서비스<br/>Tracking·WorkOrders·Downtime·Alarms·Spc·Inventory·Terminals·Twin]
         integ[Integration<br/>OutboxWriter·Dispatcher·ERP 동기화·재고 대사]
-        rep[Reporting·Monitoring·Insights]
+        rep[Reporting·Monitoring·Insights<br/>Maintenance(정비 권고)·Planning(APS 입력)]
         abs[Abstractions<br/>IMesDbContext·IClock·IIdGenerator]
     end
     subgraph Dom[Mes.Domain — 외부 의존 0]
-        agg[집계·규칙<br/>Cell 이력·Tray·WorkOrder·Recipe 인터록·Grading·Downtime·OEE·SPC·Alarm·Inventory]
+        agg[집계·규칙<br/>Cell 이력·Tray·WorkOrder·Recipe 인터록·Grading·Downtime·OEE·SPC·공정능력·Alarm·Inventory·탐지기(EWMA·CUSUM·MEWMA)]
     end
     subgraph Infra[Mes.Infrastructure]
         ef[MesDbContext<br/>EF Core·마이그레이션·요약 투영]
@@ -87,7 +95,9 @@ flowchart TB
         erpc[ERP HTTP 클라이언트]
         seed[Seed·Demo]
     end
-    contracts[Mes.Contracts<br/>설비 이벤트·단말 DTO]
+    contracts[Mes.Contracts<br/>설비 이벤트·단말 DTO·수집기 하트비트]
+    aps[Mes.Aps<br/>CP-SAT 배정 솔버]
+    mcpc[Mes.Mcp<br/>MCP 도구 → REST GET]
 
     ep --> uc & integ & rep
     uc --> agg
@@ -97,25 +107,29 @@ flowchart TB
     sp -. 구현 .-> rep
     erpc -. 구현 .-> integ
     ep --> contracts
+    ep --> aps
+    aps --> agg
+    mcpc -. HTTP GET .-> ep
 ```
 
 의존 방향은 **Api → Application → Domain**, Infrastructure 는 Application 의 추상화를 구현한다. 아키텍처 테스트(`tests/Mes.Architecture.Tests`)가 강제하는 것:
-- Domain·Application·BusinessCase·Terminal.Presentation·Simulator 소스에 `DateTime.Now`·`new Random`·`Guid.NewGuid` 금지(IClock·IRandom·IIdGenerator 주입) — 테스트가 결정적.
+- Domain·Application·BusinessCase·Terminal.Presentation·Simulator·Aps·Mcp 소스에 `DateTime.Now`·`new Random`·`Guid.NewGuid` 금지(IClock·IRandom·IIdGenerator 주입) — 테스트가 결정적.
 - 코어 프로젝트가 설비 프로토콜(`Mes.Equipment.*`, `Opc.Ua`)·수집기를 참조하지 않음 — OPC UA 스택(GPL-2.0 Core) 격리.
 - 순수 라이브러리에 WinForms/WPF 참조 금지.
-- 런북이 가리키는 테스트 이름이 실제로 존재.
+- MCP 서버는 DB 를 직접 보지 않고, GET 외 HTTP 요청을 만들지 않음(B-3).
+- 런북이 가리키는 테스트 이름이 실제로 존재, 문서 안 링크가 모두 실제 파일을 가리킴.
 
 ## 4. ISA-95 매핑
 
 | ISA-95 레벨 | 이 프로젝트 | 주기 | 비고 |
 |---|---|---|---|
 | L4 업무 계획·물류 | 가상 ERP: 생산오더, 실적, 재고 | 시간~일 | IF-01~04, [ERP_INTERFACE.md](ERP_INTERFACE.md) |
-| **L3 제조 운영(MES)** | 작업지시, 트레이·셀 추적, 레시피 관리·인터록, 그레이딩, 비가동·OEE, SPC·홀드, 알람 관리, 재고(WIP), 단말 배포 | 분~시간 | 이 저장소의 중심 |
+| **L3 제조 운영(MES)** | 작업지시, 트레이·셀 추적, 레시피 관리·인터록, 그레이딩, 비가동·OEE, SPC·공정능력·홀드, 알람 관리, 정비 권고(예지보전), 충방전기 배정 제안(APS), 재고(WIP), 단말 배포 | 분~시간 | 이 저장소의 중심 |
 | L2 감시·제어 | 수집기(EAP): 폴링, 이벤트 번역, 시작 허가 중계, 결과 ACK | 초 | 레거시 EAP 하드코딩 → 설정 기반 태그 매핑 |
 | L1 감지·조작 | PLC 레지스터·이벤트 링버퍼(가상) | 밀리초~초 | [PLC_MAP.md](PLC_MAP.md) |
 | L0 물리 공정 | 충방전·에이징·OCV(시뮬레이션) | — | [business/FACTORY.md](business/FACTORY.md) |
 
-ISA-95 Part 3 활동 모델 기준으로 보면: 생산 실행(작업지시·추적), 생산 자원(설비 상태·OEE), 품질 운영(그레이딩·SPC·홀드), 재고 운영(WIP 원장)이 L3 안에 있고, 생산 상세 스케줄링은 범위 밖(ERP 오더를 그대로 실행).
+ISA-95 Part 3 활동 모델 기준으로 보면: 생산 실행(작업지시·추적), 생산 자원(설비 상태·OEE), 품질 운영(그레이딩·SPC·홀드), 재고 운영(WIP 원장)·설비 정비(정비 권고)가 L3 안에 있다. 생산 상세 스케줄링은 충방전기 배정 **제안**까지만(B-2, [APS.md](APS.md)) — 반장이 승인하고 트랙인은 사람이 한다.
 
 ## 5. 데이터 흐름
 
@@ -176,7 +190,9 @@ sequenceDiagram
 
 ### 5.4 화면·단말
 
-- 웹: REST 로 조회, SignalR(`/hubs/shopfloor`)로 설비 상태·알람·생산·사유 요청 푸시. 권한은 `/auth/me` 가 내려주는 권한 목록으로 메뉴를 그린다(같은 RolePermissions 표).
+- 웹: REST 로 조회, SignalR(`/hubs/shopfloor`)로 설비 상태·알람·생산·사유 요청 푸시. 디지털 트윈(`/twin`, B-5)은 같은 이벤트로 설비를 갱신하고 트레이 위치는 이벤트 수신 시 재조회([TWIN.md](TWIN.md)). 권한은 `/auth/me` 가 내려주는 권한 목록으로 메뉴를 그린다(같은 RolePermissions 표).
+- AI 클라이언트: MCP 서버가 읽기 전용 토큰(scope `mes.read`, API 가 GET 외 403)으로 REST 를 부르고, 답의 숫자는 근거 검사(`InsightGuard`)를 거친다([MCP.md](MCP.md)).
+- 수집기: 30 s 마다 하트비트(버퍼 대기·실패 큐) → `ops/collectors`·Prometheus([PREDICTIVE.md](PREDICTIVE.md) §6).
 - 단말: 시작 시 버전 확인(익명) → 사원증 로그인 → 체크인(원격 설정) → 15초 주기 조회. 스캔마다 ScanId(멱등), 통신 실패 시 같은 ScanId 로 재전송.
 
 ## 6. 배포
@@ -224,3 +240,5 @@ flowchart LR
 | 추적 정확성 | 트레이 재사용으로 매핑 덮어씀 | 셀 이력 append-only, 적재 이력 언로드 시각만 기록 | ADR-010 |
 | 규칙 일관성 | 규칙이 SP·화면·단말에 흩어짐(레거시) | 도메인 한 곳, SP 는 같은 결과를 내는 복제본(테스트) | ADR-009 |
 | 테스트 가능성 | 시간·난수 의존 | IClock·IRandom·IIdGenerator, 아키텍처 테스트 | ADR-001 |
+| 알람 홍수 방지 | 예지보전 권고가 알람을 늘림 | 권고는 알람 표에 넣지 않고 저장 안 함, 설비당 24 h 묶음 | [PREDICTIVE.md](PREDICTIVE.md) §5, `PredictiveMaintenanceTests` |
+| AI 쓰기 차단 | 언어 모델이 홀드·작업지시를 바꿈 | 읽기 전용 scope(GET 외 403) + 도구 전부 readOnly + 아키텍처 테스트 | [MCP.md](MCP.md), `McpServerTests` |
