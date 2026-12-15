@@ -22,6 +22,7 @@ public enum DatabaseProvider
 {
     Sqlite,
     SqlServer,
+    InMemory,
 }
 
 public static class DependencyInjection
@@ -30,6 +31,8 @@ public static class DependencyInjection
     {
         if (provider == DatabaseProvider.SqlServer)
             o.UseSqlServer(connectionString, s => s.MigrationsAssembly(typeof(MesDbContext).Assembly.FullName).EnableRetryOnFailure(3));
+        else if (provider == DatabaseProvider.InMemory)
+            o.UseInMemoryDatabase("formation-demo", new Microsoft.EntityFrameworkCore.Storage.InMemoryDatabaseRoot());
         else
             o.UseSqlite(connectionString);
         o.ReplaceService<IModelCacheKeyFactory, ProviderModelCacheKeyFactory>();

@@ -36,6 +36,7 @@ export default function LoginPage() {
   return (
     <div className="login">
       <h1>화성 MES 로그인</h1>
+      {process.env.NEXT_PUBLIC_MEMORY_DEMO === "true" && <p><strong>로컬 더미</strong> · 가상 데이터만 사용하며 종료하면 변경 사항이 사라집니다.</p>}
       <p className="muted">데모 계정을 고르세요. 모든 변경은 고른 개인 계정으로 감사 로그에 남습니다.</p>
       <ErrorBox error={error} />
       {mode?.readOnly && (

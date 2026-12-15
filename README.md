@@ -6,6 +6,21 @@
 
 [![CI](https://github.com/j3y3h0/mes-battery-formation/actions/workflows/ci.yml/badge.svg)](https://github.com/j3y3h0/mes-battery-formation/actions/workflows/ci.yml)
 
+## DB와 Docker 없이 로컬 실행
+
+.NET 8 SDK, Node.js 20 이상, Python 3.10 이상이 필요합니다. Copilot 연동 시 uv와 Python 3.12를 준비합니다.
+저장소 루트에서 아래 명령 중 하나를 실행하고 [로그인 화면](http://127.0.0.1:5300/login)에서 sv.choi를 선택합니다.
+
+```sh
+# Formation 단독
+python scripts/local_demo.py
+
+# 옆 폴더에 Copilot 저장소가 있을 때
+python scripts/local_demo.py --copilot ../mes-battery-copilot
+```
+
+종료하면 임시 데이터가 사라집니다. [가상 공장 사용법, 자동 점검과 고도화 순서](docs/LOCAL_DEMO.md)를 참고하세요.
+
 ## 핵심 숫자
 - 셀 역추적 **213 ms → 0.8 ms**(실측, 90일 346만 행 규모의 합성 이력, 인덱스 하나) — [perf/TRACE_QUERY](docs/perf/TRACE_QUERY.md)
 - 측정값 적재(MSSQL) EF **11,445 pts/s → SqlBulkCopy 89,581 pts/s**(실측) — [perf/MEASUREMENT_INGEST](docs/perf/MEASUREMENT_INGEST.md)

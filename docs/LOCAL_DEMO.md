@@ -1,0 +1,55 @@
+# 로컬 가상 공장 실행과 개발 계획
+
+두 저장소의 최신 main을 같은 상위 폴더에 나란히 둔다. Formation만 사용할 때는 Copilot 저장소가 필요 없다.
+Windows PowerShell과 Linux 셸 모두 Formation 저장소 루트에서 실행한다. Python 명령은 설치 환경에 따라 py 또는 python3을 사용해도 된다.
+
+## 준비
+
+- Formation에 .NET 8 SDK, Node.js 20 이상과 npm, Python 3.10 이상이 필요하다.
+- Copilot 연동에는 uv와 Python 3.12 환경이 추가로 필요하다. uv가 Copilot의 잠금 파일에 맞춰 가상 환경을 구성한다.
+- 처음에는 NuGet, npm, Python 패키지를 내려받을 인터넷 연결이 필요하다. DB 연결 문자열, Docker, 모델 키와 별도 시드 작업은 필요 없다.
+
+## 실행
+
+아래 명령 중 하나를 선택한다.
+
+```sh
+# Formation API와 웹
+python scripts/local_demo.py
+
+# Formation API와 웹, MCP, Copilot
+python scripts/local_demo.py --copilot ../mes-battery-copilot
+```
+
+1. 준비 메시지가 뜨면 [로그인 화면](http://127.0.0.1:5300/login)을 열고 반장 sv.choi를 선택한다.
+2. 대시보드와 설비별 OEE를 확인한다. 연동 모드에서는 Copilot에서 “현재 교대 설비별 OEE 알려줘”를 선택하고 전송한다. 근거를 누르면 API에서 조회한 값을 볼 수 있다.
+3. qa.lee와 op.park로 각각 로그인해 “CHG-03 용량 미달 8D 근본 원인”을 질문한다. 품질 담당자에게만 8D 보고서가 검색된다.
+4. 터미널에서 Ctrl+C로 종료한다. 재시작하면 새 서명 키와 가상 이력을 생성한다. 이전 탭에 세션이 남아 있으면 로그아웃하고 다시 로그인한다.
+
+자동 점검은 동일한 명령에 `--check`를 붙인다. 웹 로그인 페이지와 인증된 대시보드 응답을 확인하고, 연동 시 OEE 도구 호출·근거·역할별 문서 접근도 검사한 뒤 종료한다.
+
+```sh
+python scripts/local_demo.py --copilot ../mes-battery-copilot --check
+```
+
+웹 5300, API 5100, 연동 시 Copilot 5810 포트가 필요하다. 포트가 사용 중이면 해당 서비스를 확인한다.
+[API 준비 상태](http://127.0.0.1:5100/health/ready)와 [연동 채팅 준비 상태](http://127.0.0.1:5810/readyz)를 개별 확인할 수 있다.
+Copilot 단독 실행법은 [Copilot README](https://github.com/j3y3h0/mes-battery-copilot#readme)에 있다.
+
+## 확인할 수 있는 범위
+
+- Formation은 Development에서만 EF Core InMemory를 사용한다. SQL 연결이나 SQLite 파일 없이 가상 이력으로 시작한다. 프로세스를 종료하면 변경 내용과 감사 기록이 사라진다.
+- 연동 모드는 MES 로그인 토큰을 검증하고, 설비 조회에는 별도 읽기 전용 서비스 토큰을 쓴다. Copilot이 문서를 메모리에서 검색한다. 규칙 기반 응답이며 외부 모델을 호출하지 않는다.
+- PLC 실시간 투입, 수집기, ERP 동기화는 시작하지 않는다. 실제 SQL 트랜잭션·제약 조건·대량 삭제·성능은 이 모드에서 검증할 수 없다. 기존 DB 기반 시뮬레이션은 `scripts/demo.sh`를 사용한다.
+- 이 모드는 로컬 개발 전용이다. 데모 계정으로 로그인할 수 있으므로 외부에 공개하지 않는다.
+
+## 고도화 순서
+
+| 단계 | 구현 범위 | 완료 기준 |
+|---|---|---|
+| D-1 완료 | 두 앱 단독 및 통합 메모리 실행 | DB 없이 대시보드, OEE, 역할별 문서 조회 성공 |
+| D-2 | Formation에 정상·불량 급증·설비 중단 시나리오 선택 추가. Copilot은 쓰기·개인정보 요청 거절 개선 | 같은 시드에서 설비별 수치가 재현되고 거절 요청에 도구 호출이 없음 |
+| D-3 | MES 화면과 채팅 수치 대조, 기존 100문항 재평가 | 같은 시간대·설비의 수치와 원문 일치, 정상 조회 오거절 및 권한 누출 건수 기록 |
+| D-4 | 서비스 중단·토큰 만료·재로그인 자동 시험 | 오래된 세션을 폐기하고 복구 후 새 조회 성공 |
+
+검증 완료와 공개 여부는 별도로 결정한다. 이 계획은 포트폴리오 게시를 포함하지 않는다.

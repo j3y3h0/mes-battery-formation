@@ -21,7 +21,9 @@ var cfg = builder.Configuration;
 builder.AddMesLogging();
 
 var provider = Enum.Parse<DatabaseProvider>(cfg["Mes:Database:Provider"] ?? nameof(DatabaseProvider.Sqlite), ignoreCase: true);
-var connection = cfg["Mes:Database:ConnectionString"] ?? Environment.GetEnvironmentVariable("MES_DB_CONNECTION")
+if (provider == DatabaseProvider.InMemory && !builder.Environment.IsDevelopment())
+    throw new InvalidOperationException("메모리 데모는 Development 환경에서만 실행할 수 있습니다.");
+var connection = provider == DatabaseProvider.InMemory ? string.Empty : cfg["Mes:Database:ConnectionString"] ?? Environment.GetEnvironmentVariable("MES_DB_CONNECTION")
     ?? (provider == DatabaseProvider.Sqlite ? "Data Source=mes-demo.db" : throw new InvalidOperationException("MSSQL 연결 문자열은 환경변수 MES_DB_CONNECTION 으로 주세요."));
 
 builder.Services.AddSingleton<IClock>(SystemClock.Instance);

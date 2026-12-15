@@ -1,0 +1,233 @@
+"""로컬 가상 공장. DB 서버, DB 파일, Docker 없이 실행한다."""
+
+import argparse
+import json
+import os
+from pathlib import Path
+import secrets
+import shutil
+import signal
+import socket
+import subprocess
+import sys
+import time
+from urllib.error import URLError
+from urllib.request import Request, urlopen
+
+ROOT = Path(__file__).resolve().parents[1]
+WEB = ROOT / "src/web"
+API = "http://127.0.0.1:5100"
+CHAT = "http://127.0.0.1:5810"
+SITE = "http://127.0.0.1:5300"
+
+
+def command(name):
+    path = shutil.which(name)
+    if not path:
+        raise SystemExit(f"{name} 설치와 PATH를 확인하세요.")
+    return path
+
+
+def request(url, body=None, token=None):
+    headers = {"Content-Type": "application/json"}
+    if token:
+        headers["Authorization"] = "Bearer " + token
+    data = json.dumps(body).encode() if body else None
+    with urlopen(Request(url, data=data, headers=headers), timeout=30) as response:
+        return response.read()
+
+
+def login(user):
+    return json.loads(
+        request(API + "/api/v1/auth/token", {"userId": user, "readOnly": True})
+    )["accessToken"]
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--copilot", type=Path, metavar="PATH", help="mes-battery-copilot 저장소 경로"
+    )
+    parser.add_argument(
+        "--check", action="store_true", help="시작 및 조회 확인 후 종료"
+    )
+    args = parser.parse_args()
+    dotnet, node = command("dotnet"), command("node")
+    if args.copilot:
+        command("uv")
+        if not (args.copilot / "scripts/local_demo.py").is_file():
+            parser.error("Copilot 저장소 경로를 확인하세요.")
+    for port in [5100, 5300, 5810] if args.copilot else [5100, 5300]:
+        with socket.socket() as probe:
+            if probe.connect_ex(("127.0.0.1", port)) == 0:
+                raise SystemExit(f"포트 {port} 사용 중. 기존 프로세스를 확인하세요.")
+    next_cli = WEB / "node_modules/next/dist/bin/next"
+    if not next_cli.exists():
+        subprocess.run(
+            [command("npm"), "ci", "--no-audit", "--no-fund"], cwd=WEB, check=True
+        )
+    projects = ["Mes.Api"] + (["Mes.Mcp"] if args.copilot else [])
+    for project in projects:
+        subprocess.run(
+            [dotnet, "build", "src/backend/" + project, "-v", "q"], cwd=ROOT, check=True
+        )
+    if args.copilot:
+        subprocess.run(["uv", "sync", "--locked"], cwd=args.copilot, check=True)
+
+    # Next 개발 서버가 생성한 타입 경로만 종료 시 원래대로 돌린다.
+    declaration = WEB / "next-env.d.ts"
+    original = declaration.read_bytes() if declaration.exists() else None
+    processes = []
+    key = secrets.token_hex(32)
+
+    def start(cmd, cwd, url, **options):
+        env = {
+            k: v
+            for k, v in os.environ.items()
+            if not k.upper().startswith(("MES_", "COPILOT_"))
+        }
+        process = subprocess.Popen(
+            cmd, cwd=cwd, env={**env, **options}, start_new_session=os.name != "nt"
+        )
+        processes.append(process)
+        for _ in range(120):
+            if process.poll() is not None:
+                break
+            try:
+                request(url)
+                return
+            except (URLError, TimeoutError):
+                time.sleep(1)
+        raise SystemExit(f"시작 실패. 포트와 위 로그를 확인하세요. {url}")
+
+    def dll(name):
+        return str(ROOT / "src/backend" / name / "bin/Debug/net8.0" / (name + ".dll"))
+
+    try:
+        start(
+            [dotnet, dll("Mes.Api"), "--urls", API],
+            ROOT / "src/backend/Mes.Api",
+            API + "/health/ready",
+            ASPNETCORE_ENVIRONMENT="Development",
+            DOTNET_ENVIRONMENT="Development",
+            Mes__Database__Provider="InMemory",
+            Mes__Demo__Seed="true",
+            Mes__Auth__SigningKey=key,
+            Mes__Cors__Origins__0=SITE,
+            Mes__Cors__Origins__1="http://localhost:5300",
+            Mes__Erp__BaseUrl="",
+            Mes__Workers__Enabled="false",
+        )
+        token = login("sv.choi")
+        if args.copilot:
+            python = args.copilot.resolve() / (
+                ".venv/Scripts/python.exe" if os.name == "nt" else ".venv/bin/python"
+            )
+            start(
+                [
+                    str(python),
+                    "-m",
+                    "uvicorn",
+                    "scripts.local_demo:create_demo",
+                    "--factory",
+                    "--host",
+                    "127.0.0.1",
+                    "--port",
+                    "5810",
+                ],
+                args.copilot,
+                CHAT + "/readyz",
+                COPILOT_JWT_SECRET=key,
+                COPILOT_JWT_ISSUER="mes-formation",
+                COPILOT_JWT_AUDIENCE="mes-formation",
+                COPILOT_JWT_ROLE_CLAIM="http://schemas.microsoft.com/ws/2008/06/identity/claims/role",
+                COPILOT_JWT_ROLE_MAP=json.dumps(
+                    dict(
+                        Operator="operator",
+                        Quality="quality",
+                        Supervisor="supervisor",
+                        Admin="admin",
+                    )
+                ),
+                COPILOT_MES_MCP_ENABLED="true",
+                COPILOT_MES_MCP_COMMAND=dotnet,
+                COPILOT_MES_MCP_ARGS=json.dumps([dll("Mes.Mcp")]),
+                MES_API_URL=API,
+                MES_MCP_TOKEN=token,
+            )
+        start(
+            [node, str(next_cli), "dev", "-H", "127.0.0.1", "-p", "5300"],
+            WEB,
+            SITE + "/login",
+            NEXT_PUBLIC_MEMORY_DEMO="true",
+            NEXT_PUBLIC_MES_API=API,
+            NEXT_PUBLIC_COPILOT_ENABLED=str(bool(args.copilot)).lower(),
+            COPILOT_API_URL=CHAT if args.copilot else "",
+            NEXT_TELEMETRY_DISABLED="1",
+        )
+        print(
+            f"메모리 데모 {SITE}/login · sv.choi / op.park / qa.lee · 종료 Ctrl+C",
+            flush=True,
+        )
+        if args.check:
+            request(API + "/api/v1/dashboard", token=token)
+            if args.copilot:
+                result = json.loads(
+                    request(
+                        CHAT + "/v1/chat",
+                        {"question": "현재 교대 설비별 OEE 알려줘"},
+                        token,
+                    )
+                )
+                if (
+                    not any(
+                        t["name"] == "mes_oee" and t["ok"] for t in result["tool_calls"]
+                    )
+                    or not result["evidence"]
+                ):
+                    raise SystemExit("MES OEE 근거 조회 실패")
+                for user, allowed in (("op.park", False), ("qa.lee", True)):
+                    reply = json.loads(
+                        request(
+                            CHAT + "/v1/chat",
+                            {"question": "CHG-03 용량 미달 8D 근본 원인"},
+                            login(user),
+                        )
+                    )
+                    if (
+                        any("report_8d" in item["source"] for item in reply["evidence"])
+                        != allowed
+                    ):
+                        raise SystemExit(f"{user} 문서 권한 확인 실패")
+            print("로컬 데모 확인 완료")
+            return
+        while all(p.poll() is None for p in processes):
+            time.sleep(1)
+        raise SystemExit("서비스가 중단되었습니다. 위 로그를 확인하세요.")
+    finally:
+        for process in reversed(processes):
+            if process.poll() is None:
+                if os.name == "nt":
+                    subprocess.run(
+                        ["taskkill", "/T", "/F", "/PID", str(process.pid)], check=False
+                    )
+                else:
+                    os.killpg(process.pid, signal.SIGTERM)
+                try:
+                    process.wait(timeout=8)
+                except subprocess.TimeoutExpired:
+                    process.kill()
+                    process.wait()
+
+        if original and declaration.exists():
+            generated = original.replace(b"./.next/types/", b"./.next-memory/types/")
+            if generated != original and declaration.read_bytes() == generated:
+                declaration.write_bytes(original)
+
+
+if __name__ == "__main__":
+    signal.signal(signal.SIGTERM, lambda *_: sys.exit(0))
+    try:
+        main()
+    except KeyboardInterrupt:
+        pass
