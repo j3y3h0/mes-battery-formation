@@ -32,3 +32,38 @@ test("불량 급증 시 현황판과 채팅 본문 및 근거 원문의 설비�
     await turn.getByRole("button", { name: citation, exact: true }).click();
   }
 });
+
+test("조회 장애 후 재전송하고 인증 만료 후 새 세션에서 다시 조회한다", async ({ page }) => {
+  await login(page, "sv.choi");
+  const launch = page.getByRole("button", { name: "Copilot", exact: true });
+  const dialog = page.getByRole("dialog");
+  const draft = dialog.getByLabel("Copilot 질문");
+  const send = dialog.getByRole("button", { name: "전송" });
+  const turns = dialog.getByRole("article");
+  const question = "최근 24시간 불량 급증 현황 알려줘";
+  await launch.click();
+  await page.route("**/api/copilot/chat", route => route.fulfill({
+    contentType: "text/event-stream",
+    body: 'event: error\ndata: {"error":"mes_unavailable"}\n\n',
+  }), { times: 1 });
+  await draft.fill(question);
+  await send.click();
+  await expect(dialog.getByRole("alert")).toContainText("연결 복구 후");
+  await expect(draft).toHaveValue(question);
+  await expect(turns).toHaveCount(0);
+  await send.click();
+  await expect(turns).toContainText("근거: mes:defect_spike");
+
+  await page.route("**/api/copilot/chat", route => route.fulfill({ status: 401 }), { times: 1 });
+  await draft.fill(question);
+  await send.click();
+  await expect(page).toHaveURL(/\/login$/);
+  expect(await page.evaluate(() => sessionStorage.getItem("mes.session"))).toBeNull();
+  await login(page, "sv.choi");
+  await launch.click();
+  await expect(turns).toHaveCount(0);
+  await expect(draft).toHaveValue("");
+  await draft.fill(question);
+  await send.click();
+  await expect(turns).toContainText("근거: mes:defect_spike");
+});
