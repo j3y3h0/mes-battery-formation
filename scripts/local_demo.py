@@ -85,6 +85,31 @@ def verify_defects(quality, reply):
         if not any(expected in s["text"] and ratio in s["text"] for s in sentences):
             raise ValueError(f"설비별 불량 집계 불일치: {factor['value']} {ratio}")
 
+    verify_evidence(reply, sentences, "defect_spike", "GET /api/v1/insights/defects")
+
+
+def verify_equipment(row, reply):
+    if (
+        not reply["guard"]["passed"]
+        or reply["fallback_used"]
+        or not any(t["name"] == "mes_equipment_status" and t["ok"] for t in reply["tool_calls"])
+    ):
+        raise ValueError("설비 상태 조회 실패")
+    equipment, state, alarms = row["id"], row["state"], row["activeAlarms"]
+    stale = "있음" if row["communicationStale"] else "없음"
+    sentence = {
+        "text": f"설비 {equipment} 현황판 상태 {state}, 활성 알람 {alarms}건, 통신 지연 {stale}.",
+        "evidence": [
+            {"key": "설비", "value": equipment},
+            {"key": "상태", "value": state},
+            {"key": "활성 알람", "value": str(alarms)},
+            {"key": "통신 지연", "value": stale},
+        ],
+    }
+    verify_evidence(reply, [sentence], "equipment_status", "GET /api/v1/dashboard")
+
+
+def verify_evidence(reply, sentences, tool, source):
     evidence = reply["evidence"]
     if len(evidence) != len(sentences):
         raise ValueError("MES 원문과 채팅 근거 개수 불일치")
@@ -92,11 +117,11 @@ def verify_defects(quality, reply):
     if len(lines) != len(sentences) + 1 or not lines[0].startswith("(데모 모델:"):
         raise ValueError("채팅 답변에 예상하지 않은 문장이 있습니다")
     for i, (sentence, item) in enumerate(zip(sentences, evidence, strict=True)):
-        key = f"mes:defect_spike#{i}"
+        key = f"mes:{tool}#{i}"
         pairs = ", ".join(f"{p['key']}={p['value']}" for p in sentence["evidence"])
         text = f"{sentence['text']} (근거: {pairs})"
         if (
-            item["source"] != "GET /api/v1/insights/defects"
+            item["source"] != source
             or item["id"] != key
             or item["text"] != text
         ):
@@ -252,10 +277,10 @@ def main():
         if args.check:
             board = json.loads(request(API + "/api/v1/dashboard", token=token))
             quality = json.loads(request(API + "/api/v1/insights/defects", token=token))
+            charger = next(e for e in board["equipment"] if e["id"] == "CHG-03")
             if args.scenario != "mixed":
                 fault = args.scenario == "fault"
                 spike = args.scenario == "spike"
-                charger = next(e for e in board["equipment"] if e["id"] == "CHG-03")
                 if (
                     quality["cells"] != 64
                     or quality["baselineCells"] != 64
@@ -263,6 +288,7 @@ def main():
                     or quality["isSpike"] != spike
                     or board["openAlarms"] != int(fault)
                     or charger["state"] != ("Alarm" if fault else "Running")
+                    or charger["activeAlarms"] != int(fault)
                 ):
                     raise SystemExit(f"시나리오 확인 실패: {label}")
                 print(f"최근 64셀 중 NG {quality['ng']}개 · CHG-03 {charger['state']}")
@@ -273,6 +299,13 @@ def main():
                     token,
                 )
                 verify_defects(quality, streamed_reply(raw))
+                status = request(
+                    SITE + "/api/copilot/chat",
+                    {"question": "CHG-03 현재 상태 알려줘", "stream": True},
+                    token,
+                )
+                verify_equipment(charger, streamed_reply(status))
+                print(f"설비 상태 대조 완료 CHG-03 {charger['state']} · 활성 알람 {charger['activeAlarms']}건")
                 print(
                     f"현황판·채팅 대조 완료: 불량 {quality['ng']}/{quality['cells']}셀"
                 )

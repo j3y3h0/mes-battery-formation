@@ -3,7 +3,7 @@
 import json
 import unittest
 
-from scripts.local_demo import streamed_reply, verify_defects
+from scripts.local_demo import streamed_reply, verify_defects, verify_equipment
 
 
 class ConsistencyTests(unittest.TestCase):
@@ -80,3 +80,24 @@ class ConsistencyTests(unittest.TestCase):
         ]:
             with self.assertRaises(ValueError):
                 verify_defects(self.quality, {**self.reply, **bad})
+
+    def test_status_must_match_one_dashboard_row(self):
+        row = dict(id="CHG-03", state="Alarm", activeAlarms=1, communicationStale=False)
+        key = "mes:equipment_status#0"
+        text = (
+            "설비 CHG-03 현황판 상태 Alarm, 활성 알람 1건, 통신 지연 없음. "
+            "(근거: 설비=CHG-03, 상태=Alarm, 활성 알람=1, 통신 지연=없음)"
+        )
+        reply = {
+            **self.reply,
+            "tool_calls": [{"name": "mes_equipment_status", "ok": True}],
+            "evidence": [{"id": key, "source": "GET /api/v1/dashboard", "text": text}],
+            "answer": f"(데모 모델: 검증)\n- {text.replace('. ', '; ')} [근거: {key}]",
+        }
+        verify_equipment(row, reply)
+        for change in [
+            {"id": "CHG-01"}, {"state": "Running"},
+            {"activeAlarms": 0}, {"communicationStale": True},
+        ]:
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                verify_equipment({**row, **change}, reply)
