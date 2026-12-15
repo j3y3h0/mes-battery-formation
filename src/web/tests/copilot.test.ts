@@ -45,3 +45,8 @@ it.each([
   const body = stream(`event: error\ndata: ${JSON.stringify({ error, detail: "internal" })}\n\n`);
   await expect(readAnswer(body, vi.fn())).rejects.toThrow(message);
 });
+
+it.each(["2026-12-01T03:00:00", "broken", 10])("잘못된 근거 시각 %s은 거부한다", async as_of => {
+  const result = { answer: "조회", evidence: [{ id: "mes:equipment_status#0", source: "MES", text: "상태", as_of }] };
+  await expect(readAnswer(stream("event: done\ndata: " + JSON.stringify(result) + "\n\n"), vi.fn())).rejects.toThrow("잘못된 응답");
+});

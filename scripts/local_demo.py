@@ -11,6 +11,7 @@ import socket
 import subprocess
 import sys
 import time
+from datetime import datetime
 from pathlib import Path
 from urllib.error import URLError
 from urllib.request import Request, urlopen
@@ -97,8 +98,9 @@ def verify_equipment(row, reply):
         raise ValueError("설비 상태 조회 실패")
     equipment, state, alarms = row["id"], row["state"], row["activeAlarms"]
     stale = "있음" if row["communicationStale"] else "없음"
+    label = "통신 지연으로 현재 상태 미확인, 마지막 기록" if row["communicationStale"] else "현황판 상태"
     sentence = {
-        "text": f"설비 {equipment} 현황판 상태 {state}, 활성 알람 {alarms}건, 통신 지연 {stale}.",
+        "text": f"설비 {equipment} {label} {state}, 활성 알람 {alarms}건, 통신 지연 {stale}.",
         "evidence": [
             {"key": "설비", "value": equipment},
             {"key": "상태", "value": state},
@@ -132,6 +134,16 @@ def verify_evidence(reply, sentences, tool, source):
             raise ValueError(f"채팅 답변 또는 인용 불일치: {key}")
 
 
+def evidence_time(item):
+    value = item.get("as_of")
+    if not isinstance(value, str):
+        raise ValueError("근거 시각 누락")
+    stamp = datetime.fromisoformat(value.replace("Z", "+00:00"))
+    if stamp.tzinfo is None:
+        raise ValueError("근거 시각 시간대 누락")
+    return stamp
+
+
 def verify_handover(reply, equipment, defects):
     """이미 현황판과 대조한 두 단독 조회 결과를 초안 각 항목에서 다시 확인한다."""
     if not reply["guard"]["passed"] or reply["fallback_used"]:
@@ -141,8 +153,13 @@ def verify_handover(reply, equipment, defects):
         ("지정 설비 현재 상태", equipment["evidence"][0]),
         ("전체 라인 최근 하루 품질", defects["evidence"][0]),
     ]:
-        if item not in reply["evidence"]:
+        matches = [e for e in reply["evidence"] if e["id"] == item["id"]]
+        if len(matches) != 1 or any(matches[0][k] != item[k] for k in ("text", "source")):
             raise ValueError(f"인수인계 근거 누락 또는 변경 {title}")
+        if evidence_time(matches[0]) < evidence_time(item):
+            raise ValueError(f"이전 조회보다 오래된 인수인계 근거 {title}")
+        if "현재 상태 미확인" in item["text"]:
+            title = "지정 설비 마지막 기록"
         text = item["text"].split(" (근거:", 1)[0].rstrip(".")
         text = re.sub(r"(?<!\d)[.!?。](?=\s)", ",", text)
         expected.append(f"- {title} · {text} [근거: {item['id']}]")

@@ -28,10 +28,12 @@ public sealed class MesQueryTools(IMesReadApi api)
             if (string.IsNullOrEmpty(id) || !id.Equals(equipmentId.Trim(), StringComparison.OrdinalIgnoreCase)) continue;
             var state = row.GetProperty("state").GetString() ?? throw new McpException("설비 상태 누락");
             var alarms = Fmt.I(row.GetProperty("activeAlarms").GetInt32());
-            var stale = row.GetProperty("communicationStale").GetBoolean() ? "있음" : "없음";
-            var sentence = new InsightSentence("equipment", $"설비 {id} 현황판 상태 {state}, 활성 알람 {alarms}건, 통신 지연 {stale}.",
+            var delayed = row.GetProperty("communicationStale").GetBoolean();
+            var stale = delayed ? "있음" : "없음";
+            var label = delayed ? "통신 지연으로 현재 상태 미확인, 마지막 기록" : "현황판 상태";
+            var sentence = new InsightSentence("equipment", $"설비 {id} {label} {state}, 활성 알람 {alarms}건, 통신 지연 {stale}.",
                 [new("설비", id), new("상태", state), new("활성 알람", alarms), new("통신 지연", stale)]);
-            return new McpAnswer("equipment_status", "GET " + path, [sentence], null, row).ToJson();
+            return new McpAnswer("equipment_status", "GET " + path, [sentence], null, row, board.GetProperty("at").GetDateTimeOffset()).ToJson();
         }
         throw new McpException("equipment_not_found: 현황판에 없는 설비입니다.");
     }
@@ -97,7 +99,7 @@ public sealed class MesQueryTools(IMesReadApi api)
     {
         var path = "/api/v1/insights/defects" + Range(from, to);
         var d = await api.GetAsync(path, ct).ConfigureAwait(false);
-        return new McpAnswer("defect_spike", "GET " + path, McpAnswer.SentencesFrom(d.GetProperty("sentences")), McpAnswer.CorrelationCaution, d).ToJson();
+        return new McpAnswer("defect_spike", "GET " + path, McpAnswer.SentencesFrom(d.GetProperty("sentences")), McpAnswer.CorrelationCaution, d, d.GetProperty("to").GetDateTimeOffset()).ToJson();
     }
 
     [McpServerTool(Name = "downtime_pareto", ReadOnly = true, Destructive = false, Idempotent = true, OpenWorld = false)]

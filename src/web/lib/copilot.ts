@@ -1,6 +1,13 @@
-export type Evidence = { id: string; source: string; text: string };
+export type Evidence = { id: string; source: string; text: string; as_of?: string };
 export type Answer = { answer: string; evidence: Evidence[] };
 export type Turn = Answer & { question: string };
+
+function validEvidence(e: Evidence) {
+  if (!e || ![e.id, e.source, e.text].every(v => typeof v === "string")) return false;
+  if (e.as_of === undefined) return true;
+  return typeof e.as_of === "string" && /T.*(Z|[+-]\d{2}:\d{2})$/.test(e.as_of) &&
+    Number.isFinite(Date.parse(e.as_of));
+}
 
 export class MesQueryError extends Error {}
 
@@ -27,7 +34,7 @@ export async function readAnswer(stream: ReadableStream<Uint8Array>, onText: (te
         if (type === "token" && typeof data.text === "string") onText(data.text);
         if (type === "done") {
           if (typeof data.answer !== "string" || !Array.isArray(data.evidence) ||
-            !data.evidence.every((e: Evidence) => e && [e.id, e.source, e.text].every(v => typeof v === "string"))) {
+            !data.evidence.every(validEvidence)) {
             throw new Error("잘못된 응답");
           }
           return { answer: data.answer, evidence: data.evidence };
