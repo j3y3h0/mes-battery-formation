@@ -41,6 +41,7 @@ public class DemoScenarioTests : IDisposable
     [InlineData(DemoScenario.Mode.Normal)]
     [InlineData(DemoScenario.Mode.Spike)]
     [InlineData(DemoScenario.Mode.Fault)]
+    [InlineData(DemoScenario.Mode.Stale)]
     public async Task 같은_시드와_끝시각이면_같은_데이터(DemoScenario.Mode mode)
     {
         using var other = new MesFixture();

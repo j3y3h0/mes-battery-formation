@@ -26,6 +26,7 @@ public class MemoryDemoTests
     [Theory]
     [InlineData("normal", 0, "Running", 0)]
     [InlineData("spike", 17, "Running", 0)]
+    [InlineData("stale", 0, "Running", 0)]
     [InlineData("fault", 0, "Alarm", 1)]
     public async Task 시나리오별_판정과_설비_상태가_조회된다(string mode, int ng, string state, int alarms)
     {
@@ -43,6 +44,10 @@ public class MemoryDemoTests
         client.DefaultRequestHeaders.Authorization = new("Bearer", token!.AccessToken);
         var board = await client.GetFromJsonAsync<JsonElement>("/api/v1/dashboard");
         var charger = board.GetProperty("equipment").EnumerateArray().Single(e => e.GetProperty("id").GetString() == "CHG-03");
+        var delayed = board.GetProperty("equipment").EnumerateArray()
+            .Where(e => e.GetProperty("communicationStale").GetBoolean())
+            .Select(e => e.GetProperty("id").GetString()).ToArray();
+        Assert.Equal(mode == "stale" ? new[] { "CHG-03" } : Array.Empty<string>(), delayed);
         Assert.Equal(state, charger.GetProperty("state").GetString());
         Assert.Equal(alarms, board.GetProperty("openAlarms").GetInt32());
         Assert.Equal(alarms, charger.GetProperty("activeAlarms").GetInt32());
