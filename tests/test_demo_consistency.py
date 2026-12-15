@@ -1,0 +1,82 @@
+"""실행 명령: python -m unittest discover -s tests -p test_demo_consistency.py"""
+
+import json
+import unittest
+
+from scripts.local_demo import streamed_reply, verify_defects
+
+
+class ConsistencyTests(unittest.TestCase):
+    def setUp(self):
+        self.quality = {
+            "cells": 64,
+            "ng": 17,
+            "candidates": [
+                {"dimension": "설비", "value": "CHG-03", "ng": 16, "cells": 32}
+            ],
+            "sentences": [
+                {
+                    "text": "NG 율 26.6%(17/64).",
+                    "evidence": [{"key": "NG", "value": "17"}],
+                },
+                {
+                    "text": "설비 CHG-03: NG 율 50.0%(16/32).",
+                    "evidence": [{"key": "설비", "value": "CHG-03"}],
+                },
+            ],
+        }
+        self.reply = {
+            "guard": {"passed": True},
+            "fallback_used": False,
+            "tool_calls": [{"name": "mes_defect_spike", "ok": True}],
+            "answer": "(데모 모델: 테스트)\n- NG 율 26.6%(17/64); (근거: NG=17) [근거: mes:defect_spike#0]\n"
+            "- 설비 CHG-03: NG 율 50.0%(16/32); (근거: 설비=CHG-03) [근거: mes:defect_spike#1]",
+            "evidence": [
+                {
+                    "source": "GET /api/v1/insights/defects",
+                    "id": "mes:defect_spike#0",
+                    "text": "NG 율 26.6%(17/64). (근거: NG=17)",
+                },
+                {
+                    "source": "GET /api/v1/insights/defects",
+                    "id": "mes:defect_spike#1",
+                    "text": "설비 CHG-03: NG 율 50.0%(16/32). (근거: 설비=CHG-03)",
+                },
+            ],
+        }
+
+    def test_stream_and_evidence(self):
+        token = json.dumps({"text": self.reply["answer"]})
+        raw = f"event: token\ndata: {token}\n\nevent: done\ndata: {json.dumps(self.reply)}\n\n"
+        verify_defects(self.quality, streamed_reply(raw.encode()))
+        with self.assertRaises(ValueError):
+            streamed_reply(raw.replace("17/64", "18/64", 1).encode())
+
+    def test_wrong_dashboard_total(self):
+        with self.assertRaises(ValueError):
+            verify_defects({**self.quality, "ng": 18}, self.reply)
+
+    def test_wrong_equipment(self):
+        self.quality["candidates"][0]["value"] = "CHG-04"
+        with self.assertRaises(ValueError):
+            verify_defects(self.quality, self.reply)
+
+    def test_wrong_answer_or_citation(self):
+        for old, new in [("17/64", "7/64"), ("CHG-03", "CHG-01"), ("#1", "#0")]:
+            bad = self.reply["answer"].replace(old, new)
+            with self.assertRaises(ValueError):
+                verify_defects(self.quality, {**self.reply, "answer": bad})
+
+    def test_wrong_source_or_period(self):
+        self.reply["evidence"][0]["source"] += "?from=2026-01-01"
+        with self.assertRaises(ValueError):
+            verify_defects(self.quality, self.reply)
+
+    def test_fallback_and_guard(self):
+        for bad in [
+            {"fallback_used": True},
+            {"guard": {"passed": False}},
+            {"tool_calls": []},
+        ]:
+            with self.assertRaises(ValueError):
+                verify_defects(self.quality, {**self.reply, **bad})

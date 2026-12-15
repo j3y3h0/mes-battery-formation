@@ -3,7 +3,7 @@
 import argparse
 import json
 import os
-from pathlib import Path
+import re
 import secrets
 import shutil
 import signal
@@ -11,6 +11,7 @@ import socket
 import subprocess
 import sys
 import time
+from pathlib import Path
 from urllib.error import URLError
 from urllib.request import Request, urlopen
 
@@ -41,6 +42,69 @@ def login(user):
     return json.loads(
         request(API + "/api/v1/auth/token", {"userId": user, "readOnly": True})
     )["accessToken"]
+
+
+def streamed_reply(raw):
+    """웹 프록시가 전달한 토큰과 최종 응답이 일치해야 한다."""
+    tokens = []
+    result = None
+    for block in raw.decode().replace("\r\n", "\n").strip().split("\n\n"):
+        fields = dict(line.split(": ", 1) for line in block.splitlines())
+        event = fields["event"]
+        data = json.loads(fields["data"])
+        if event == "error" or result is not None:
+            raise ValueError("채팅 스트림 오류 또는 종료 후 추가 이벤트")
+        if event == "token":
+            tokens.append(data["text"])
+        elif event == "done":
+            result = data
+    if not result or not tokens or "".join(tokens) != result["answer"]:
+        raise ValueError("채팅 스트림 누락 또는 최종 답변 불일치")
+    return result
+
+
+def verify_defects(quality, reply):
+    """현황판 집계 → MES 원문 → 인용 → 표시된 답변을 순서대로 대조한다."""
+    if (
+        not reply["guard"]["passed"]
+        or reply["fallback_used"]
+        or not any(
+            t["name"] == "mes_defect_spike" and t["ok"] for t in reply["tool_calls"]
+        )
+    ):
+        raise ValueError("불량 조회 도구 또는 근거 검사 실패")
+    sentences = quality["sentences"]
+    total = f"({quality['ng']}/{quality['cells']})"
+    if not sentences or total not in sentences[0]["text"]:
+        raise ValueError(f"현황판 전체 불량 집계 불일치: {total}")
+    for factor in quality["candidates"]:
+        if factor["dimension"] != "설비":
+            continue
+        expected = f"설비 {factor['value']}: NG 율 "
+        ratio = f"({factor['ng']}/{factor['cells']})"
+        if not any(expected in s["text"] and ratio in s["text"] for s in sentences):
+            raise ValueError(f"설비별 불량 집계 불일치: {factor['value']} {ratio}")
+
+    evidence = reply["evidence"]
+    if len(evidence) != len(sentences):
+        raise ValueError("MES 원문과 채팅 근거 개수 불일치")
+    lines = reply["answer"].splitlines()
+    if len(lines) != len(sentences) + 1 or not lines[0].startswith("(데모 모델:"):
+        raise ValueError("채팅 답변에 예상하지 않은 문장이 있습니다")
+    for i, (sentence, item) in enumerate(zip(sentences, evidence, strict=True)):
+        key = f"mes:defect_spike#{i}"
+        pairs = ", ".join(f"{p['key']}={p['value']}" for p in sentence["evidence"])
+        text = f"{sentence['text']} (근거: {pairs})"
+        if (
+            item["source"] != "GET /api/v1/insights/defects"
+            or item["id"] != key
+            or item["text"] != text
+        ):
+            raise ValueError(f"MES 원문과 채팅 근거 불일치: {key}")
+        # 규칙 모델은 소수점을 보존하고 문장 끝 구두점만 세미콜론으로 표시한다.
+        rendered = re.sub(r"(?<!\d)[.!?。](?=\s)", ";", text)
+        if f"- {rendered} [근거: {key}]" not in lines:
+            raise ValueError(f"채팅 답변 또는 인용 불일치: {key}")
 
 
 def main():
@@ -157,12 +221,12 @@ def main():
                 COPILOT_JWT_AUDIENCE="mes-formation",
                 COPILOT_JWT_ROLE_CLAIM="http://schemas.microsoft.com/ws/2008/06/identity/claims/role",
                 COPILOT_JWT_ROLE_MAP=json.dumps(
-                    dict(
-                        Operator="operator",
-                        Quality="quality",
-                        Supervisor="supervisor",
-                        Admin="admin",
-                    )
+                    {
+                        "Operator": "operator",
+                        "Quality": "quality",
+                        "Supervisor": "supervisor",
+                        "Admin": "admin",
+                    }
                 ),
                 COPILOT_MES_MCP_ENABLED="true",
                 COPILOT_MES_MCP_COMMAND=dotnet,
@@ -187,10 +251,8 @@ def main():
         )
         if args.check:
             board = json.loads(request(API + "/api/v1/dashboard", token=token))
+            quality = json.loads(request(API + "/api/v1/insights/defects", token=token))
             if args.scenario != "mixed":
-                quality = json.loads(
-                    request(API + "/api/v1/insights/defects", token=token)
-                )
                 fault = args.scenario == "fault"
                 spike = args.scenario == "spike"
                 charger = next(e for e in board["equipment"] if e["id"] == "CHG-03")
@@ -205,6 +267,15 @@ def main():
                     raise SystemExit(f"시나리오 확인 실패: {label}")
                 print(f"최근 64셀 중 NG {quality['ng']}개 · CHG-03 {charger['state']}")
             if args.copilot:
+                raw = request(
+                    SITE + "/api/copilot/chat",
+                    {"question": "최근 24시간 불량 급증 현황 알려줘", "stream": True},
+                    token,
+                )
+                verify_defects(quality, streamed_reply(raw))
+                print(
+                    f"현황판·채팅 대조 완료: 불량 {quality['ng']}/{quality['cells']}셀"
+                )
                 result = json.loads(
                     request(
                         CHAT + "/v1/chat",

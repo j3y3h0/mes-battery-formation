@@ -84,3 +84,4 @@ src/web/e2e/screenshots-tmp/
 .demo.*/
 /src/web/.next-memory/
 /scripts/__pycache__/
+/tests/__pycache__/
