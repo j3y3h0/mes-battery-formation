@@ -8,13 +8,33 @@ using ModelContextProtocol.Server;
 namespace Mes.Mcp;
 
 /// <summary>
-/// MES 조회 도구 6개(TODO B-3). 전부 <c>ReadOnly = true, Destructive = false</c> 이고 API 를 GET 으로만 부른다.
+/// MES 조회 도구 7개. 전부 <c>ReadOnly = true, Destructive = false</c> 이고 API 를 GET 으로만 부른다.
 /// 도구는 숫자를 계산하지 않는다 — API(규칙·통계, 36단계)의 값을 문장 + 근거로 옮길 뿐이고, 모든 문장은 <see cref="McpAnswer.ToJson"/> 의 근거 검사를 통과해야 나간다.
 /// 홀드·레시피 변경·권고 승인 같은 쓰기 도구는 없다(테스트로 강제).
 /// </summary>
 public sealed class MesQueryTools(IMesReadApi api)
 {
     private static readonly TimeSpan Kst = TimeSpan.FromHours(9);
+
+    [McpServerTool(Name = "equipment_status", ReadOnly = true, Destructive = false, Idempotent = true, OpenWorld = false)]
+    [Description("설비 ID로 현황판의 현재 상태, 활성 알람 수, 통신 지연 여부를 조회한다.")]
+    public async Task<string> EquipmentStatus([Description("설비 ID (예: CHG-03)")] string equipmentId, CancellationToken ct = default)
+    {
+        const string path = "/api/v1/dashboard";
+        var board = await api.GetAsync(path, ct).ConfigureAwait(false);
+        foreach (var row in board.GetProperty("equipment").EnumerateArray())
+        {
+            var id = row.GetProperty("id").GetString();
+            if (string.IsNullOrEmpty(id) || !id.Equals(equipmentId.Trim(), StringComparison.OrdinalIgnoreCase)) continue;
+            var state = row.GetProperty("state").GetString() ?? throw new McpException("설비 상태 누락");
+            var alarms = Fmt.I(row.GetProperty("activeAlarms").GetInt32());
+            var stale = row.GetProperty("communicationStale").GetBoolean() ? "있음" : "없음";
+            var sentence = new InsightSentence("equipment", $"설비 {id} 현황판 상태 {state}, 활성 알람 {alarms}건, 통신 지연 {stale}.",
+                [new("설비", id), new("상태", state), new("활성 알람", alarms), new("통신 지연", stale)]);
+            return new McpAnswer("equipment_status", "GET " + path, [sentence], null, row).ToJson();
+        }
+        throw new McpException("equipment_not_found: 현황판에 없는 설비입니다.");
+    }
 
     [McpServerTool(Name = "trace_cell", ReadOnly = true, Destructive = false, Idempotent = true, OpenWorld = false)]
     [Description("셀 ID 로 역추적: 상태·등급·홀드, 거친 공정마다 설비·트레이·슬롯·레시피 버전·결과, 화성 측정값(용량·OCV·IR).")]

@@ -92,6 +92,9 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           global-json-file: global.json
+      - name: 로컬 데모 채팅과 현황판 대조 로직 검증
+        working-directory: .
+        run: python3 -m unittest discover -s tests -p test_demo_consistency.py
       - run: npm ci
       - run: npm run lint
       - run: npm run typecheck

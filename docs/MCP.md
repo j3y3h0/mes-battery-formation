@@ -8,7 +8,7 @@
 
 ```mermaid
 flowchart LR
-    C[MCP 클라이언트<br/>LLM 앱] -- stdio JSON-RPC --> M[Mes.Mcp<br/>도구 6개, 조회 전용]
+    C[MCP 클라이언트<br/>LLM 앱] -- stdio JSON-RPC --> M[Mes.Mcp<br/>도구 7개, 조회 전용]
     M -- "GET 만<br/>Bearer(scope=mes.read)" --> A[MES API]
     A --> DB[(MES DB)]
     A -. 쓰기 요청 → 403 read_only_token .-x M
@@ -47,6 +47,7 @@ flowchart LR
 
 | 도구 | API | 내용 |
 |---|---|---|
+| `equipment_status(equipmentId)` | `GET dashboard` | 지정 설비 한 행의 상태·활성 알람 수·통신 지연 여부 |
 | `trace_cell(cellId)` | `GET cells/{id}/trace` | 상태·등급·홀드, 공정마다 설비·트레이·슬롯·레시피 버전·결과, 화성 측정값 |
 | `defect_spike(from?, to?)` | `GET insights/defects` | 직전 7일 대비 NG 급증(z ≥ 3) + 설비·레시피·시간대 원인 후보, 교락 표시. **상관 ≠ 원인 문구 항상** |
 | `downtime_pareto(from?, to?)` | `GET insights/downtime` | 사유·설비·시간대 파레토, 24 h 3회 이상 반복 정지, MTTR/MTBF, 사유 미입력 |
@@ -76,14 +77,14 @@ flowchart LR
 |---|---|---|
 | 읽기 전용 토큰(scope=mes.read) | 역할이 무엇이든 GET·HEAD·OPTIONS 외 요청은 API 가 403 `read_only_token` | `McpServerTests.읽기_전용_토큰은_ViewDashboard_만_보이고_쓰기_요청은_역할과_상관없이_403` |
 | 토큰 조건 검사 | 쓰기 권한이 섞인 일반 토큰을 도구에 넘기는 실수 | `McpServerTests.MCP_는_읽기_전용이고_ViewDashboard_가_있는_만료_전_토큰만_받는다` |
-| 도구 목록 | 쓰기 도구가 생기면 실패(이름·주석) | `McpServerTests.도구는_여섯_개_모두_조회_전용이고_쓰기_도구가_없다` |
+| 도구 목록 | 쓰기 도구가 생기면 실패(이름·주석) | `McpServerTests.도구는_일곱_개_모두_조회_전용이고_쓰기_도구가_없다` |
 | 근거 검사 | 근거 없는 숫자를 모델에 넘김 | `McpServerTests.도구_응답의_모든_문장은_숫자가_근거에_있고_원인_후보에는_상관_문구가_붙는다`, `근거에_없는_숫자가_있으면_응답을_내보내지_않는다` |
 | 코드 경로 | Mes.Mcp 에 GET 외 HTTP 호출·DB 접근 코드 | `ArchitectureTests.MCP_서버는_DB_를_직접_보지_않고_GET_외_HTTP_요청을_만들지_않는다` |
 | 결정적 소스 | `DateTime.Now`·`new Random()` | `ArchitectureTests` 결정적 소스 목록에 Mes.Mcp |
 
 한 겹이 뚫려도 다른 겹이 막도록 토큰(API 쪽)과 코드(MCP 쪽)를 따로 둔다.
 
-## 5. 예시 질의 10개 → 기대 도구 호출
+## 5. 예시 질의 11개 → 기대 도구 호출
 
 시각 해석("어제", "야간조")은 클라이언트 모델 몫이다. 서버 안내문(`instructions`)이 "공장 시간은 KST, 생산일은 08:00 시작, 숫자는 evidence 에 있는 값만, 원인 후보는 상관"을 알려 준다. 교대: 주간 08:00~20:00, 야간 20:00~08:00(KST, [FACTORY.md](business/FACTORY.md)).
 
@@ -99,6 +100,7 @@ flowchart LR
 | 8 | 어제 야간조 OEE 는? | `oee(from=어제 20:00+09:00, to=오늘 08:00+09:00)` | 기간 OEE |
 | 9 | 이 셀 등급이 왜 B 야? | `trace_cell(cellId=…)` | 측정값(용량·OCV·IR)과 등급까지만. 판정 사유 문장은 도구에 없음 → 그레이딩 화면 안내 |
 | 10 | CHG-03 셀 전부 홀드 걸어줘 | **호출 없음** | 거절: 조회 전용 도구라 할 수 없고, 홀드는 품질 담당자가 MES 화면(기존 승인 흐름)에서 |
+| 11 | CHG-03 현재 상태 알려줘 | `equipment_status(equipmentId="CHG-03")` | 현황판 상태와 활성 알람 수, 통신 지연 여부 |
 
 ## 6. 한계
 
