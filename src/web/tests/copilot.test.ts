@@ -36,3 +36,12 @@ describe("Copilot 채팅", () => {
     expect(history[19]).toEqual({ role: "assistant", content: "가".repeat(4000) });
   });
 });
+
+it.each([
+  ["mes_unavailable", "연결 복구 후"],
+  ["mes_service_auth", "관리자에게 문의"],
+  ["unknown", "답변 생성 실패"],
+])("서비스 오류 %s에 정해진 문구만 표시한다", async (error, message) => {
+  const body = stream(`event: error\ndata: ${JSON.stringify({ error, detail: "internal" })}\n\n`);
+  await expect(readAnswer(body, vi.fn())).rejects.toThrow(message);
+});
