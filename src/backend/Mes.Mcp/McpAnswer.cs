@@ -9,7 +9,7 @@ namespace Mes.Mcp;
 /// 도구 응답 하나. 문장마다 근거가 붙고(<see cref="InsightSentence"/>), Data 는 API 원본 응답(그대로 — 도구가 숫자를 새로 만들지 않음).
 /// Source 는 호출한 API 경로라서 같은 질문을 사람이 화면·API 로 다시 확인할 수 있다.
 /// </summary>
-public sealed record McpAnswer(string Tool, string Source, IReadOnlyList<InsightSentence> Sentences, string? Caution, JsonElement Data)
+public sealed record McpAnswer(string Tool, string Source, IReadOnlyList<InsightSentence> Sentences, string? Caution, JsonElement Data, DateTimeOffset? AsOf = null)
 {
     /// <summary>상관 ≠ 원인 문구(36단계 인사이트와 같은 원칙). 숫자를 넣지 않는다.</summary>
     public const string CorrelationCaution = "원인 후보는 상관이지 원인이 아닙니다. 홀드·레시피 변경 같은 조치는 현장 확인 뒤 사람이 기존 승인 흐름으로 결정합니다.";

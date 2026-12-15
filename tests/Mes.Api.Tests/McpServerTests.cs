@@ -154,6 +154,7 @@ public class McpServerTests : IDisposable
         {
             var status = Answer(await client.CallToolAsync("equipment_status", new Dictionary<string, object?> { ["equipmentId"] = "chg-01" }));
             AssertGrounded(status);
+            Assert.Equal(_f.Clock.UtcNow, status.GetProperty("asOf").GetDateTimeOffset());
             Assert.Equal("GET /api/v1/dashboard", status.GetProperty("source").GetString());
             Assert.Equal("CHG-01", status.GetProperty("data").GetProperty("id").GetString());
             Assert.True((await client.CallToolAsync("equipment_status", new Dictionary<string, object?> { ["equipmentId"] = "CHG-999" })).IsError);
@@ -166,6 +167,7 @@ public class McpServerTests : IDisposable
             var range = new Dictionary<string, object?> { ["from"] = "2026-12-01T00:00:00Z", ["to"] = "2026-12-01T01:00:00Z" };
             var defects = Answer(await client.CallToolAsync("defect_spike", range));
             AssertGrounded(defects);
+            Assert.Equal(defects.GetProperty("data").GetProperty("to").GetDateTimeOffset(), defects.GetProperty("asOf").GetDateTimeOffset());
             Assert.Equal(McpAnswer.CorrelationCaution, defects.GetProperty("caution").GetString());
             AssertGrounded(Answer(await client.CallToolAsync("downtime_pareto", range)));
             var oee = Answer(await client.CallToolAsync("oee", new Dictionary<string, object?>()));
@@ -183,6 +185,28 @@ public class McpServerTests : IDisposable
             Assert.True((await client.CallToolAsync("daily_report", new Dictionary<string, object?> { ["day"] = "어제" })).IsError);
             Assert.True((await client.CallToolAsync("oee", new Dictionary<string, object?> { ["from"] = "2026-12-01T00:00:00Z" })).IsError);
         }
+    }
+
+    private sealed class DelayedDashboard : IMesReadApi
+    {
+        public Task<JsonElement> GetAsync(string pathAndQuery, CancellationToken ct = default) =>
+            Task.FromResult(JsonSerializer.SerializeToElement(new
+            {
+                at = "2026-12-01T03:00:00Z",
+                equipment = new[] { new { id = "CHG-03", state = "Running", activeAlarms = 0, communicationStale = true } }
+            }));
+    }
+
+    [Fact]
+    public async Task 통신_지연이면_현황판_조회_시각과_마지막_기록을_구분한다()
+    {
+        var json = await new MesQueryTools(new DelayedDashboard()).EquipmentStatus("CHG-03");
+        using var doc = JsonDocument.Parse(json);
+        var status = doc.RootElement;
+        AssertGrounded(status);
+        var text = status.GetProperty("sentences")[0].GetProperty("text").GetString();
+        Assert.Contains("현재 상태 미확인, 마지막 기록 Running", text, StringComparison.Ordinal);
+        Assert.Equal(new DateTimeOffset(2026, 12, 1, 3, 0, 0, TimeSpan.Zero), status.GetProperty("asOf").GetDateTimeOffset());
     }
 
     /// <summary>docs/MCP.md 의 예시 질의 표가 실제 도구 이름만 쓰는지(이름이 바뀌면 문서가 낡았다는 신호로 실패).</summary>
