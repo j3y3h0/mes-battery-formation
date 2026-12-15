@@ -3,19 +3,64 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { expireSession } from "@/lib/api";
 import { MesQueryError, historyFor, readAnswer, type Answer, type Evidence, type Turn } from "@/lib/copilot";
+import { evidenceTime, handoverReport } from "@/lib/handover";
 import styles from "./Copilot.module.css";
 
 function EvidenceTime({ item }: { item: Evidence }) {
-  if (!item.as_of) return null;
-  const label = item.id.startsWith("mes:equipment_status#") ? "현황판 조회" :
-    item.id.startsWith("mes:defect_spike#") ? "품질 집계 종료" : null;
-  if (!label) return null;
-  const local = new Date(Date.parse(item.as_of) + 9 * 3600_000).toISOString().slice(0, 19).replace("T", " ");
-  return <div className="muted small">{label} <time dateTime={item.as_of}>{local} KST</time></div>;
+  const time = evidenceTime(item);
+  if (!time) return null;
+  return <div className="muted small">{time.label} <time dateTime={item.as_of}>{time.value}</time></div>;
+}
+
+function HandoverActions({ report }: { report: string }) {
+  const [copying, setCopying] = useState(false);
+  const [notice, setNotice] = useState("");
+  const [manual, setManual] = useState(false);
+
+  async function copy() {
+    setCopying(true);
+    setNotice("");
+    try {
+      await navigator.clipboard.writeText(report);
+      setManual(false);
+      setNotice("인수인계 초안을 복사했습니다.");
+    } catch {
+      setManual(true);
+      setNotice("자동 복사가 차단됐습니다. 아래 내용을 선택해 복사해 주세요.");
+    } finally {
+      setCopying(false);
+    }
+  }
+
+  function download() {
+    try {
+      const url = URL.createObjectURL(new Blob([report], { type: "text/plain;charset=utf-8" }));
+      try {
+        const link = document.createElement("a");
+        link.href = url;
+        link.download = "MES-교대-인수인계-" + new Date().toISOString().replace(/[-:]/g, "").slice(0, 15) + "Z.txt";
+        link.click();
+        setNotice("텍스트 파일 다운로드를 요청했습니다.");
+      } finally {
+        window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+      }
+    } catch {
+      setNotice("파일 저장을 시작하지 못했습니다. 초안 복사를 이용해 주세요.");
+    }
+  }
+
+  return <div className={styles.export} role="group" aria-label="인수인계 내보내기">
+    <button type="button" onClick={copy} disabled={copying}>초안 복사</button>
+    <button type="button" onClick={download}>TXT 저장</button>
+    <span role="status" className="small">{notice}</span>
+    {manual && <textarea aria-label="직접 복사할 초안" readOnly rows={5} value={report}
+      onFocus={event => event.currentTarget.select()} />}
+  </div>;
 }
 
 export function ResponseText({ answer, evidence }: Answer) {
   const [selected, setSelected] = useState("");
+  const report = handoverReport({ answer, evidence });
   const source = evidence.find(e => e.id === selected);
   return <>
     <div className={styles.text}>
@@ -43,6 +88,7 @@ export function ResponseText({ answer, evidence }: Answer) {
         <div className={styles.text}>{e.text}</div>
       </div>)}
     </details>}
+    {report && <HandoverActions report={report} />}
   </>;
 }
 
