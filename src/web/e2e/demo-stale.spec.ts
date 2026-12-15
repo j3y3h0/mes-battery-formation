@@ -1,3 +1,4 @@
+import { readFile } from "node:fs/promises";
 import { expect, test } from "@playwright/test";
 import { login } from "./helpers";
 
@@ -25,4 +26,20 @@ test("통신 지연 시드의 마지막 가동 기록을 현황판과 인수인�
   await expect(source).toContainText("GET /api/v1/dashboard");
   await expect(source).toContainText("활성 알람 0건, 통신 지연 있음");
   await expect(source.locator("time")).toContainText("KST");
+
+  await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
+  await turn.getByRole("button", { name: "초안 복사" }).click();
+  await expect(turn.getByRole("status")).toContainText("복사했습니다");
+  const copied = await page.evaluate(() => navigator.clipboard.readText());
+  const downloading = page.waitForEvent("download");
+  await turn.getByRole("button", { name: "TXT 저장" }).click();
+  const file = await downloading;
+  expect(file.suggestedFilename()).toMatch(/^MES-교대-인수인계-.*\.txt$/);
+  const saved = await readFile(await file.path(), "utf8");
+  expect(saved).toBe(copied.replaceAll("\r\n", "\n"));
+  expect(saved).toContain("현재 상태 미확인, 마지막 기록 Running");
+  expect(saved).toContain("현황판 조회");
+  expect(saved).toContain("품질 집계 종료");
+  expect(saved).toContain("GET /api/v1/insights/defects");
+  expect(saved).not.toContain("작성해줘");
 });

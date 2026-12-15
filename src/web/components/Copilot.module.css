@@ -49,3 +49,6 @@ button.citation { font-size: 13px; color: #1757ac; background: #e6f0fc; padding:
 .source strong { display: block; margin-bottom: 6px; }
 .log summary { cursor: pointer; margin-top: 12px; font-weight: 600; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.export { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.export button { color: #1757ac; background: #e6f0fc; padding: 8px 12px; }
+.export span:not(:empty), .panel .export textarea { flex: 0 0 100%; }
