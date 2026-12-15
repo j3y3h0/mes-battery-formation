@@ -2,8 +2,16 @@
 
 import json
 import unittest
+from contextlib import redirect_stderr, redirect_stdout
+from io import StringIO
 
-from scripts.local_demo import streamed_reply, verify_defects, verify_equipment, verify_handover
+from scripts.local_demo import (
+    check_scenarios,
+    streamed_reply,
+    verify_defects,
+    verify_equipment,
+    verify_handover,
+)
 
 
 class ConsistencyTests(unittest.TestCase):
@@ -120,3 +128,41 @@ class ConsistencyTests(unittest.TestCase):
         ]:
             with self.assertRaises(ValueError):
                 verify_handover({**reply, key: value}, status, self.reply)
+
+
+class ScenarioTests(unittest.TestCase):
+    def test_order_and_success(self):
+        visited = []
+        with redirect_stdout(StringIO()) as log:
+            check_scenarios(visited.append)
+        self.assertEqual(visited, ["normal", "spike", "fault"])
+        self.assertIn("3개 모두 통과", log.getvalue())
+
+    def test_failures_do_not_hide_later_results(self):
+        visited = []
+
+        def run(name):
+            visited.append(name)
+            if name == "normal":
+                raise SystemExit("시작 실패")
+            if name == "fault":
+                raise ValueError("인용 불일치")
+
+        with redirect_stdout(StringIO()) as log, redirect_stderr(StringIO()) as errors:
+            with self.assertRaisesRegex(SystemExit, "normal, fault"):
+                check_scenarios(run)
+        self.assertEqual(visited, ["normal", "spike", "fault"])
+        self.assertIn("[spike] 통과", log.getvalue())
+        self.assertIn("시작 실패", errors.getvalue())
+        self.assertIn("인용 불일치", errors.getvalue())
+
+    def test_shutdown_does_not_launch_next_scenario(self):
+        visited = []
+
+        def stop(name):
+            visited.append(name)
+            raise SystemExit(0)
+
+        with redirect_stdout(StringIO()), self.assertRaises(SystemExit):
+            check_scenarios(stop)
+        self.assertEqual(visited, ["normal"])

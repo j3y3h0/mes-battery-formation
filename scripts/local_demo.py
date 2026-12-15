@@ -150,6 +150,25 @@ def verify_handover(reply, equipment, defects):
         raise ValueError("인수인계 항목 또는 인용 불일치")
 
 
+def check_scenarios(run):
+    """각 공장을 종료한 뒤 다음 공장을 시작한다. 한 건이라도 실패하면 종료 코드가 달라진다."""
+    failed = []
+    for name in ("normal", "spike", "fault"):
+        print(f"[{name}] 검증 시작", flush=True)
+        try:
+            run(name)
+        except (SystemExit, OSError, ValueError, KeyError, TypeError, IndexError, StopIteration, subprocess.SubprocessError) as exc:
+            if isinstance(exc, SystemExit) and exc.code in (None, 0):
+                raise
+            failed.append(name)
+            print(f"[{name}] 실패 · {type(exc).__name__} {exc}", file=sys.stderr, flush=True)
+        else:
+            print(f"[{name}] 통과", flush=True)
+    if failed:
+        raise SystemExit("실패 시나리오 " + ", ".join(failed))
+    print("시나리오 3개 모두 통과")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
@@ -164,14 +183,17 @@ def main():
         "spike": "불량 급증",
         "fault": "설비 고장",
     }
-    parser.add_argument(
+    selection = parser.add_mutually_exclusive_group()
+    selection.add_argument(
+        "--check-all", action="store_true", help="정상·불량 급증·설비 고장을 순서대로 점검 후 종료"
+    )
+    selection.add_argument(
         "--scenario", choices=scenarios, default="mixed", help="가상 공장 초기 상태"
     )
     parser.add_argument("--seed", type=int, default=34, help="측정값 생성 시드")
     args = parser.parse_args()
     if not 0 <= args.seed <= 2147483647:
         parser.error("시드는 0~2147483647 사이의 정수여야 합니다.")
-    label = f"{scenarios[args.scenario]} · 시드 {args.seed}"
     dotnet, node = command("dotnet"), command("node")
     if args.copilot:
         command("uv")
@@ -194,6 +216,17 @@ def main():
     if args.copilot:
         subprocess.run(["uv", "sync", "--locked"], cwd=args.copilot, check=True)
 
+    def run(name):
+        label = f"{scenarios[name]} · 시드 {args.seed}"
+        run_demo(args, name, label, dotnet, node, next_cli)
+
+    if args.check_all:
+        check_scenarios(run)
+    else:
+        run(args.scenario)
+
+
+def run_demo(args, scenario, label, dotnet, node, next_cli):
     # Next 개발 서버가 생성한 타입 경로만 종료 시 원래대로 돌린다.
     declaration = WEB / "next-env.d.ts"
     original = declaration.read_bytes() if declaration.exists() else None
@@ -232,7 +265,7 @@ def main():
             DOTNET_ENVIRONMENT="Development",
             Mes__Database__Provider="InMemory",
             Mes__Demo__Seed="true",
-            Mes__Demo__Scenario=args.scenario,
+            Mes__Demo__Scenario=scenario,
             Mes__Demo__RandomSeed=str(args.seed),
             Mes__Auth__SigningKey=key,
             Mes__Cors__Origins__0=SITE,
@@ -292,13 +325,13 @@ def main():
             f"메모리 데모 {label} · {SITE}/login · sv.choi / op.park / qa.lee · 종료 Ctrl+C",
             flush=True,
         )
-        if args.check:
+        if args.check or args.check_all:
             board = json.loads(request(API + "/api/v1/dashboard", token=token))
             quality = json.loads(request(API + "/api/v1/insights/defects", token=token))
             charger = next(e for e in board["equipment"] if e["id"] == "CHG-03")
-            if args.scenario != "mixed":
-                fault = args.scenario == "fault"
-                spike = args.scenario == "spike"
+            if scenario != "mixed":
+                fault = scenario == "fault"
+                spike = scenario == "spike"
                 if (
                     quality["cells"] != 64
                     or quality["baselineCells"] != 64
