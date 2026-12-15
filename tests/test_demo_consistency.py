@@ -2,8 +2,16 @@
 
 import json
 import unittest
+from contextlib import redirect_stderr, redirect_stdout
+from io import StringIO
 
-from scripts.local_demo import streamed_reply, verify_defects, verify_equipment
+from scripts.local_demo import (
+    check_scenarios,
+    streamed_reply,
+    verify_defects,
+    verify_equipment,
+    verify_handover,
+)
 
 
 class ConsistencyTests(unittest.TestCase):
@@ -101,3 +109,60 @@ class ConsistencyTests(unittest.TestCase):
         ]:
             with self.subTest(change=change), self.assertRaises(ValueError):
                 verify_equipment({**row, **change}, reply)
+
+    def test_handover_preserves_sources_and_scope(self):
+        row = {"id": "mes:equipment_status#0", "text": "설비 CHG-03 상태 Alarm.", "source": "GET /api/v1/dashboard"}
+        status = {"evidence": [row]}
+        reply = {
+            **self.reply,
+            "evidence": [row, *self.reply["evidence"]],
+            "answer": "교대 인수인계 초안\n"
+            "- 지정 설비 현재 상태 · 설비 CHG-03 상태 Alarm [근거: mes:equipment_status#0]\n"
+            "- 전체 라인 최근 하루 품질 · NG 율 26.6%(17/64) [근거: mes:defect_spike#0]",
+        }
+        verify_handover(reply, status, self.reply)
+        for key, value in [
+            ("answer", reply["answer"].replace("전체 라인", "지정 설비")),
+            ("answer", reply["answer"].replace("17/64", "2/64")),
+            ("evidence", self.reply["evidence"]),
+        ]:
+            with self.assertRaises(ValueError):
+                verify_handover({**reply, key: value}, status, self.reply)
+
+
+class ScenarioTests(unittest.TestCase):
+    def test_order_and_success(self):
+        visited = []
+        with redirect_stdout(StringIO()) as log:
+            check_scenarios(visited.append)
+        self.assertEqual(visited, ["normal", "spike", "fault"])
+        self.assertIn("3개 모두 통과", log.getvalue())
+
+    def test_failures_do_not_hide_later_results(self):
+        visited = []
+
+        def run(name):
+            visited.append(name)
+            if name == "normal":
+                raise SystemExit("시작 실패")
+            if name == "fault":
+                raise ValueError("인용 불일치")
+
+        with redirect_stdout(StringIO()) as log, redirect_stderr(StringIO()) as errors:
+            with self.assertRaisesRegex(SystemExit, "normal, fault"):
+                check_scenarios(run)
+        self.assertEqual(visited, ["normal", "spike", "fault"])
+        self.assertIn("[spike] 통과", log.getvalue())
+        self.assertIn("시작 실패", errors.getvalue())
+        self.assertIn("인용 불일치", errors.getvalue())
+
+    def test_shutdown_does_not_launch_next_scenario(self):
+        visited = []
+
+        def stop(name):
+            visited.append(name)
+            raise SystemExit(0)
+
+        with redirect_stdout(StringIO()), self.assertRaises(SystemExit):
+            check_scenarios(stop)
+        self.assertEqual(visited, ["normal"])
