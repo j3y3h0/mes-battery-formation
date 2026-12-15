@@ -23,6 +23,7 @@ scripts/demo.sh   # 가상 PLC → 수집기 → MES API → 웹
 - API: http://localhost:5000/swagger
 - Docker만 있으면 `docker compose up --build`로 실행할 수 있습니다.
 - 자세한 내용: [docs/DEMO.md](docs/DEMO.md)
+- [MES Copilot 패널 연결](docs/DEMO.md#mes-copilot-패널) — 기존 MES 로그인으로 설비·절차서를 조회하고 인용된 근거를 확인합니다.
 
 <img src="docs/screenshots/demo.gif" alt="데모(25초): 로그인 → 현황판 실시간 갱신 → 셀 역추적 → 레시피 승인(4-eyes) → OEE·SPC" width="760">
 

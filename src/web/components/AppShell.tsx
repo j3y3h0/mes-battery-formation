@@ -4,6 +4,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, type ReactNode } from "react";
 import { visibleMenu } from "@/lib/menu";
 import { useSession } from "./session";
+import { Copilot } from "./Copilot";
 
 export function AppShell({ children }: { children: ReactNode }) {
   const { session, ready, setSession } = useSession();
@@ -25,6 +26,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           <strong>화성 MES</strong>
           <span className="muted small">F1 · 가상 공장</span>
         </div>
+        {process.env.NEXT_PUBLIC_COPILOT_ENABLED === "true" && <Copilot key={session.token} token={session.token} />}
         <nav>
           {visibleMenu(session.permissions).map((m) => (
             <Link key={m.href} href={m.href} className={path === m.href ? "active" : ""} aria-current={path === m.href ? "page" : undefined}>
