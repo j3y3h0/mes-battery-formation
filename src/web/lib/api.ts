@@ -10,12 +10,34 @@ export class ApiError extends Error {
   }
 }
 
-export function loadSession(): Session | null {
+export const SESSION_EXPIRED = "mes:session-expired";
+
+function storedSession(): Session | null {
   if (typeof window === "undefined") return null;
   const raw = window.sessionStorage.getItem(KEY);
   if (!raw) return null;
-  const s = JSON.parse(raw) as Session;
-  return new Date(s.expiresAt).getTime() > Date.now() ? s : null;
+  try {
+    const s = JSON.parse(raw);
+    if (typeof s?.token === "string" && s.token) return s as Session;
+  } catch {
+    // 손상된 탭 저장소는 로그인 화면에서 복구한다.
+  }
+  saveSession(null);
+  return null;
+}
+
+export function expireSession(token: string) {
+  // 이전 요청의 늦은 401 응답이 새 로그인을 지우지 않도록 한다.
+  if (storedSession()?.token !== token) return;
+  saveSession(null);
+  window.dispatchEvent(new Event(SESSION_EXPIRED));
+}
+
+export function loadSession(): Session | null {
+  const s = storedSession();
+  if (!s || Date.parse(s.expiresAt) > Date.now()) return s;
+  expireSession(s.token);
+  return null;
 }
 
 export function saveSession(s: Session | null) {
@@ -47,10 +69,7 @@ export async function api<T>(path: string, init?: RequestInit & { json?: unknown
     headers: { ...headers, ...(init?.headers as Record<string, string> | undefined) },
     body: init?.json !== undefined ? JSON.stringify(init.json) : init?.body,
   });
-  if (res.status === 401 && typeof window !== "undefined") {
-    saveSession(null);
-    window.location.href = "/login";
-  }
+  if (res.status === 401 && s) expireSession(s.token);
   if (!res.ok) throw await parseProblem(res);
   if (res.status === 204) return undefined as T;
   const text = await res.text();

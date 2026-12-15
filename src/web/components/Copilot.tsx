@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { historyFor, readAnswer, type Answer, type Turn } from "@/lib/copilot";
+import { expireSession } from "@/lib/api";
+import { MesQueryError, historyFor, readAnswer, type Answer, type Turn } from "@/lib/copilot";
 import styles from "./Copilot.module.css";
 
 export function ResponseText({ answer, evidence }: Answer) {
@@ -67,6 +68,7 @@ export function Copilot({ token }: { token: string }) {
         signal: controller.signal,
       });
       if (!response.ok || !response.body) {
+        if (response.status === 401) expireSession(token);
         setError(response.status === 401 ? "인증에 실패했습니다. 다시 로그인해 주세요." :
           response.status === 403 ? "이 계정에는 Copilot 사용 권한이 없습니다." :
           "Copilot에 연결할 수 없습니다. 서버 설정과 연결을 확인해 주세요.");
@@ -75,9 +77,9 @@ export function Copilot({ token }: { token: string }) {
       }
       const result = await readAnswer(response.body, text => setPartial(previous => previous + text));
       setTurns(previous => [...previous, { question, ...result }]);
-    } catch {
+    } catch (cause) {
       setDraft(question);
-      if (!controller.signal.aborted) setError("답변을 받지 못했습니다. 질문을 다시 보내 주세요.");
+      if (!controller.signal.aborted) setError(cause instanceof MesQueryError ? cause.message : "답변을 받지 못했습니다. 질문을 다시 보내 주세요.");
     } finally {
       active.current = null;
       setPending("");
