@@ -83,6 +83,26 @@ test("인수인계 초안은 설비와 전체 라인 품질의 근거를 각각 
   ]) {
     await turn.getByRole("button", { name: `[근거: mes:${key}#0]`, exact: true }).click();
     await expect(turn.getByLabel("근거 원문")).toContainText(source);
-    await expect(turn.getByLabel("근거 원문")).toContainText(value);
+    const panel = turn.getByLabel("근거 원문");
+    await expect(panel).toContainText(value);
+    await expect(panel).toContainText(key === "equipment_status" ? "현황판 조회" : "품질 집계 종료");
+    await expect(panel.locator("time")).toHaveText(/\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2} KST/);
   }
+});
+
+test("통신 지연 중에는 가동 기록을 현재 상태로 표시하지 않는다", async ({ page }) => {
+  await page.route("**/api/v1/dashboard", async route => {
+    if (route.request().method() !== "GET") return route.continue();
+    const response = await route.fetch();
+    const board = await response.json();
+    const row = board.equipment.find((e: { id: string }) => e.id === "CHG-03");
+    row.communicationStale = true;
+    await route.fulfill({ response, json: board });
+  });
+  await login(page, "sv.choi");
+  const card = page.getByTestId("eq-CHG-03");
+  await expect(card).toContainText("마지막 기록 · 가동");
+  await expect(card).toContainText("현재 상태 미확인");
+  await expect(card).not.toContainText("경과");
+  await expect(card).toHaveClass(/tone-warning/);
 });

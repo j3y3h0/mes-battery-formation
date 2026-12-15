@@ -2,8 +2,17 @@
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { expireSession } from "@/lib/api";
-import { MesQueryError, historyFor, readAnswer, type Answer, type Turn } from "@/lib/copilot";
+import { MesQueryError, historyFor, readAnswer, type Answer, type Evidence, type Turn } from "@/lib/copilot";
 import styles from "./Copilot.module.css";
+
+function EvidenceTime({ item }: { item: Evidence }) {
+  if (!item.as_of) return null;
+  const label = item.id.startsWith("mes:equipment_status#") ? "현황판 조회" :
+    item.id.startsWith("mes:defect_spike#") ? "품질 집계 종료" : null;
+  if (!label) return null;
+  const local = new Date(Date.parse(item.as_of) + 9 * 3600_000).toISOString().slice(0, 19).replace("T", " ");
+  return <div className="muted small">{label} <time dateTime={item.as_of}>{local} KST</time></div>;
+}
 
 export function ResponseText({ answer, evidence }: Answer) {
   const [selected, setSelected] = useState("");
@@ -23,12 +32,14 @@ export function ResponseText({ answer, evidence }: Answer) {
     </div>
     {source && <section className={styles.source} aria-label="근거 원문">
       <strong>{source.source}</strong>
+      <EvidenceTime item={source} />
       <div className={styles.text}>{source.text}</div>
     </section>}
     {evidence.length > 0 && <details>
       <summary>전체 근거 {evidence.length}건</summary>
       {evidence.map(e => <div className={styles.source} key={e.id}>
         <strong>{e.id} · {e.source}</strong>
+        <EvidenceTime item={e} />
         <div className={styles.text}>{e.text}</div>
       </div>)}
     </details>}

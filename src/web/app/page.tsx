@@ -81,19 +81,20 @@ export default function DashboardPage() {
             <div className="eq-grid">
               {data.equipment.map((e) => {
                 const m = stateMeta(e.state);
+                const tone = e.communicationStale ? "warning" : m.tone;
                 return (
-                  <article key={e.id} className={`eq-card tone-${m.tone}`} data-testid={`eq-${e.id}`}>
+                  <article key={e.id} className={`eq-card tone-${tone}`} data-testid={`eq-${e.id}`}>
                     <div className="row" style={{ justifyContent: "space-between" }}>
                       <h3>{e.id}</h3>
-                      <StatusBadge tone={m.tone} icon={m.icon} label={m.label} />
+                      <StatusBadge tone={tone} icon={e.communicationStale ? "⌁" : m.icon} label={e.communicationStale ? `마지막 기록 · ${m.label}` : m.label} />
                     </div>
-                    <div className="eq-meta"><span>{typeLabel(e.type)}</span><span>{minutesLabel(timeSpanMinutes(e.inState))} 경과</span></div>
+                    <div className="eq-meta"><span>{typeLabel(e.type)}</span>{!e.communicationStale && <span>{minutesLabel(timeSpanMinutes(e.inState))} 경과</span>}</div>
                     <div className="eq-meta"><span>{e.loadedRecipe ?? "레시피 없음"}</span><span>사이클 {e.cycleCount}</span></div>
                     {(e.activeAlarms > 0 || e.downtimeNeedingReason > 0 || e.communicationStale) && (
                       <div className="row">
                         {e.activeAlarms > 0 && <Link className="flag flag-critical" href="/alarms">⚠ 알람 {e.activeAlarms}</Link>}
                         {e.downtimeNeedingReason > 0 && <Link className="flag" href="/downtime">✎ 사유 입력 필요</Link>}
-                        {e.communicationStale && <span className="flag">⌁ 통신 확인</span>}
+                        {e.communicationStale && <span className="flag">⌁ 통신 지연 · 현재 상태 미확인</span>}
                       </div>
                     )}
                   </article>

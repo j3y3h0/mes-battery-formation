@@ -112,10 +112,12 @@ class ConsistencyTests(unittest.TestCase):
 
     def test_handover_preserves_sources_and_scope(self):
         row = {"id": "mes:equipment_status#0", "text": "설비 CHG-03 상태 Alarm.", "source": "GET /api/v1/dashboard"}
+        row["as_of"] = "2026-12-01T10:00:00+09:00"
+        self.reply["evidence"][0]["as_of"] = "2026-12-01T01:00:00Z"
         status = {"evidence": [row]}
         reply = {
             **self.reply,
-            "evidence": [row, *self.reply["evidence"]],
+            "evidence": [{**row, "as_of": "2026-12-01T01:00:01Z"}, *self.reply["evidence"]],
             "answer": "교대 인수인계 초안\n"
             "- 지정 설비 현재 상태 · 설비 CHG-03 상태 Alarm [근거: mes:equipment_status#0]\n"
             "- 전체 라인 최근 하루 품질 · NG 율 26.6%(17/64) [근거: mes:defect_spike#0]",
@@ -125,6 +127,9 @@ class ConsistencyTests(unittest.TestCase):
             ("answer", reply["answer"].replace("전체 라인", "지정 설비")),
             ("answer", reply["answer"].replace("17/64", "2/64")),
             ("evidence", self.reply["evidence"]),
+            ("evidence", [{**row, "as_of": "2026-12-01T00:59:00Z"}, *self.reply["evidence"]]),
+            ("evidence", [{**row, "as_of": None}, *self.reply["evidence"]]),
+            ("evidence", [{**row, "as_of": "2026-12-01T01:00:02"}, *self.reply["evidence"]]),
         ]:
             with self.assertRaises(ValueError):
                 verify_handover({**reply, key: value}, status, self.reply)
