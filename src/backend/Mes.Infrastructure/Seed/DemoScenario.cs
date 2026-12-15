@@ -25,7 +25,7 @@ namespace Mes.Infrastructure.Seed;
 /// </summary>
 public static class DemoScenario
 {
-    public enum Mode { Mixed, Normal, Spike, Fault }
+    public enum Mode { Mixed, Normal, Spike, Fault, Stale }
 
     public sealed record Result(int Trays, int Cells, int Events);
 
@@ -131,6 +131,8 @@ public static class DemoScenario
             var tray = $"TD{i + 5:D3}";
             await Receive(c, tray, wo2, i + 4);
         }
+        // CHG-03만 가동 시작 후 7시간 동안 후속 이벤트가 없다. 현황판의 통신 지연 기준을 그대로 적용한다.
+        if (mode == Mode.Stale) await StartOnly(c, "CHG-03", "TD007");
         await StartOnly(c, "CHG-01", "TD005");
         c.Clock.Advance(TimeSpan.FromMinutes(10));
         await StartOnly(c, "CHG-02", "TD006");
@@ -144,7 +146,7 @@ public static class DemoScenario
             await c.Evt("CHG-02", EquipmentEventType.StateChanged, state: 1);
         }
         c.Clock.Set(end.AddHours(-3));
-        await StartOnly(c, "CHG-03", "TD007");
+        if (mode != Mode.Stale) await StartOnly(c, "CHG-03", "TD007");
         await StartOnly(c, "CHG-04", "TD008");
         if (mode is Mode.Mixed or Mode.Fault)
         {

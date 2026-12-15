@@ -36,22 +36,35 @@ python scripts/local_demo.py --copilot ../mes-battery-copilot
 | `normal` | 0 / 64셀 | CHG-03 가동, 열린 알람 0건 |
 | `spike` | 17 / 64셀 | 불량 급증 표시, CHG-03에서 32셀 중 16셀 불량 |
 | `fault` | 0 / 64셀 | CHG-03 과온 알람 정지, 비가동 사유 입력 필요 |
+| `stale` | 0 / 64셀 | CHG-03만 통신 지연, 마지막 가동 기록 표시, 활성 알람 없음 |
 | `mixed` | 기존 종합 이력 | 도어 인터록, 과온 알람, SPC 이탈 등 |
 
 ```sh
 python scripts/local_demo.py --scenario normal
 python scripts/local_demo.py --scenario spike --seed 73 --copilot ../mes-battery-copilot
 python scripts/local_demo.py --scenario fault
+python scripts/local_demo.py --scenario stale --copilot ../mes-battery-copilot
 ```
 
-세 비교 시나리오는 최근 24시간과 그 직전 7일에 각각 64셀의 판정 이력을 생성한다.
+네 비교 시나리오는 최근 24시간과 그 직전 7일에 각각 64셀의 판정 이력을 생성한다.
 비교 기간의 불량은 0건이다. 급증 시나리오는 CHG-03의 16셀과 CHG-04의 1셀에 52.5 Ah를 입력한다.
 기존 P55 판정 기준의 최저 용량 53 Ah에 미달하므로 불량으로 분류된다. 설비별 집중도는 조사 단서이며 고장 원인을 확정하지 않는다.
 
 `--seed`는 0부터 2147483647까지의 정수이며 기본값은 34다. 같은 시나리오와 시드로 셀 측정값을 재현할 수 있다.
 시각은 실행 시점을 기준으로 잡으므로 교대별 OEE와 경과 시간은 달라질 수 있다. 시뮬레이터가 새 셀을 계속 생산하지 않으므로 시간이 지나면 최근 24시간 집계에서 판정 이력이 빠진다.
 
-## 세 시나리오 일괄 점검
+### 설비 통신 지연 재현
+
+`stale`은 CHG-03에 7시간 전 가동 시작 기록을 남기고 이후 설비 이벤트를 생성하지 않는다.
+기존 현황판이 이 설비의 기준 주기 6시간 30분과 여유 시간 15분을 적용해 통신 지연을 판정한다.
+실제 네트워크 연결과 MES 조회 서비스는 유지된다. 과온으로 정지하는 `fault`와 달리 알람은 발생하지 않는다.
+
+반장 계정으로 로그인하면 CHG-03 카드에서 마지막 가동 기록과 현재 상태 미확인 경고를 볼 수 있다.
+Copilot에서 “CHG-03 교대 인수인계 작성해줘”를 선택하고 설비 근거를 열면 통신 지연과 활성 알람 0건이 표시된다.
+이 상태에서 별도 터미널로 `src/web`에 이동해 `npx playwright test --config playwright.stale.config.ts`를 실행하면 화면과 근거를 함께 점검한다.
+Chromium 설치 방법은 아래 브라우저 시험 절을 참고한다.
+
+## 네 시나리오 일괄 점검
 
 Formation 저장소 루트에서 아래 명령 중 하나를 실행한다.
 
@@ -63,8 +76,8 @@ python scripts/local_demo.py --check-all
 python scripts/local_demo.py --check-all --copilot ../mes-battery-copilot
 ```
 
-빌드와 의존성 준비를 한 번 수행한 뒤 `normal`, `spike`, `fault` 순서로 실행한다.
-시나리오마다 프로세스를 종료하고 새 메모리 데이터와 로그인 키로 시작한다. 같은 `--seed` 값을 세 번 사용한다.
+빌드와 의존성 준비를 한 번 수행한 뒤 `normal`, `spike`, `fault`, `stale` 순서로 실행한다.
+시나리오마다 프로세스를 종료하고 새 메모리 데이터와 로그인 키로 시작한다. 모든 시나리오에 같은 `--seed` 값을 사용한다.
 `--scenario`와 `--check-all`은 함께 사용할 수 없다. 종합 데모는 `--scenario mixed --check`로 별도 점검한다.
 
 각 시나리오의 결과는 이름과 함께 표시된다. 조회나 검증에 실패해도 다음 시나리오를 실행하고,
@@ -149,5 +162,6 @@ Copilot 단독 실행법은 [Copilot README](https://github.com/j3y3h0/mes-batte
 | D-6 완료 | 교대 인수인계용 조회 요약 | 설비 상태와 품질 지표를 각각 출처와 함께 표시하고 일부 조회 실패를 명시 |
 | D-7 완료 | 시나리오 반복 검증 | 정상·급증·고장 시나리오를 한 명령으로 실행하고 실패 항목을 구분 |
 | D-8 완료 | 인수인계 조회 시각과 통신 지연 안내 | 근거별 조회 시각을 표시하고 통신 지연 시 현재 상태로 단정하지 않음 |
+| D-9 완료 | 설비 통신 지연 시나리오와 인수인계 연동 시험 | CHG-03만 지연으로 판정하고 현황판과 채팅 모두 마지막 기록으로 표시 |
 
 검증 완료와 공개 여부는 별도로 결정한다. 이 계획은 포트폴리오 게시를 포함하지 않는다.

@@ -140,8 +140,8 @@ class ScenarioTests(unittest.TestCase):
         visited = []
         with redirect_stdout(StringIO()) as log:
             check_scenarios(visited.append)
-        self.assertEqual(visited, ["normal", "spike", "fault"])
-        self.assertIn("3개 모두 통과", log.getvalue())
+        self.assertEqual(visited, ["normal", "spike", "fault", "stale"])
+        self.assertIn("4개 모두 통과", log.getvalue())
 
     def test_failures_do_not_hide_later_results(self):
         visited = []
@@ -156,8 +156,9 @@ class ScenarioTests(unittest.TestCase):
         with redirect_stdout(StringIO()) as log, redirect_stderr(StringIO()) as errors:
             with self.assertRaisesRegex(SystemExit, "normal, fault"):
                 check_scenarios(run)
-        self.assertEqual(visited, ["normal", "spike", "fault"])
+        self.assertEqual(visited, ["normal", "spike", "fault", "stale"])
         self.assertIn("[spike] 통과", log.getvalue())
+        self.assertIn("[stale] 통과", log.getvalue())
         self.assertIn("시작 실패", errors.getvalue())
         self.assertIn("인용 불일치", errors.getvalue())
 

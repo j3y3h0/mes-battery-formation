@@ -170,7 +170,8 @@ def verify_handover(reply, equipment, defects):
 def check_scenarios(run):
     """각 공장을 종료한 뒤 다음 공장을 시작한다. 한 건이라도 실패하면 종료 코드가 달라진다."""
     failed = []
-    for name in ("normal", "spike", "fault"):
+    names = ("normal", "spike", "fault", "stale")
+    for name in names:
         print(f"[{name}] 검증 시작", flush=True)
         try:
             run(name)
@@ -183,7 +184,7 @@ def check_scenarios(run):
             print(f"[{name}] 통과", flush=True)
     if failed:
         raise SystemExit("실패 시나리오 " + ", ".join(failed))
-    print("시나리오 3개 모두 통과")
+    print(f"시나리오 {len(names)}개 모두 통과")
 
 
 def main():
@@ -199,10 +200,11 @@ def main():
         "normal": "정상 생산",
         "spike": "불량 급증",
         "fault": "설비 고장",
+        "stale": "설비 통신 지연",
     }
     selection = parser.add_mutually_exclusive_group()
     selection.add_argument(
-        "--check-all", action="store_true", help="정상·불량 급증·설비 고장을 순서대로 점검 후 종료"
+        "--check-all", action="store_true", help="정상·불량 급증·설비 고장·통신 지연을 순서대로 점검 후 종료"
     )
     selection.add_argument(
         "--scenario", choices=scenarios, default="mixed", help="가상 공장 초기 상태"
@@ -346,7 +348,13 @@ def run_demo(args, scenario, label, dotnet, node, next_cli):
             board = json.loads(request(API + "/api/v1/dashboard", token=token))
             quality = json.loads(request(API + "/api/v1/insights/defects", token=token))
             charger = next(e for e in board["equipment"] if e["id"] == "CHG-03")
+            state = charger["state"]
+            if charger["communicationStale"]:
+                state = f"통신 지연 · 현재 상태 미확인 · 마지막 기록 {state}"
             if scenario != "mixed":
+                delayed = [row["id"] for row in board["equipment"] if row["communicationStale"]]
+                if delayed != (["CHG-03"] if scenario == "stale" else []):
+                    raise SystemExit(f"통신 지연 설비 불일치 {label} · {delayed}")
                 fault = scenario == "fault"
                 spike = scenario == "spike"
                 if (
@@ -359,7 +367,7 @@ def run_demo(args, scenario, label, dotnet, node, next_cli):
                     or charger["activeAlarms"] != int(fault)
                 ):
                     raise SystemExit(f"시나리오 확인 실패: {label}")
-                print(f"최근 64셀 중 NG {quality['ng']}개 · CHG-03 {charger['state']}")
+                print(f"최근 64셀 중 NG {quality['ng']}개 · CHG-03 {state}")
             if args.copilot:
                 raw = request(
                     SITE + "/api/copilot/chat",
@@ -382,7 +390,7 @@ def run_demo(args, scenario, label, dotnet, node, next_cli):
                 )
                 verify_handover(streamed_reply(handover), equipment, defects)
                 print("교대 인수인계 설비·품질 인용 확인 완료")
-                print(f"설비 상태 대조 완료 CHG-03 {charger['state']} · 활성 알람 {charger['activeAlarms']}건")
+                print(f"설비 상태 대조 완료 CHG-03 {state} · 활성 알람 {charger['activeAlarms']}건")
                 print(
                     f"현황판·채팅 대조 완료: 불량 {quality['ng']}/{quality['cells']}셀"
                 )
