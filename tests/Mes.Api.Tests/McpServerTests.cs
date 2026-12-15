@@ -26,7 +26,7 @@ namespace Mes.Api.Tests;
 /// </summary>
 public class McpServerTests : IDisposable
 {
-    private static readonly string[] Expected = ["daily_report", "defect_spike", "downtime_pareto", "oee", "spc_alarms", "trace_cell"];
+    private static readonly string[] Expected = ["daily_report", "defect_spike", "downtime_pareto", "equipment_status", "oee", "spc_alarms", "trace_cell"];
     private readonly ApiFactory _f = new();
     public void Dispose() => _f.Dispose();
 
@@ -111,7 +111,7 @@ public class McpServerTests : IDisposable
     }
 
     [Fact]
-    public async Task 도구는_여섯_개_모두_조회_전용이고_쓰기_도구가_없다()
+    public async Task 도구는_일곱_개_모두_조회_전용이고_쓰기_도구가_없다()
     {
         var (client, server) = await ConnectAsync(new HttpMesReadApi(await Bearer(await Token("op.park", true))));
         await using (server)
@@ -152,6 +152,12 @@ public class McpServerTests : IDisposable
         await using (server)
         await using (client)
         {
+            var status = Answer(await client.CallToolAsync("equipment_status", new Dictionary<string, object?> { ["equipmentId"] = "chg-01" }));
+            AssertGrounded(status);
+            Assert.Equal("GET /api/v1/dashboard", status.GetProperty("source").GetString());
+            Assert.Equal("CHG-01", status.GetProperty("data").GetProperty("id").GetString());
+            Assert.True((await client.CallToolAsync("equipment_status", new Dictionary<string, object?> { ["equipmentId"] = "CHG-999" })).IsError);
+
             var trace = Answer(await client.CallToolAsync("trace_cell", new Dictionary<string, object?> { ["cellId"] = "CF1261201000001" }));
             AssertGrounded(trace);
             Assert.Contains(trace.GetProperty("sentences").EnumerateArray(), s => s.GetProperty("text").GetString()!.Contains("설비 CHG-01", StringComparison.Ordinal));
@@ -188,10 +194,10 @@ public class McpServerTests : IDisposable
         var doc = File.ReadAllText(Path.Combine(dir!.FullName, "docs", "MCP.md"));
         var section = doc[doc.IndexOf("## 5.", StringComparison.Ordinal)..doc.IndexOf("## 6.", StringComparison.Ordinal)];
         var rows = section.Split('\n').Where(l => System.Text.RegularExpressions.Regex.IsMatch(l, @"^\| \d+ \|")).ToList();
-        Assert.Equal(10, rows.Count);
+        Assert.Equal(11, rows.Count);
         var called = System.Text.RegularExpressions.Regex.Matches(section, @"`([a-z_]+)\(").Select(m => m.Groups[1].Value).Distinct().ToList();
         var tools = MesMcpServer.Tools(new HttpMesReadApi(new HttpClient())).Select(t => t.ProtocolTool.Name).ToHashSet();
-        Assert.Equal(tools.Order(StringComparer.Ordinal), called.Order(StringComparer.Ordinal)); // 여섯 도구가 모두 예시에 나오고, 없는 도구는 없다
+        Assert.Equal(tools.Order(StringComparer.Ordinal), called.Order(StringComparer.Ordinal)); // 일곱 도구가 모두 예시에 나오고, 없는 도구는 없다
         Assert.Contains(rows, r => r.Contains("호출 없음", StringComparison.Ordinal));          // 쓰기 요청은 거절 예시
     }
 

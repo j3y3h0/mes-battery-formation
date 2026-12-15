@@ -80,7 +80,7 @@ CI([.github/workflows/ci.yml](.github/workflows/ci.yml))는 시크릿 없이 네
 | 계획(APS) | [APS](docs/APS.md)(충방전기 배정: 규칙 기준선 3종 vs CP-SAT, 30일 시뮬레이션, 제안 전용) |
 | 디지털 트윈 | [TWIN](docs/TWIN.md)(3D 라인 배치 three.js, 2D·표 대체, 기존 SignalR 이벤트로 갱신, 렌더 fps 실측) |
 | 예지보전 | [PREDICTIVE](docs/PREDICTIVE.md)(고장 전조 주입, 단일 값·EWMA·CUSUM·MEWMA 를 같은 오경보율로 비교, 알람이 아닌 정비 권고, 수집기 하트비트) |
-| 인사이트·AI | [AI](docs/AI.md) · [MCP](docs/MCP.md)(조회 전용 MCP 서버: 도구 6개, 읽기 전용 토큰, 근거 검사) |
+| 인사이트·AI | [AI](docs/AI.md) · [MCP](docs/MCP.md)(조회 전용 MCP 서버: 도구 7개, 읽기 전용 토큰, 근거 검사) |
 | 경력 자료 | [PROJECT_SUMMARY](docs/career/PROJECT_SUMMARY.md) · [1페이지 요약(PDF)](docs/career/ONE_PAGER.pdf) · [면접 30문항](docs/career/INTERVIEW_QA.md) · [시연 대본](docs/career/DEMO_SCRIPT.md) · [블로그 초안](docs/blog/README.md) |
 | 진행 기록·결과 | [progress](progress.md)(단계별 기록·판단 근거) · [report](report.md)(최종 보고) · [TODO_PROMPT](TODO_PROMPT.md)(다음 작업) |
 
