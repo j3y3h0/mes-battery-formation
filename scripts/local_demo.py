@@ -51,7 +51,20 @@ def main():
     parser.add_argument(
         "--check", action="store_true", help="시작 및 조회 확인 후 종료"
     )
+    scenarios = {
+        "mixed": "종합",
+        "normal": "정상 생산",
+        "spike": "불량 급증",
+        "fault": "설비 고장",
+    }
+    parser.add_argument(
+        "--scenario", choices=scenarios, default="mixed", help="가상 공장 초기 상태"
+    )
+    parser.add_argument("--seed", type=int, default=34, help="측정값 생성 시드")
     args = parser.parse_args()
+    if not 0 <= args.seed <= 2147483647:
+        parser.error("시드는 0~2147483647 사이의 정수여야 합니다.")
+    label = f"{scenarios[args.scenario]} · 시드 {args.seed}"
     dotnet, node = command("dotnet"), command("node")
     if args.copilot:
         command("uv")
@@ -112,6 +125,8 @@ def main():
             DOTNET_ENVIRONMENT="Development",
             Mes__Database__Provider="InMemory",
             Mes__Demo__Seed="true",
+            Mes__Demo__Scenario=args.scenario,
+            Mes__Demo__RandomSeed=str(args.seed),
             Mes__Auth__SigningKey=key,
             Mes__Cors__Origins__0=SITE,
             Mes__Cors__Origins__1="http://localhost:5300",
@@ -160,17 +175,35 @@ def main():
             WEB,
             SITE + "/login",
             NEXT_PUBLIC_MEMORY_DEMO="true",
+            NEXT_PUBLIC_DEMO_LABEL=label,
             NEXT_PUBLIC_MES_API=API,
             NEXT_PUBLIC_COPILOT_ENABLED=str(bool(args.copilot)).lower(),
             COPILOT_API_URL=CHAT if args.copilot else "",
             NEXT_TELEMETRY_DISABLED="1",
         )
         print(
-            f"메모리 데모 {SITE}/login · sv.choi / op.park / qa.lee · 종료 Ctrl+C",
+            f"메모리 데모 {label} · {SITE}/login · sv.choi / op.park / qa.lee · 종료 Ctrl+C",
             flush=True,
         )
         if args.check:
-            request(API + "/api/v1/dashboard", token=token)
+            board = json.loads(request(API + "/api/v1/dashboard", token=token))
+            if args.scenario != "mixed":
+                quality = json.loads(
+                    request(API + "/api/v1/insights/defects", token=token)
+                )
+                fault = args.scenario == "fault"
+                spike = args.scenario == "spike"
+                charger = next(e for e in board["equipment"] if e["id"] == "CHG-03")
+                if (
+                    quality["cells"] != 64
+                    or quality["baselineCells"] != 64
+                    or quality["ng"] != (17 if spike else 0)
+                    or quality["isSpike"] != spike
+                    or board["openAlarms"] != int(fault)
+                    or charger["state"] != ("Alarm" if fault else "Running")
+                ):
+                    raise SystemExit(f"시나리오 확인 실패: {label}")
+                print(f"최근 64셀 중 NG {quality['ng']}개 · CHG-03 {charger['state']}")
             if args.copilot:
                 result = json.loads(
                     request(

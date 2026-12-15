@@ -19,6 +19,8 @@ python scripts/local_demo.py
 python scripts/local_demo.py --copilot ../mes-battery-copilot
 ```
 
+실행 명령 뒤에 `--scenario normal`(정상 생산), `--scenario spike`(불량 급증), `--scenario fault`(설비 고장)를 선택해서 붙일 수 있습니다. 생략하면 기존 종합 데모가 실행됩니다.
+
 종료하면 임시 데이터가 사라집니다. [가상 공장 사용법, 자동 점검과 고도화 순서](docs/LOCAL_DEMO.md)를 참고하세요.
 
 ## 핵심 숫자

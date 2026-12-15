@@ -25,15 +25,18 @@ namespace Mes.Infrastructure.Seed;
 /// </summary>
 public static class DemoScenario
 {
+    public enum Mode { Mixed, Normal, Spike, Fault }
+
     public sealed record Result(int Trays, int Cells, int Events);
 
-    private sealed class Ctx(Func<MesDbContext> newDb, ManualClock clock, Random rnd)
+    private sealed class Ctx(Func<MesDbContext> newDb, ManualClock clock, Random rnd, Mode mode)
     {
         public Func<MesDbContext> NewDb { get; } = newDb;
         public ManualClock Clock { get; } = clock;
         public Random Rnd { get; } = rnd;
         public FixedCurrentUser User { get; } = new(UserContext.System);
         public SequentialIdGenerator Ids { get; } = new(space: 0xD);  // 데모 이력 전용 ID 구간(이후 다른 생성기와 충돌 없음)
+        public Mode Scenario { get; } = mode;
         public int Events { get; set; }
         private int _seq;
 
@@ -68,14 +71,16 @@ public static class DemoScenario
     }
 
     /// <summary>DB 가 시드만 된 상태(작업지시 없음)일 때만 실행. 끝 시각 = end(보통 현재), 이력은 end − 5일부터.</summary>
-    public static async Task<Result?> RunIfEmptyAsync(Func<MesDbContext> newDb, DateTimeOffset end, int seed = 34, CancellationToken ct = default)
+    public static async Task<Result?> RunIfEmptyAsync(Func<MesDbContext> newDb, DateTimeOffset end, int seed = 34, CancellationToken ct = default, Mode mode = Mode.Mixed)
     {
         await using (var db = newDb())
             if (await db.WorkOrders.AnyAsync(ct)) return null;
 
         // 시작 시각을 분 단위로 맞춘 뒤 4일 전부터
         var t0 = new DateTimeOffset(end.Year, end.Month, end.Day, end.Hour, end.Minute, 0, TimeSpan.Zero).AddDays(-5);
-        var c = new Ctx(newDb, new ManualClock(t0), new Random(seed));
+        // 비교용 이력은 첫 두 트레이를 24시간 창 이전에, 나머지를 창 안에서 판정한다.
+        if (mode != Mode.Mixed) t0 = t0.AddHours(-8);
+        var c = new Ctx(newDb, new ManualClock(t0), new Random(seed), mode);
         var wo1 = await NewWorkOrder(c, "PO-DEMO-0001", 3200);
         var wo2 = await NewWorkOrder(c, "PO-DEMO-0002", 1600);
 
@@ -106,10 +111,11 @@ public static class DemoScenario
         for (var i = 0; i < 4; i++)
         {
             var tray = $"TD{i + 1:D3}";
+            if (mode != Mode.Mixed && i == 2) c.Clock.Advance(TimeSpan.FromHours(4));
             await c.Evt("AGR-01", EquipmentEventType.CycleCompleted, tray: tray);
             await c.Evt("OCV-01", EquipmentEventType.TrayLoaded, tray: tray);
             c.Clock.Advance(TimeSpan.FromMinutes(3));
-            var drift = i == 3 ? 0.12 : 0.0; // 마지막 트레이는 IR 이 올라감 → SPC 이탈
+            var drift = mode == Mode.Mixed && i == 3 ? 0.12 : 0.0; // 마지막 트레이는 IR 이 올라감 → SPC 이탈
             await c.Evt("OCV-01", EquipmentEventType.CycleCompleted, tray: tray,
                 cells: Values(s => new() { ["Ocv1V"] = 3.698 - Noise(c, 0.0012), ["IrMilliOhm"] = 0.90 + drift + Noise(c, 0.02) }));
             await c.Evt("GRD-01", EquipmentEventType.TrayLoaded, tray: tray);
@@ -128,18 +134,24 @@ public static class DemoScenario
         await StartOnly(c, "CHG-01", "TD005");
         c.Clock.Advance(TimeSpan.FromMinutes(10));
         await StartOnly(c, "CHG-02", "TD006");
-        c.Clock.Set(end.AddHours(-5));
-        await c.Evt("CHG-02", EquipmentEventType.AlarmRaised, alarm: "DOOR_OPEN");
-        await c.Evt("CHG-02", EquipmentEventType.StateChanged, state: 3);
-        c.Clock.Advance(TimeSpan.FromMinutes(12));
-        await c.Evt("CHG-02", EquipmentEventType.AlarmCleared, alarm: "DOOR_OPEN");
-        await c.Evt("CHG-02", EquipmentEventType.StateChanged, state: 1);
+        if (mode == Mode.Mixed)
+        {
+            c.Clock.Set(end.AddHours(-5));
+            await c.Evt("CHG-02", EquipmentEventType.AlarmRaised, alarm: "DOOR_OPEN");
+            await c.Evt("CHG-02", EquipmentEventType.StateChanged, state: 3);
+            c.Clock.Advance(TimeSpan.FromMinutes(12));
+            await c.Evt("CHG-02", EquipmentEventType.AlarmCleared, alarm: "DOOR_OPEN");
+            await c.Evt("CHG-02", EquipmentEventType.StateChanged, state: 1);
+        }
         c.Clock.Set(end.AddHours(-3));
         await StartOnly(c, "CHG-03", "TD007");
         await StartOnly(c, "CHG-04", "TD008");
-        c.Clock.Set(end.AddMinutes(-155));
-        await c.Evt("CHG-03", EquipmentEventType.AlarmRaised, alarm: "CHG_OVERTEMP");
-        await c.Evt("CHG-03", EquipmentEventType.StateChanged, state: 3); // 사유 미입력 비가동으로 남김
+        if (mode is Mode.Mixed or Mode.Fault)
+        {
+            c.Clock.Set(end.AddMinutes(-155));
+            await c.Evt("CHG-03", EquipmentEventType.AlarmRaised, alarm: "CHG_OVERTEMP");
+            await c.Evt("CHG-03", EquipmentEventType.StateChanged, state: 3); // 사유 미입력 비가동으로 남김
+        }
         c.Clock.Set(end.AddHours(-1));
         await Complete(c, "CHG-01", "TD005", cycle: 2);
         c.Clock.Set(end.AddMinutes(-50));
@@ -203,8 +215,14 @@ public static class DemoScenario
 
     private static async Task Complete(Ctx c, string eq, string tray, long cycle)
     {
+        // 등급을 직접 지정하지 않고 P55 최저 용량(53 Ah)보다 작은 측정값을 주입한다.
+        var lowSlots = c.Scenario == Mode.Spike && cycle == 1
+            ? eq switch { "CHG-03" => 16, "CHG-04" => 1, _ => 0 }
+            : 0;
+        double Capacity(int slot) => slot <= lowSlots ? 52.5 :
+            slot == 7 && cycle == 1 ? 53.9 : 55.6 + Noise(c, 0.25);
         await c.Evt(eq, EquipmentEventType.CycleCompleted, tray: tray, cycle: cycle,
-            cells: Values(s => new() { ["CapacityAh"] = s == 7 && cycle == 1 ? 53.9 : 55.6 + Noise(c, 0.25), ["Ocv0V"] = 3.700 + Noise(c, 0.002) }));
+            cells: Values(s => new() { ["CapacityAh"] = Capacity(s), ["Ocv0V"] = 3.700 + Noise(c, c.Scenario == Mode.Mixed ? 0.002 : 0.001) }));
         await c.Evt(eq, EquipmentEventType.StateChanged, state: 0);
     }
 }

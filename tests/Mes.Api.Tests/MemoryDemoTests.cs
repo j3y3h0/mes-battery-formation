@@ -1,3 +1,6 @@
+using System.Net.Http.Json;
+using System.Text.Json;
+using Mes.Api.Endpoints;
 using System.Net;
 using Microsoft.AspNetCore.Hosting;
 
@@ -18,6 +21,40 @@ public class MemoryDemoTests
         using var client = app.CreateClient();
         Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/health/ready")).StatusCode);
         Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/api/v1/auth/demo-users")).StatusCode);
+    }
+
+    [Theory]
+    [InlineData("normal", 0, "Running", 0)]
+    [InlineData("spike", 17, "Running", 0)]
+    [InlineData("fault", 0, "Alarm", 1)]
+    public async Task 시나리오별_판정과_설비_상태가_조회된다(string mode, int ng, string state, int alarms)
+    {
+        using var factory = new ApiFactory(settings: new()
+        {
+            ["Mes:Database:Provider"] = "InMemory",
+            ["Mes:Demo:Seed"] = "true",
+            ["Mes:Demo:Scenario"] = mode,
+            ["Mes:Demo:RandomSeed"] = "73",
+        });
+        using var app = factory.WithWebHostBuilder(builder => builder.UseEnvironment("Development"));
+        using var client = app.CreateClient();
+        using var login = await client.PostAsJsonAsync("/api/v1/auth/token", new LoginRequest("sv.choi"));
+        var token = await login.Content.ReadFromJsonAsync<TokenResponse>();
+        client.DefaultRequestHeaders.Authorization = new("Bearer", token!.AccessToken);
+        var board = await client.GetFromJsonAsync<JsonElement>("/api/v1/dashboard");
+        var charger = board.GetProperty("equipment").EnumerateArray().Single(e => e.GetProperty("id").GetString() == "CHG-03");
+        Assert.Equal(state, charger.GetProperty("state").GetString());
+        Assert.Equal(alarms, board.GetProperty("openAlarms").GetInt32());
+        Assert.Equal(alarms, charger.GetProperty("activeAlarms").GetInt32());
+        var defects = await client.GetFromJsonAsync<JsonElement>("/api/v1/insights/defects");
+        Assert.Equal(64, defects.GetProperty("baselineCells").GetInt32());
+        Assert.Equal(0, defects.GetProperty("baselineNg").GetInt32());
+        Assert.Equal(64, defects.GetProperty("cells").GetInt32());
+        Assert.Equal(ng, defects.GetProperty("ng").GetInt32());
+        Assert.Equal(mode == "spike", defects.GetProperty("isSpike").GetBoolean());
+        if (mode == "spike")
+            Assert.Contains(defects.GetProperty("candidates").EnumerateArray(),
+                x => x.GetProperty("value").GetString() == "CHG-03" && x.GetProperty("ng").GetInt32() == 16);
     }
 
     [Fact]

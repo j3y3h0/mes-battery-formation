@@ -95,8 +95,11 @@ if (cfg.GetValue("Mes:Database:InitializeOnStartup", true))
     // 데모 이력(가상 공장 시뮬레이션): 작업지시가 하나도 없을 때만 지난 5일치를 만든다
     if (cfg.GetValue("Mes:Demo:Seed", false))
     {
+        var scenario = provider == DatabaseProvider.InMemory
+            ? cfg.GetValue("Mes:Demo:Scenario", DemoScenario.Mode.Mixed)
+            : DemoScenario.Mode.Mixed;
         var r = await DemoScenario.RunIfEmptyAsync(app.Services.GetRequiredService<Func<MesDbContext>>(),
-            app.Services.GetRequiredService<IClock>().UtcNow, cfg.GetValue("Mes:Demo:RandomSeed", 34));
+            app.Services.GetRequiredService<IClock>().UtcNow, cfg.GetValue("Mes:Demo:RandomSeed", 34), mode: scenario);
         if (r is not null) app.Logger.LogInformation("데모 이력 생성: 트레이 {Trays}, 셀 {Cells}, 설비 이벤트 {Events}", r.Trays, r.Cells, r.Events);
     }
     // 데모 모드(34단계): 가상 라인 시뮬레이터가 투입할 트레이(T0001…)를 미리 입고(앞 공정 대신). scripts/demo.sh 가 켠다

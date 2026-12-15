@@ -36,12 +36,16 @@ public class DemoScenarioTests : IDisposable
         Assert.Null(await DemoScenario.RunIfEmptyAsync(_f.NewDb, End)); // 이미 데이터가 있으면 아무것도 안 함
     }
 
-    [Fact]
-    public async Task 같은_시드와_끝시각이면_같은_데이터()
+    [Theory]
+    [InlineData(DemoScenario.Mode.Mixed)]
+    [InlineData(DemoScenario.Mode.Normal)]
+    [InlineData(DemoScenario.Mode.Spike)]
+    [InlineData(DemoScenario.Mode.Fault)]
+    public async Task 같은_시드와_끝시각이면_같은_데이터(DemoScenario.Mode mode)
     {
         using var other = new MesFixture();
-        await DemoScenario.RunIfEmptyAsync(_f.NewDb, End);
-        await DemoScenario.RunIfEmptyAsync(other.NewDb, End);
+        await DemoScenario.RunIfEmptyAsync(_f.NewDb, End, mode: mode);
+        await DemoScenario.RunIfEmptyAsync(other.NewDb, End, mode: mode);
         await using var a = _f.NewDb();
         await using var b = other.NewDb();
         static Task<List<string>> Sig(Mes.Infrastructure.Persistence.MesDbContext db) =>

@@ -9,6 +9,31 @@ import type { Dashboard } from "@/lib/types";
 import { useSession } from "@/components/session";
 import { ErrorBox, Loading, Panel, StatTile, StatusBadge, useLoad } from "@/components/ui";
 
+type DemoDefects = {
+  cells: number;
+  ng: number;
+  baselineCells: number;
+  baselineNg: number;
+  isSpike: boolean;
+  candidates: { dimension: string; value: string; ng: number; cells: number }[];
+};
+
+function DemoQuality({ at }: { at: string }) {
+  const { data, error } = useLoad(() => api<DemoDefects>("/api/v1/insights/defects"), [at]);
+  const equipment = data?.candidates.find(c => c.dimension === "설비");
+  return (
+    <Panel title={`로컬 더미 · ${process.env.NEXT_PUBLIC_DEMO_LABEL}`} testId="demo-quality">
+      <ErrorBox error={error} />
+      {data && !error && <div className="row">
+        <span>최근 24시간 불량 <strong>{data.ng} / {data.cells}셀</strong></span>
+        <span className="muted">직전 7일 {data.baselineNg} / {data.baselineCells}셀</span>
+        {data.isSpike && <StatusBadge tone="critical" icon="!" label="불량 급증" />}
+        {equipment && <span>불량 집중 설비 {equipment.value} · {equipment.ng} / {equipment.cells}셀</span>}
+      </div>}
+    </Panel>
+  );
+}
+
 /** 현황판: 첫 로드는 GET /dashboard, 이후 SignalR 로 갱신(재연결 시 전체 재조회). AS-01 현황 파악 지연 대응. */
 export default function DashboardPage() {
   const { session } = useSession();
@@ -41,6 +66,7 @@ export default function DashboardPage() {
       <ErrorBox error={error} />
       {data && (
         <>
+          {process.env.NEXT_PUBLIC_MEMORY_DEMO === "true" && <DemoQuality at={data.at} />}
           <div className="stats">
             <StatTile label="공정 중 셀(WIP)" value={data.wipCells.toLocaleString()} testId="kpi-wip" />
             <StatTile label="홀드 셀" value={data.onHoldCells} tone={data.onHoldCells ? "warning" : undefined} />
