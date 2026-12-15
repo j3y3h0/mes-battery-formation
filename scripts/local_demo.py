@@ -132,6 +132,24 @@ def verify_evidence(reply, sentences, tool, source):
             raise ValueError(f"채팅 답변 또는 인용 불일치: {key}")
 
 
+def verify_handover(reply, equipment, defects):
+    """이미 현황판과 대조한 두 단독 조회 결과를 초안 각 항목에서 다시 확인한다."""
+    if not reply["guard"]["passed"] or reply["fallback_used"]:
+        raise ValueError("인수인계 근거 검사 실패")
+    expected = ["교대 인수인계 초안"]
+    for title, item in [
+        ("지정 설비 현재 상태", equipment["evidence"][0]),
+        ("전체 라인 최근 하루 품질", defects["evidence"][0]),
+    ]:
+        if item not in reply["evidence"]:
+            raise ValueError(f"인수인계 근거 누락 또는 변경 {title}")
+        text = item["text"].split(" (근거:", 1)[0].rstrip(".")
+        text = re.sub(r"(?<!\d)[.!?。](?=\s)", ",", text)
+        expected.append(f"- {title} · {text} [근거: {item['id']}]")
+    if reply["answer"].splitlines() != expected:
+        raise ValueError("인수인계 항목 또는 인용 불일치")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
@@ -298,13 +316,22 @@ def main():
                     {"question": "최근 24시간 불량 급증 현황 알려줘", "stream": True},
                     token,
                 )
-                verify_defects(quality, streamed_reply(raw))
+                defects = streamed_reply(raw)
+                verify_defects(quality, defects)
                 status = request(
                     SITE + "/api/copilot/chat",
                     {"question": "CHG-03 현재 상태 알려줘", "stream": True},
                     token,
                 )
-                verify_equipment(charger, streamed_reply(status))
+                equipment = streamed_reply(status)
+                verify_equipment(charger, equipment)
+                handover = request(
+                    SITE + "/api/copilot/chat",
+                    {"question": "CHG-03 교대 인수인계 작성해줘", "stream": True},
+                    token,
+                )
+                verify_handover(streamed_reply(handover), equipment, defects)
+                print("교대 인수인계 설비·품질 인용 확인 완료")
                 print(f"설비 상태 대조 완료 CHG-03 {charger['state']} · 활성 알람 {charger['activeAlarms']}건")
                 print(
                     f"현황판·채팅 대조 완료: 불량 {quality['ng']}/{quality['cells']}셀"

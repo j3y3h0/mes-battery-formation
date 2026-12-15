@@ -67,3 +67,22 @@ test("조회 장애 후 재전송하고 인증 만료 후 새 세션에서 다�
   await send.click();
   await expect(turns).toContainText("근거: mes:defect_spike");
 });
+
+test("인수인계 초안은 설비와 전체 라인 품질의 근거를 각각 연다", async ({ page }) => {
+  await login(page, "sv.choi");
+  await page.getByRole("button", { name: "Copilot", exact: true }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByRole("button", { name: "CHG-03 교대 인수인계 작성해줘" }).click();
+  await dialog.getByRole("button", { name: "전송" }).click();
+  const turn = dialog.getByRole("article");
+  await expect(turn).toContainText("교대 인수인계 초안");
+  await expect(turn).toContainText("전체 라인 최근 하루 품질");
+  for (const [key, source, value] of [
+    ["equipment_status", "GET /api/v1/dashboard", "CHG-03"],
+    ["defect_spike", "GET /api/v1/insights/defects", "17/64"],
+  ]) {
+    await turn.getByRole("button", { name: `[근거: mes:${key}#0]`, exact: true }).click();
+    await expect(turn.getByLabel("근거 원문")).toContainText(source);
+    await expect(turn.getByLabel("근거 원문")).toContainText(value);
+  }
+});

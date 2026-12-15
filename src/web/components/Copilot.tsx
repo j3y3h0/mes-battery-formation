@@ -103,7 +103,7 @@ export function Copilot({ token }: { token: string }) {
         {!turns.length && !pending && <div className={styles.starters}>
           <h3>어떤 내용을 확인할까요?</h3>
           <p>설비 현황과 작업 절차를 조회합니다. 답변의 근거를 누르면 원문을 볼 수 있습니다.</p>
-          {["CHG-03 현재 상태 알려줘", "현재 교대 설비별 OEE 알려줘", "프로브 접촉 불량 조치 절차는?", "최근 비가동 1위 사유가 뭐야?"].map(q =>
+          {["CHG-03 교대 인수인계 작성해줘", "CHG-03 현재 상태 알려줘", "현재 교대 설비별 OEE 알려줘", "프로브 접촉 불량 조치 절차는?", "최근 비가동 1위 사유가 뭐야?"].map(q =>
             <button key={q} onClick={() => setDraft(q)}>{q}</button>)}
         </div>}
         {turns.map((turn, i) => <article key={i}>
