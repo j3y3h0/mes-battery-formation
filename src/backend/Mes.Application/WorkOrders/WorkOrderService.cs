@@ -39,6 +39,7 @@ public sealed class WorkOrderService : AppServiceBase
         var routing = (await Db.Items.SingleOrDefaultAsync(i => i.Code == dto.ItemCode, ct))?.RoutingCode
                       ?? throw new NotFoundException("품목", dto.ItemCode);
         var wo = WorkOrder.FromErp(no, dto.ErpOrderNo, dto.ItemCode, routing, dto.LineCode, dto.Quantity, dto.DueDate, Now);
+        if (dto.Status == "CANCELLED") wo.Cancel(Now, requestedByErp: true);
         Db.WorkOrders.Add(wo);
         Audit("WorkOrder", no, AuditAction.Create, null, new { dto.ErpOrderNo, dto.ItemCode, dto.Quantity, Source = "Erp" });
         await Db.SaveChangesAsync(ct);
