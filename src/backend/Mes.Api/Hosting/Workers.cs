@@ -15,6 +15,7 @@ public sealed class ErpOptions
     public int WorkOrderSyncSeconds { get; set; } = 30;
     public int OutboxDispatchSeconds { get; set; } = 5;
     public string ReconciliationAtLocal { get; set; } = "07:30"; // 생산일(08:00) 시작 전
+    public string? ApiKey { get; set; }
     public int TimeoutSeconds { get; set; } = 10;
 }
 

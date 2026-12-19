@@ -45,7 +45,8 @@ if (!string.IsNullOrWhiteSpace(erp.BaseUrl))
     {
         c.BaseAddress = new Uri(erp.BaseUrl);
         c.Timeout = TimeSpan.FromSeconds(erp.TimeoutSeconds);
-    });
+        if (!string.IsNullOrWhiteSpace(erp.ApiKey)) c.DefaultRequestHeaders.Add("X-Api-Key", erp.ApiKey);
+    }).ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false });
     if (cfg.GetValue("Mes:Workers:Enabled", true))
     {
         builder.Services.AddHostedService<ErpWorkOrderSyncWorker>();
