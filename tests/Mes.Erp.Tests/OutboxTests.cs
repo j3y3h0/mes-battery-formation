@@ -1,3 +1,5 @@
+using Mes.Application.Inventory;
+using Mes.Domain.Tracking;
 using Mes.Application.Integration;
 using Mes.Application.Persistence;
 using Mes.Application.Tests;
@@ -287,6 +289,30 @@ public class OutboxTests : IDisposable
         Assert.StartsWith("# 재고 대사", rec.ToMarkdown(), StringComparison.Ordinal);
         await using var db = _f.NewDb();
         Assert.Equal(rec.Lines.Count, await db.StockReconciliationLines.CountAsync());
+    }
+    [Fact]
+    public async Task ShipmentScanChecksGradeAndCommitsCellWithStockAndOutbox()
+    {
+        await RunTrayAsync();
+        Assert.Equal(5, (await _d.DispatchAsync()).Sent);
+        var order = new ErpShipmentOrderDto("SHP001", FactorySeed.Item, "A", 2, "CUST",
+            new DateOnly(2027, 1, 2), "RELEASED", 0);
+        await using var db = _f.NewDb();
+        var ids = await db.Cells.Where(c => c.Grade == Grade.A).Select(c => c.Id).Take(2).ToListAsync();
+        _f.User.User = Users.Admin;
+        var service = new ShipmentService(db, new InventoryService(db, _f.Ids), _f.User, _f.Clock);
+        await Assert.ThrowsAsync<DomainException>(() => service.ScanAsync(order with { Grade = "B" }, ids[0]));
+        await Assert.ThrowsAsync<DomainException>(() => service.ScanAsync(order with { Status = "CANCELLED" }, ids[0]));
+        Assert.True(await service.ScanAsync(order, ids[0]));
+        Assert.False(await service.ScanAsync(order, ids[0]));
+        await Assert.ThrowsAsync<DomainException>(() => service.ScanAsync(order, ids[1]));
+        var movement = OutboxWriter.Read<ErpInventoryMovementDto>((await OutboxAsync()).Last());
+        Assert.Equal(("Ship", "SHP001", "FG-A", 1), (movement.MovementType, movement.ErpOrderNo, movement.FromLocation, movement.Quantity));
+        Assert.Equal(1, (await _d.DispatchAsync()).Sent);
+        Assert.Equal(0, (await Reconciler().RunAsync()).Mismatch);
+        await using var verify = _f.NewDb();
+        Assert.Equal(CellStatus.Shipped, (await verify.Cells.SingleAsync(c => c.Id == ids[0])).Status);
+        Assert.True(await verify.CellHistory.AnyAsync(h => h.Type == CellEventType.Shipped && h.Detail == "SHP001"));
     }
 }
 

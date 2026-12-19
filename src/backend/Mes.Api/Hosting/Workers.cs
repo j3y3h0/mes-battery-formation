@@ -119,6 +119,8 @@ public sealed class StockReconciliationWorker(IServiceScopeFactory s, ErpOptions
 public sealed class UnconfiguredErpClient : IErpClient
 {
     private static ErpUnavailableException Ex() => new("ERP 연동이 설정되지 않았습니다(Mes:Erp:BaseUrl).");
+    public Task<Mes.Contracts.ErpShipmentPage> GetShipmentsAsync(long cursor, CancellationToken ct = default) => throw Ex();
+    public Task<Mes.Contracts.ErpShipmentOrderDto?> GetShipmentAsync(string no, CancellationToken ct = default) => throw Ex();
     public Task<Mes.Contracts.ErpWorkOrderPage> GetWorkOrdersAsync(long cursor, CancellationToken ct = default) => throw Ex();
     public Task<Mes.Contracts.ErpAck> SendProductionReportAsync(Mes.Contracts.ErpProductionReportDto report, CancellationToken ct = default) => throw Ex();
     public Task<Mes.Contracts.ErpAck> SendInventoryMovementAsync(Mes.Contracts.ErpInventoryMovementDto movement, CancellationToken ct = default) => throw Ex();

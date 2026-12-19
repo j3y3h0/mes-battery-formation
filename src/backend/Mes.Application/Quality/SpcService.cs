@@ -169,7 +169,7 @@ public sealed class SpcService : AppServiceBase
         var cellIds = await Db.CellHistory.Where(h => h.EquipmentId == ch.EquipmentId && h.Type == CellEventType.Started && h.At >= from && h.At <= to)
             .Select(h => h.CellId).Distinct().ToListAsync(ct);
         var cells = await Db.Cells.Include(c => c.History).Where(c => cellIds.Contains(c.Id)).ToListAsync(ct);
-        foreach (var c in cells.Where(c => c.Status is not (CellStatus.Scrapped or CellStatus.Finished)))
+        foreach (var c in cells.Where(c => c.Status is not (CellStatus.Scrapped or CellStatus.Finished or CellStatus.Shipped)))
             c.Hold($"SPC {rec.Rule} ({rec.CharacteristicCode})", User.UserId, Now);
         rec.Status = HoldRecommendationStatus.Accepted;
         rec.DecidedBy = User.UserId;

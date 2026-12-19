@@ -18,3 +18,9 @@ public sealed record ErpAck(string MessageId, string Status, string? ErrorCode =
 
 /// <summary>IF-01 응답: 커서 이후 바뀐 오더 + 다음 커서.</summary>
 public sealed record ErpWorkOrderPage(IReadOnlyList<ErpWorkOrderDto> Orders, long NextCursor);
+
+/// <summary>IF-05. 출하 직전 단건 조회로 마감과 기출하 수량을 확인한다.</summary>
+public sealed record ErpShipmentOrderDto(string ShipmentNo, string ItemCode, string Grade, int Quantity,
+    string ShipToCode, DateOnly ShipDate, string Status, int ShippedQuantity);
+public sealed record ErpShipmentPage(IReadOnlyList<ErpShipmentOrderDto> Orders, long NextCursor);
+public sealed record ShipmentScan(string CellId);

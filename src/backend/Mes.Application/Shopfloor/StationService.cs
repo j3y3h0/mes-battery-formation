@@ -66,7 +66,7 @@ public sealed class StationService : AppServiceBase
     {
         User.Ensure(Permission.ScanTray);
         var (eq, op, tray, cells) = await Load(equipmentId, req, ct);
-        var alive = cells.Where(c => c.Status != CellStatus.Scrapped && c.Status != CellStatus.Finished).ToList();
+        var alive = cells.Where(c => c.Status != CellStatus.Scrapped && c.Status != CellStatus.Finished && c.Status != CellStatus.Shipped).ToList();
         if (alive.Count == 0)
             throw new DomainException("tray_finished", $"트레이 {tray.Id} 의 셀은 모두 공정을 마쳤습니다.");
 

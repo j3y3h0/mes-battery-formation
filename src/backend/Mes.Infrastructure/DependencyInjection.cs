@@ -57,6 +57,7 @@ public static class DependencyInjection
         s.AddScoped<MasterDataService>();
         s.AddScoped<WorkOrderService>();
         s.AddScoped<InventoryService>();
+        s.AddScoped<ShipmentService>();
         s.AddScoped<SpcService>();
         s.AddScoped<TrackingService>();
         s.AddScoped<EquipmentEventService>();

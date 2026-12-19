@@ -195,6 +195,14 @@ public static class ShopfloorEndpoints
 
         // ---- ERP 연동 운영 ----
         var erp = v.MapGroup("/erp").WithTags("ERP 연동").RequirePermission(Permission.ManageIntegration);
+        erp.MapGet("/shipment-orders", (long? cursor, IErpClient client, CancellationToken ct) => client.GetShipmentsAsync(cursor ?? 0, ct));
+        erp.MapPost("/shipment-orders/{no}/ship", async (string no, ShipmentScan scan, IErpClient client, ShipmentService service, CancellationToken ct) =>
+        {
+            var order = await client.GetShipmentAsync(no, ct);
+            if (order is null || order.ShipmentNo != no) return Results.NotFound();
+            var posted = await service.ScanAsync(order, scan.CellId, ct);
+            return Results.Ok(new { posted });
+        });
         erp.MapGet("/outbox", (OutboxAdminService s, OutboxStatus? status, int? take, CancellationToken ct) => s.ListAsync(status, take ?? 200, ct));
         erp.MapGet("/outbox/stats", (OutboxAdminService s, CancellationToken ct) => s.StatsAsync(ct));
         erp.MapPost("/outbox/{id:guid}/requeue", (Guid id, ReasonRequest r, OutboxAdminService s, CancellationToken ct) => s.RequeueAsync(id, r.Reason, ct));

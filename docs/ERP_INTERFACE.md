@@ -129,3 +129,23 @@ sequenceDiagram
 멱등·STALE·업무 거절·음수 재고·저장위치 매핑·일시 장애 구분·실적 있는 오더 취소 금지·커서 동기화(신규/취소/실패 기록).
 
 `tests/Mes.Erp.Tests/OutboxTests.cs`(27단계) — 정상 흐름 + 대사 OK + 자동 마감, ERP 다운 → 백오프 → 복구 후 순서 보존, 순서 그룹 막힘 중 다른 그룹 진행, 업무 거절 → 실패 큐 + 뒤 메시지 막힘 + 대사 IN_FLIGHT → Requeue, ERP 수기 조정 + Resolve, 재시도 한도, 백오프 범위·결정성, 재개된 작업지시 마감 안 함, 전송 후 크래시 → DUPLICATE, ERP 수기 조정 → MISMATCH, 4xx 계약 위반 해석.
+
+## Spring ERP 연결과 IF-05 출하
+
+`Mes__Erp__BaseUrl`은 ERP 루트 주소(끝에 / 포함), `Mes__Erp__ApiKey`는 ERP의
+`MES_API_KEY`와 동일하게 설정한다. 운영에서는 TLS를 사용한다. 로컬 가상 ERP는 IF-01~04만 제공한다.
+
+ManageIntegration 권한으로 다음 순서대로 처리한다.
+
+1. `GET /api/v1/erp/shipment-orders?cursor=0`으로 ERP 변경분을 읽고 nextCursor로 이어간다.
+2. 등급 판정이 끝난 셀을 스캔한다. `POST /api/v1/erp/shipment-orders/{shipmentNo}/ship` 본문은
+   `{"cellId":"CF1261201000001"}` 형태다. 출하 직전 ERP 단건 조회로 주문 상태와 기출하 수량을 확인한다.
+3. 품목과 등급이 맞는 완제품만 Shipped로 전환하고 셀 이력, 재고 차감, Ship 아웃박스를 함께 저장한다.
+   posted=true는 MES 저장 완료다. ERP 수신은 아웃박스에서 확인한다. 동일 지시의 같은 셀 재스캔은 posted=false다.
+4. 같은 출하지시의 다음 셀은 ERP가 앞 순번을 반영한 뒤 스캔한다. 원격 마감과 경합하면 실패 큐에서
+   현물과 양쪽 원장을 확인한다. 단순 재전송으로 출하를 취소할 수 없다.
+
+타임아웃은 자동 재시도한다. 응답 ID나 상태 불일치는 INVALID_ACK로 실패 큐에 둔다.
+`GET /api/v1/erp/outbox?status=DeadLetter`로 확인하고 원인 수정 후
+`POST /api/v1/erp/outbox/{id}/requeue`에 `{"reason":"저장위치 매핑 수정"}`처럼 사유를 보낸다.
+수동 반영한 건은 대사 후 resolve를 사용한다. 재처리 전후 `POST /api/v1/erp/reconciliation`으로 검증한다.

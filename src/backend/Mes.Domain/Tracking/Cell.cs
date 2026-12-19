@@ -9,6 +9,7 @@ public enum CellStatus
     InProcess = 2,   // 공정 진행 중
     Finished = 3,    // 라우팅 완료(등급 부여)
     Scrapped = 4,    // 폐기
+    Shipped = 5,
 }
 
 public enum CellEventType
@@ -21,6 +22,7 @@ public enum CellEventType
     Reworked = 6,
     Scrapped = 7,
     Graded = 8,
+    Shipped = 9,
 }
 
 public enum Grade
@@ -181,6 +183,14 @@ public sealed class Cell : AggregateRoot
             Raise(new CellFinished(Id, WorkOrderNo, Grade.Value, at));
     }
 
+    public void Ship(string shipmentNo, string actor, DateTimeOffset at)
+    {
+        if (Status != CellStatus.Finished || IsOnHold || Grade is null or Tracking.Grade.NG)
+            throw new DomainException("cell_not_shippable", "출하 가능한 완제품이 아닙니다.");
+        Status = CellStatus.Shipped;
+        Append(CellEventType.Shipped, "SHIP", at, actor: actor, detail: shipmentNo);
+    }
+
     public void Hold(string reason, string by, DateTimeOffset at)
     {
         EnsureNotTerminal();
@@ -229,7 +239,7 @@ public sealed class Cell : AggregateRoot
 
     private void EnsureNotTerminal()
     {
-        if (Status is CellStatus.Scrapped or CellStatus.Finished)
+        if (Status is CellStatus.Scrapped or CellStatus.Finished or CellStatus.Shipped)
             throw new DomainException("cell_terminal", $"셀 {Id} 은(는) {Status} 상태입니다.");
     }
 

@@ -16,6 +16,17 @@ public sealed class HttpErpClient : IErpClient
 
     public HttpErpClient(HttpClient http) => _http = http;
 
+    public Task<ErpShipmentPage> GetShipmentsAsync(long cursor, CancellationToken ct = default) =>
+        Call(ct, async () => (await _http.GetFromJsonAsync<ErpShipmentPage>($"erp/v1/shipment-orders?cursor={cursor}", ct))!);
+
+    public Task<ErpShipmentOrderDto?> GetShipmentAsync(string no, CancellationToken ct = default) => Call(ct, async () =>
+    {
+        using var res = await _http.GetAsync($"erp/v1/shipment-orders/{Uri.EscapeDataString(no)}", ct);
+        if (res.StatusCode == HttpStatusCode.NotFound) return null;
+        res.EnsureSuccessStatusCode();
+        return await res.Content.ReadFromJsonAsync<ErpShipmentOrderDto>(ct);
+    });
+
     public Task<ErpWorkOrderPage> GetWorkOrdersAsync(long cursor, CancellationToken ct = default) =>
         Call(ct, async () => (await _http.GetFromJsonAsync<ErpWorkOrderPage>($"erp/v1/work-orders?cursor={cursor}", ct))!);
 

@@ -9,6 +9,8 @@ namespace Mes.Application.Integration;
 /// </summary>
 public interface IErpClient
 {
+    Task<ErpShipmentPage> GetShipmentsAsync(long cursor, CancellationToken ct = default);
+    Task<ErpShipmentOrderDto?> GetShipmentAsync(string no, CancellationToken ct = default);
     Task<ErpWorkOrderPage> GetWorkOrdersAsync(long cursor, CancellationToken ct = default);
     Task<ErpAck> SendProductionReportAsync(ErpProductionReportDto report, CancellationToken ct = default);
     Task<ErpAck> SendInventoryMovementAsync(ErpInventoryMovementDto movement, CancellationToken ct = default);
