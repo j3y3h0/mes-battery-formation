@@ -17,7 +17,7 @@ public sealed class HttpErpClient : IErpClient
     public HttpErpClient(HttpClient http) => _http = http;
 
     public Task<ErpWorkOrderPage> GetWorkOrdersAsync(long cursor, CancellationToken ct = default) =>
-        Call(async () => (await _http.GetFromJsonAsync<ErpWorkOrderPage>($"erp/v1/work-orders?cursor={cursor}", ct))!);
+        Call(ct, async () => (await _http.GetFromJsonAsync<ErpWorkOrderPage>($"erp/v1/work-orders?cursor={cursor}", ct))!);
 
     public Task<ErpAck> SendProductionReportAsync(ErpProductionReportDto report, CancellationToken ct = default) =>
         PostAck("erp/v1/production-reports", report.MessageId, report, ct);
@@ -26,14 +26,23 @@ public sealed class HttpErpClient : IErpClient
         PostAck("erp/v1/inventory-movements", movement.MessageId, movement, ct);
 
     public Task<IReadOnlyList<ErpStockDto>> GetStockAsync(string? itemCode, CancellationToken ct = default) =>
-        Call(async () => (IReadOnlyList<ErpStockDto>)(await _http.GetFromJsonAsync<List<ErpStockDto>>(
+        Call(ct, async () => (IReadOnlyList<ErpStockDto>)(await _http.GetFromJsonAsync<List<ErpStockDto>>(
             itemCode is null ? "erp/v1/stock" : $"erp/v1/stock?item={Uri.EscapeDataString(itemCode)}", ct))!);
 
-    private Task<ErpAck> PostAck<T>(string path, string messageId, T body, CancellationToken ct) => Call(async () =>
+    private Task<ErpAck> PostAck<T>(string path, string messageId, T body, CancellationToken ct) => Call(ct, async () =>
     {
         using var res = await _http.PostAsJsonAsync(path, body, ct);
         if (res.StatusCode is HttpStatusCode.OK or HttpStatusCode.UnprocessableEntity)
-            return (await res.Content.ReadFromJsonAsync<ErpAck>(ct))!;
+        {
+            ErpAck? ack;
+            try { ack = await res.Content.ReadFromJsonAsync<ErpAck>(ct); }
+            catch (System.Text.Json.JsonException) { ack = null; }
+            var valid = res.StatusCode == HttpStatusCode.OK
+                ? ack?.Status is "ACCEPTED" or "DUPLICATE" or "STALE"
+                : ack?.Status == "REJECTED";
+            if (valid && ack is not null && ack.MessageId == messageId) return ack;
+            return new ErpAck(messageId, "REJECTED", "INVALID_ACK", "ERP 응답과 요청 불일치 — 반영 여부 확인 후 재처리");
+        }
         // 그 밖의 4xx = 계약 위반(버그). 재시도해도 같으므로 업무 거절처럼 실패 큐로 보낸다(27단계)
         if ((int)res.StatusCode is >= 400 and < 500 && res.StatusCode is not (HttpStatusCode.RequestTimeout or HttpStatusCode.TooManyRequests))
             return new ErpAck(messageId, "REJECTED", $"HTTP_{(int)res.StatusCode}", "ERP 가 요청 형식을 거부(계약 위반)");
@@ -41,7 +50,7 @@ public sealed class HttpErpClient : IErpClient
         throw new HttpRequestException($"예상하지 못한 응답 {(int)res.StatusCode}", null, res.StatusCode);
     });
 
-    private static async Task<T> Call<T>(Func<Task<T>> f)
+    private static async Task<T> Call<T>(CancellationToken ct, Func<Task<T>> f)
     {
         try
         {
@@ -51,7 +60,7 @@ public sealed class HttpErpClient : IErpClient
         {
             throw new ErpUnavailableException($"ERP 일시 장애: {e.StatusCode?.ToString() ?? e.Message}", e);
         }
-        catch (TaskCanceledException e) when (!e.CancellationToken.IsCancellationRequested)
+        catch (OperationCanceledException e) when (!ct.IsCancellationRequested)
         {
             throw new ErpUnavailableException("ERP 응답 시간 초과", e);
         }
